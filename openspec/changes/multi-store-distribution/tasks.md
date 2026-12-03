@@ -31,6 +31,7 @@
 - [ ] 4.4 Verify release CI on GitHub: publish only checked APKs and their checksums with the release key and draft-only retries. Run the independent Play build automatically on a configured tag and manually for an existing tag, checking the AAB against the distinct upload identity before staging it with its checksum. Verify tag mismatch, missing required secrets and swapped identities fail the affected workflow, and unconfigured or failed Play signing does not block APK publication.
 - [x] 4.5 Add artifact-level checks to CI for store updater exclusion, variant/version parity with the version file and expected manifest entries; verify a deliberately wrong artifact/capability fails the corresponding check rather than testing only its implementation shape.
 - [x] 4.6 Update the release runbook and the CI/release section of AGENTS.md with the version-bump commit that precedes each tag, the actual generated Gradle tasks, artifact names and signature-check steps; verify instructions cover `./gradlew test`, both release APK builds and the store bundle task without machine-specific configuration.
+- [x] 4.7 Keep the published 0.5.0 alias as the transition for legacy updaters. Simulate a later release to verify that it stages and publishes only the two versioned APKs and their checksums, and that publication rejects a draft that still contains the alias.
 
 ## 5. Establish reproducible store APK builds
 

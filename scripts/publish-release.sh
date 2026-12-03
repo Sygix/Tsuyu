@@ -4,11 +4,12 @@ set -euo pipefail
 tag=$1
 cd "$2"
 version=${tag#v}
-files=("tsuyu-$version-standalone.apk" tsuyu.apk "tsuyu-$version-store.apk" SHA256SUMS)
+apks=("tsuyu-$version-standalone.apk" "tsuyu-$version-store.apk")
+files=("${apks[@]}" SHA256SUMS)
 for file in "${files[@]}"; do
   [ -s "$file" ] || { echo "::error::$file is missing"; exit 1; }
 done
-checksums=$(sha256sum "${files[@]:0:3}")
+checksums=$(sha256sum "${apks[@]}")
 [ "$checksums" = "$(cat SHA256SUMS)" ] || { echo "::error::Release checksums do not match the APKs"; exit 1; }
 
 state=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo missing)

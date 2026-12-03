@@ -15,7 +15,7 @@ This planning PR does not deliver code, APKs, account setup or store approval. A
 3. Silent store cleanup of old jobs/files/opt-in, retried at every process start and logged on failure, tested across newer-version variant migrations, including background-first and never-manually-opened store installations.
 4. The standalone replacement rule: automatic updating returns to off when the installed versionCode is neither the one last observed nor one the updater started installing.
 5. A committed version file read by the build, with a release job that refuses a tag that does not match it.
-6. Coherent release artifacts: `tsuyu-X.Y.Z-standalone.apk` (also published as `tsuyu.apk`) and `tsuyu-X.Y.Z-store.apk` signed with the release key, and an independent `Play bundle` workflow artifact with `tsuyu-X.Y.Z-store.aab` signed with the Play upload key; keyless release builds are unsigned.
+6. Coherent release artifacts: `tsuyu-X.Y.Z-standalone.apk` and `tsuyu-X.Y.Z-store.apk` signed with the release key, and an independent `Play bundle` workflow artifact with `tsuyu-X.Y.Z-store.aab` signed with the Play upload key; keyless release builds are unsigned. The 0.5.0 release retains its standalone alias as a bridge.
 7. A reproducible, developer-signed store APK and prepared F-Droid recipe that reads the version file.
 8. Five-language metadata, TV emulator screenshots, privacy/declaration drafts, release runbooks, community protocol, evidence-linked README matrix and README « Availability » table.
 

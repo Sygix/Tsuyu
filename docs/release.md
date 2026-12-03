@@ -5,12 +5,11 @@
 | Asset | Gradle task | Signed with | Used by |
 | --- | --- | --- | --- |
 | `tsuyu-X.Y.Z-standalone.apk` | `assembleStandaloneRelease` | release key | GitHub downloads and the in-app updater |
-| `tsuyu.apk` | same file | release key | updaters of versions before 0.4, which only know this name |
 | `tsuyu-X.Y.Z-store.apk` | `assembleStoreRelease` | release key | F-Droid reference binary |
 | `tsuyu-X.Y.Z-store.aab` | `bundleStoreRelease` | Play upload key | Google Play submission |
 | `SHA256SUMS` | each workflow | | checksums of the files it publishes |
 
-All come from the same tagged revision and carry the same package, versionName and versionCode. The APKs are universal: one file for every ABI. Gradle writes them as `tsuyu-X.Y.Z-<variant>-release[-unsigned].apk` and `tsuyu-X.Y.Z-store-release.aab`. The in-app updater takes `tsuyu-X.Y.Z-standalone.apk` and falls back to `tsuyu.apk`; keep publishing `tsuyu.apk` until no supported installation predates 0.4.
+All come from the same tagged revision and carry the same package, versionName and versionCode. The APKs are universal: one file for every ABI. Gradle writes them as `tsuyu-X.Y.Z-<variant>-release[-unsigned].apk` and `tsuyu-X.Y.Z-store-release.aab`. The 0.5.0 release retains `tsuyu.apk` as a bridge for updaters from 0.4.0 and earlier. Later releases publish only the versioned APKs; the updater still accepts `tsuyu.apk` on older releases.
 
 ## Prepare
 
@@ -22,7 +21,7 @@ All come from the same tagged revision and carry the same package, versionName a
 ## Publish
 
 1. Create a signed tag `vX.Y.Z` on the bump commit and push it. Only the owner tags.
-2. The `release` workflow, in the `production` environment, checks the tag against `version.properties`, builds and signs both APKs, verifies their signer and contents, then publishes the APKs, the standalone alias and `SHA256SUMS`. It needs only the release key.
+2. The `release` workflow, in the `production` environment, checks the tag against `version.properties`, builds and signs both APKs, verifies their signer and contents, then publishes the two versioned APKs and `SHA256SUMS`. It needs only the release key.
 3. A failed run leaves at most a draft: fix the cause and run the workflow again for the same tag. Publication fails if the draft contains extra assets; review and remove any that do not belong before retrying. A published release is never overwritten; publish a newer version instead.
 
 ## Build the Google Play bundle

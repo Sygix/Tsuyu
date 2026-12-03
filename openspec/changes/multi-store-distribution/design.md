@@ -68,11 +68,10 @@ Test rapid replacements, a store installation never opened, a worker that become
 | Release asset | Build | Consumer |
 | --- | --- | --- |
 | `tsuyu-X.Y.Z-standalone.apk` | standalone release APK | GitHub downloads and updater clients from 0.4 |
-| `tsuyu.apk` | same file as the standalone APK | updater clients before 0.4, which only know this name |
 | `tsuyu-X.Y.Z-store.apk` | store release APK | F-Droid reference binary |
 | `tsuyu-X.Y.Z-store.aab` | store release bundle | Play submission |
 
-Names follow `tsuyu-<version>-<variant>`; no store mandates a file name. The APKs are universal (every ABI in one file), so no ABI appears in the name. The updater takes the versioned standalone name and falls back to `tsuyu.apk`, which stays published until no supported installation predates 0.4.
+Names follow `tsuyu-<version>-<variant>`; no store mandates a file name. The APKs are universal (every ABI in one file), so no ABI appears in the name. The updater takes the versioned standalone name and falls back to `tsuyu.apk` on older releases. The published 0.5.0 release keeps that alias so clients from 0.4.0 and earlier can upgrade to it and then continue to a later release.
 
 Use `fr.sygix.tsuyu` and existing provider authorities for both variants. Do not add a variant offset. Test newer-version transitions; a store need not offer same-version replacement. Explain installer/update-ownership constraints rather than bypassing them.
 
@@ -96,7 +95,7 @@ Two signing identities are used and never interchanged:
 
 | Artifact | Signed with | Checked against |
 | --- | --- | --- |
-| `tsuyu-X.Y.Z-standalone.apk` (and `tsuyu.apk`), `tsuyu-X.Y.Z-store.apk` | existing developer release key | release certificate |
+| `tsuyu-X.Y.Z-standalone.apk`, `tsuyu-X.Y.Z-store.apk` | existing developer release key | release certificate |
 | `tsuyu-X.Y.Z-store.aab` | Play upload key | upload certificate |
 
 The `production` environment holds separate signing secrets. The GitHub release workflow uses only the APK release key. The Play workflow runs independently on a tag if the repository variable `TSUYU_UPLOAD_CERT_SHA256` is present, or on manual dispatch for an existing tag. It checks out that tag and exports a checked AAB and checksum as a workflow artifact. It uses only upload-key secrets and cannot change the GitHub release. Missing inputs or mismatched identities fail only the workflow that needs them.
@@ -157,7 +156,7 @@ The store and standalone builds share a package name and, once Play App Signing 
 1. Archive order: `consent-and-persistence-controls`, then `android9-compatibility`, then this change. The first modifies `client-access` "Authenticated server-managed consent" and adds `boot-persistence` requirements; this change modifies only `self-update` requirements and refers to the others, so there is no competing delta.
 2. Introduce the version file in the first release built from this change; that release's tag matches the file like any later one.
 3. Build both variants and verify newer-version standalone -> store -> standalone upgrades on existing configured data, with active and pending clients/work.
-4. Keep publishing the standalone APK as `tsuyu.apk` too so currently installed clients can upgrade directly.
+4. Keep the published 0.5.0 alias as the bridge for older updaters; publish only the versioned APKs on later tags.
 5. Validate generated split delivery and real Play testing-track delivery, then reproduce the developer-signed store APK for F-Droid.
 6. Publish channel readiness in the README « Availability » table. Execute the publication runbooks in `handoff.md` only with the owner's authorization.
 7. Roll back behavior through a newer corrected signed release; do not instruct users to downgrade or uninstall a compatible installation.

@@ -47,7 +47,7 @@ An app can open Tsuyu to help the user set it up. Launch `fr.sygix.tsuyu.MainAct
 
 Tsuyu comes in two builds of the same app, with the same package and signing certificate:
 
-- **GitHub build** (`tsuyu-X.Y.Z-standalone.apk` on [Releases](https://github.com/Sygix/Tsuyu/releases)): includes the in-app updater described below. Each release also carries the same file as `tsuyu.apk` for older installations.
+- **GitHub build** (`tsuyu-X.Y.Z-standalone.apk` on [Releases](https://github.com/Sygix/Tsuyu/releases)): includes the in-app updater described below. If you are updating from 0.4.0 or earlier, [0.5.0](https://github.com/Sygix/Tsuyu/releases/tag/v0.5.0) is the bridge to later releases for the in-app updater.
 - **Store build** (Google Play and F-Droid): identical except that it contains no updater; the store installs updates. Enable « Démarrage au redémarrage » so the service comes back by itself after a store update.
 
 Switching between them keeps your configuration, authorizations and language, but only to a later version: Android refuses a same-version or older replacement. Google Play may replace an installation made from the GitHub APK with its own build when it publishes a later version. To return to the GitHub build, install a later standalone APK. After any replacement that the GitHub build's updater did not perform itself (a store update, or a manually installed APK), automatic updates are turned off until you enable them again; the app shows no notice for this.

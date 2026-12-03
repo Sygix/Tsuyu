@@ -120,11 +120,15 @@ A standalone build SHALL persist the versionCode observed at its last process st
 - **THEN** no automatic check, download or installation runs in that process, the cause is logged, « Rechercher les mises à jour » stays available and the rule is evaluated again at the next process start
 
 ### Requirement: Compatible artifact identity and versioning
-Each published GitHub release SHALL provide `tsuyu-X.Y.Z-standalone.apk`, the same file as `tsuyu.apk`, and `tsuyu-X.Y.Z-store.apk`. The separate Play workflow SHALL produce `tsuyu-X.Y.Z-store.aab` for its selected tag. All artifacts SHALL use the existing package identity and the version of the committed version file, without per-variant offsets. The standalone asset name SHALL remain compatible with installed updater clients.
+Each GitHub release after 0.5.0 SHALL provide exactly two APKs, `tsuyu-X.Y.Z-standalone.apk` and `tsuyu-X.Y.Z-store.apk`, with both listed in `SHA256SUMS`. The published 0.5.0 release SHALL retain `tsuyu.apk` as a bridge for updaters from 0.4.0 and earlier. The separate Play workflow SHALL produce `tsuyu-X.Y.Z-store.aab` for its selected tag. All artifacts SHALL use the existing package identity and the version of the committed version file, without per-variant offsets.
 
 #### Scenario: Existing updater finds a release
-- **WHEN** a previously published standalone version checks a new release
-- **THEN** it finds the standalone APK, under its versioned name or as `tsuyu.apk`, whose versionCode equals the value it computes from the tag, with published size and digest, rather than selecting the store artifact
+- **WHEN** a standalone updater that recognizes versioned APK names checks a new release
+- **THEN** it finds the versioned standalone APK with published size and digest and computes its versionCode from the tag, rather than selecting the store artifact
+
+#### Scenario: Legacy updater uses the transition release
+- **WHEN** an updater from 0.4.0 or earlier checks releases that include 0.5.0 and newer releases without `tsuyu.apk`
+- **THEN** it can update to 0.5.0 using `tsuyu.apk`, and the 0.5.0 updater can then offer the versioned standalone APK from a newer release
 
 #### Scenario: Artifact parity
 - **WHEN** the two APKs, and the AAB if built for the same tag, are inspected

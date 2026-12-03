@@ -77,9 +77,8 @@ jobs:
           scripts/check-artifacts.sh --signed-apks .github/signing/release-certificate.sha256 "$standalone" "$store"
           mkdir -p "$RUNNER_TEMP/dist"
           cp "$standalone" "$RUNNER_TEMP/dist/tsuyu-$VERSION-standalone.apk"
-          cp "$standalone" "$RUNNER_TEMP/dist/tsuyu.apk"
           cp "$store" "$RUNNER_TEMP/dist/tsuyu-$VERSION-store.apk"
-          (cd "$RUNNER_TEMP/dist" && sha256sum "tsuyu-$VERSION-standalone.apk" tsuyu.apk "tsuyu-$VERSION-store.apk" > SHA256SUMS)
+          (cd "$RUNNER_TEMP/dist" && sha256sum "tsuyu-$VERSION-standalone.apk" "tsuyu-$VERSION-store.apk" > SHA256SUMS)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -8,7 +8,7 @@ In standalone builds, Tsuyu SHALL obtain versions with one unauthenticated HTTPS
 - **THEN** « Version X disponible » is stored and shown, with « Mettre à jour vers X »
 
 #### Scenario: Up to date or ineligible releases
-- **WHEN** no eligible release is newer, or a release is a draft or lacks an exact `vX.Y.Z` or `vX.Y.Z-(alpha|beta|rc).N` tag or a fully uploaded HTTPS `tsuyu.apk` asset with published size and `sha256:` digest
+- **WHEN** no eligible release is newer, or a release is a draft or lacks an exact `vX.Y.Z` or `vX.Y.Z-(alpha|beta|rc).N` tag or a fully uploaded HTTPS standalone APK with published size and `sha256:` digest under the versioned name or the legacy `tsuyu.apk` name
 - **THEN** « Tsuyu est à jour » is shown and ineligible releases are ignored without error
 
 #### Scenario: Prerelease opt-in
@@ -47,7 +47,7 @@ In standalone builds, « Rechercher les mises à jour » SHALL always send a che
 - **THEN** the periodic check stays scheduled and respects the 24-hour and retry-time rules
 
 ### Requirement: Verified update download
-In standalone builds, before installation Tsuyu SHALL re-read the offered release, download `tsuyu.apk` over HTTPS into app cache within a bounded total time and check in order: published size, published SHA-256, package `fr.sygix.tsuyu`, `versionCode` equal to the tag and above the installed one, signing certificates identical to the installed ones. Any failure SHALL delete the file, install nothing and store its cause.
+In standalone builds, before installation Tsuyu SHALL re-read the offered release, download the selected standalone APK over HTTPS into app cache within a bounded total time and check in order: published size, published SHA-256, package `fr.sygix.tsuyu`, `versionCode` equal to the tag and above the installed one, signing certificates identical to the installed ones. Any failure SHALL delete the file, install nothing and store its cause.
 
 #### Scenario: Verified file
 - **WHEN** every check passes
