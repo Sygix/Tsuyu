@@ -120,14 +120,14 @@ A standalone build SHALL persist the versionCode observed at its last process st
 - **THEN** no automatic check, download or installation runs in that process, the cause is logged, « Rechercher les mises à jour » stays available and the rule is evaluated again at the next process start
 
 ### Requirement: Compatible artifact identity and versioning
-Each published release SHALL provide `tsuyu-X.Y.Z-standalone.apk`, the same file as `tsuyu.apk`, `tsuyu-X.Y.Z-store.apk` and the Play `tsuyu-X.Y.Z-store.aab` for the same source version X.Y.Z. They SHALL use the existing package identity and the version of the committed version file, without per-variant offsets. The standalone asset name SHALL remain compatible with installed updater clients.
+Each published GitHub release SHALL provide `tsuyu-X.Y.Z-standalone.apk`, the same file as `tsuyu.apk`, and `tsuyu-X.Y.Z-store.apk`. The separate Play workflow SHALL produce `tsuyu-X.Y.Z-store.aab` for its selected tag. All artifacts SHALL use the existing package identity and the version of the committed version file, without per-variant offsets. The standalone asset name SHALL remain compatible with installed updater clients.
 
 #### Scenario: Existing updater finds a release
 - **WHEN** a previously published standalone version checks a new release
 - **THEN** it finds the standalone APK, under its versioned name or as `tsuyu.apk`, whose versionCode equals the value it computes from the tag, with published size and digest, rather than selecting the store artifact
 
 #### Scenario: Artifact parity
-- **WHEN** the three artifacts are inspected for a release
+- **WHEN** the two APKs, and the AAB if built for the same tag, are inspected
 - **THEN** their version name, version code and source revision agree with the committed version file while updater capability follows the declared variant
 
 #### Scenario: Same or lower version offered
@@ -150,22 +150,34 @@ The versionName and versionCode of every build SHALL come from a version file co
 - **THEN** every build fails with an error naming the version file
 
 ### Requirement: Authenticated release publication
-Published APKs SHALL carry the expected developer release certificate before any store transformation. The Play bundle SHALL be signed with the registered Play upload key, an identity distinct from the release certificate. Release publication SHALL fail for a missing or swapped signing identity, mismatched certificates, incomplete artifacts or failed required checks. The artifacts SHALL be associated with their source tag and checksums before the release becomes public.
+APKs SHALL carry the expected developer release certificate. The independent Play workflow SHALL sign the bundle with the distinct registered upload key. Each workflow SHALL fail for missing or incorrect signing inputs, incomplete artifacts or failed required checks. Published outputs SHALL include checksums and be associated with the source tag. The Play workflow SHALL NOT change a GitHub release or block APK publication.
 
 #### Scenario: Complete signed release
-- **WHEN** an authorized release build passes its checks, both APKs verify against the release certificate and the AAB verifies against the upload certificate
-- **THEN** both APKs and the AAB are staged with their source association and checksums before publication
+- **WHEN** an authorized APK release build passes its checks and both APKs verify against the release certificate
+- **THEN** the APKs and the standalone alias are staged with checksums before the GitHub release becomes public
+
+#### Scenario: Play is not configured
+- **WHEN** a release tag is pushed without a repository upload certificate variable
+- **THEN** no Play signing job runs and GitHub release publication proceeds independently
+
+#### Scenario: Play build succeeds
+- **WHEN** a configured release tag triggers a Play build or the owner manually requests a supported existing release tag, and the checks pass
+- **THEN** the workflow provides the signed AAB and its checksum as a workflow artifact, without creating or changing any GitHub release
+
+#### Scenario: Manual Play tag is invalid
+- **WHEN** a manual Play run specifies a malformed, nonexistent or unsupported tag, or the tag disagrees with the committed version
+- **THEN** the Play workflow fails before building or signing
 
 #### Scenario: Signing configuration missing
-- **WHEN** the release-key inputs or the upload-key inputs are absent or invalid
-- **THEN** publication fails rather than publishing an unsigned or debug-signed substitute
+- **WHEN** the APK workflow lacks valid release-key inputs or a requested Play build lacks valid upload-key inputs
+- **THEN** the affected workflow fails without producing an unsigned or debug-signed substitute, and Play failure does not affect the APK release
 
 #### Scenario: Signing identities swapped
 - **WHEN** an APK is signed with the upload key or the AAB is signed with the release key
-- **THEN** the signer check fails and nothing is published
+- **THEN** the affected workflow fails without publishing its artifact
 
 #### Scenario: Partial upload or failed check
-- **WHEN** a required build/check fails or an artifact upload is incomplete
+- **WHEN** a required build/check fails, an artifact upload is incomplete or a draft contains an asset outside the checked release set
 - **THEN** the release does not become public as a complete release and retry does not silently replace an already published release
 
 ### Requirement: Unsigned keyless release builds

@@ -32,6 +32,7 @@ require(releaseCode == versionCodeOf(releaseName)) { "versionCode $releaseCode i
 base.archivesName = "tsuyu-$releaseName"
 
 android {
+    buildToolsVersion = "37.0.0"
     namespace = "fr.sygix.tsuyu"
     compileSdk {
         version = release(37) {

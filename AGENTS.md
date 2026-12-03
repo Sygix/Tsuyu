@@ -143,7 +143,8 @@ Any other assumption about the device must be checked on the TV before it is spe
 - **`codeql`:** runs only while the repository is public, because code scanning is unavailable on a private repository.
 - **`release`:**
   - the version lives in `version.properties` (`versionName`, `versionCode`); Gradle fails when the code does not match the formula in `app/build.gradle.kts`. A release is a commit bumping that file, then a signed tag `v<versionName>` on it;
-  - the tag builds `tsuyu-X.Y.Z-standalone.apk` (also published as `tsuyu.apk` for older updaters) and `tsuyu-X.Y.Z-store.apk` signed with the release key, and `tsuyu-X.Y.Z-store.aab` signed with the Play upload key, verifies each signer against fingerprints kept outside the secrets (`.github/signing/release-certificate.sha256`, variable `TSUYU_UPLOAD_CERT_SHA256`) and the artifact contents, and publishes the GitHub release with `SHA256SUMS`; it fails if the tag and the file disagree or a key is missing. Runbook: `docs/release.md`;
+  - the tag builds `tsuyu-X.Y.Z-standalone.apk` (also published as `tsuyu.apk` for older updaters) and `tsuyu-X.Y.Z-store.apk` signed with the release key, verifies their contents and signer against `.github/signing/release-certificate.sha256`, and publishes the GitHub release with `SHA256SUMS`;
+  - the independent `Play bundle` workflow builds `tsuyu-X.Y.Z-store.aab` on release tags when the repository variable `TSUYU_UPLOAD_CERT_SHA256` is set, or on manual request for an existing tag. It verifies the bundle and the separate upload signer, and delivers the AAB as a workflow artifact. Runbook: `docs/release.md`;
   - without `TSUYU_STORE_FILE`, release builds are unsigned (`tsuyu-X.Y.Z-<variant>-release-unsigned.apk`), never debug-signed;
   - tags and releases belong to Sygix, never to an agent.
 - **Actions:**

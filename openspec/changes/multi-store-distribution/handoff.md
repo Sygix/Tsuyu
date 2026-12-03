@@ -15,7 +15,7 @@ This planning PR does not deliver code, APKs, account setup or store approval. A
 3. Silent store cleanup of old jobs/files/opt-in, retried at every process start and logged on failure, tested across newer-version variant migrations, including background-first and never-manually-opened store installations.
 4. The standalone replacement rule: automatic updating returns to off when the installed versionCode is neither the one last observed nor one the updater started installing.
 5. A committed version file read by the build, with a release job that refuses a tag that does not match it.
-6. Coherent release artifacts: `tsuyu-X.Y.Z-standalone.apk` (also published as `tsuyu.apk`) and `tsuyu-X.Y.Z-store.apk` signed with the release key, `tsuyu-X.Y.Z-store.aab` signed with the Play upload key; keyless release builds are unsigned.
+6. Coherent release artifacts: `tsuyu-X.Y.Z-standalone.apk` (also published as `tsuyu.apk`) and `tsuyu-X.Y.Z-store.apk` signed with the release key, and an independent `Play bundle` workflow artifact with `tsuyu-X.Y.Z-store.aab` signed with the Play upload key; keyless release builds are unsigned.
 7. A reproducible, developer-signed store APK and prepared F-Droid recipe that reads the version file.
 8. Five-language metadata, TV emulator screenshots, privacy/declaration drafts, release runbooks, community protocol, evidence-linked README matrix and README « Availability » table.
 
@@ -43,7 +43,7 @@ Track each channel independently in the README « Availability » table as **pre
 3. Before open/production rollout, configure Play App Signing with the existing developer release signing identity using Play's encrypted import flow. Register the separate upload key that signs the AAB. Compare public certificates; do not expose signing secrets in issues or logs. Google then holds a copy of the key the standalone updater trusts: this is a recorded, accepted consequence of using one key on every channel.
 4. Fill the five-language listing, screenshots, support contact, public privacy URL, audience/content rating, advertising/data declarations and app-access/reviewer instructions.
 5. Complete any required package-visibility declaration from the audited core-interoperability use case. Document any dependency-added service permissions accurately. If the permission is refused, mark the channel blocked; the fallback in design section 7 needs its own change.
-6. Upload the store AAB to an internal testing track; install through that track and record the delivered certificate and split layout.
+6. Download the signed AAB from the `Play bundle` workflow (use manual dispatch for an already published tag if needed). Upload it to an internal testing track; install through that track and record the delivered certificate and split layout.
 7. Execute startup, client, language, boot and newer-version migration tests against that installation, including a store update with automatic startup disabled and one while a client is busy, and the replacement of an installation made from the GitHub APK. Internal App Sharing alone does not establish production signing compatibility.
 8. If applicable to the account, run the currently required closed test (the checked policy specifies at least 12 testers opted in continuously for 14 days for covered newer personal accounts), then apply for production access.
 9. Resolve store review feedback and obtain authorization for the production rollout; record the actual live URL only after availability is verified.

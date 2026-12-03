@@ -99,7 +99,7 @@ Two signing identities are used and never interchanged:
 | `tsuyu-X.Y.Z-standalone.apk` (and `tsuyu.apk`), `tsuyu-X.Y.Z-store.apk` | existing developer release key | release certificate |
 | `tsuyu-X.Y.Z-store.aab` | Play upload key | upload certificate |
 
-The `production` environment gains a second set of secrets for the upload key next to the existing release-key set. The release job signs each artifact with its own identity, then verifies every signer explicitly: the APKs with the APK signature verifier against the release certificate, the AAB's JAR signature against the upload certificate. A missing set, an invalid key or swapped identities fail the job before anything is staged.
+The `production` environment holds separate signing secrets. The GitHub release workflow uses only the APK release key. The Play workflow runs independently on a tag if the repository variable `TSUYU_UPLOAD_CERT_SHA256` is present, or on manual dispatch for an existing tag. It checks out that tag and exports a checked AAB and checksum as a workflow artifact. It uses only upload-key secrets and cannot change the GitHub release. Missing inputs or mismatched identities fail only the workflow that needs them.
 
 Configure Play App Signing to use the existing release signing identity as the app signing key before open/production rollout, with the separate upload key registered. The current Play default may generate its own signing identities; compare actual delivered public certificates on the tested OS ranges. Internal App Sharing can re-sign builds and is not certificate-compatibility evidence; use a testing track for migration tests.
 
@@ -111,7 +111,7 @@ Exclude AGP's dependency metadata block from both outputs with `dependenciesInfo
 
 Pin and document the reproducibility toolchain: Gradle, JDK distribution/version, AGP, SDK platform revision, build tools and signer. Build twice from clean environments, including F-Droid's target environment, and compare with apksigcopier/apksigner; use diffoscope for differences. Diagnose baseline profiles, R8 ordering, embedded revision metadata and SDK revision differences from evidence, without disabling optimizations indiscriminately.
 
-Release CI builds/tests without production secrets on PRs; only the protected production build uses signing inputs. Select the signer explicitly rather than taking the newest installed executable. Upload complete artifacts and checksums before publishing the draft. New third-party actions remain subject to the existing allowlist and SHA pinning rules.
+PR CI builds and tests without production secrets; it uses a disposable key for signed-bundle checks. Gradle and the release checks select the same Build Tools revision explicitly. Before publishing, verify that the draft contains exactly the checked APK assets and their checksum file. New third-party actions remain subject to the existing allowlist and SHA pinning rules.
 
 ### 7. Package visibility and declarations
 

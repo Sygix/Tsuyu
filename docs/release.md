@@ -8,7 +8,7 @@
 | `tsuyu.apk` | same file | release key | updaters of versions before 0.4, which only know this name |
 | `tsuyu-X.Y.Z-store.apk` | `assembleStoreRelease` | release key | F-Droid reference binary |
 | `tsuyu-X.Y.Z-store.aab` | `bundleStoreRelease` | Play upload key | Google Play submission |
-| `SHA256SUMS` | release workflow | | checksums of the four files |
+| `SHA256SUMS` | each workflow | | checksums of the files it publishes |
 
 All come from the same tagged revision and carry the same package, versionName and versionCode. The APKs are universal: one file for every ABI. Gradle writes them as `tsuyu-X.Y.Z-<variant>-release[-unsigned].apk` and `tsuyu-X.Y.Z-store-release.aab`. The in-app updater takes `tsuyu-X.Y.Z-standalone.apk` and falls back to `tsuyu.apk`; keep publishing `tsuyu.apk` until no supported installation predates 0.4.
 
@@ -22,12 +22,16 @@ All come from the same tagged revision and carry the same package, versionName a
 ## Publish
 
 1. Create a signed tag `vX.Y.Z` on the bump commit and push it. Only the owner tags.
-2. The `release` workflow, in the `production` environment, checks that the tag matches `version.properties`, builds and signs the artifacts, verifies the APK signers against the release key, the bundle signer against the upload key and the store artifacts against updater code, then publishes the release.
-3. A failed run leaves at most a draft: fix the cause and run the workflow again for the same tag. A published release is never overwritten; publish a newer version instead.
+2. The `release` workflow, in the `production` environment, checks the tag against `version.properties`, builds and signs both APKs, verifies their signer and contents, then publishes the APKs, the standalone alias and `SHA256SUMS`. It needs only the release key.
+3. A failed run leaves at most a draft: fix the cause and run the workflow again for the same tag. Publication fails if the draft contains extra assets; review and remove any that do not belong before retrying. A published release is never overwritten; publish a newer version instead.
+
+## Build the Google Play bundle
+
+The separate `Play bundle` workflow runs on a release tag once the repository variable `TSUYU_UPLOAD_CERT_SHA256` is set. To build or rebuild for an existing tag from `v0.5.0` onward, open **Actions → Play bundle → Run workflow**, leave the branch set to `main` and enter the tag. Earlier tags lack the build or artifact checks required by this workflow. The workflow verifies the bundle's package and version and requires the upload signature to cover its contents. Download `play-bundle-vX.Y.Z` from the run's **Artifacts** before it expires after seven days; it contains the AAB and `SHA256SUMS`. Uploading to Play Console is a separate step. A skipped or failed Play build does not affect the GitHub release.
 
 ## Signing secrets
 
-The `production` environment needs two sets:
+Configure the signing inputs independently in the `production` environment:
 
 - release key: `TSUYU_KEYSTORE_BASE64`, `TSUYU_STORE_PASSWORD`, `TSUYU_KEY_ALIAS`, `TSUYU_KEY_PASSWORD`;
 - Play upload key: `TSUYU_UPLOAD_KEYSTORE_BASE64`, `TSUYU_UPLOAD_STORE_PASSWORD`, `TSUYU_UPLOAD_KEY_ALIAS`, `TSUYU_UPLOAD_KEY_PASSWORD`.
@@ -35,12 +39,15 @@ The `production` environment needs two sets:
 Expected certificates are kept outside the secrets, so swapped or wrong keystores are detected:
 
 - `.github/signing/release-certificate.sha256`: SHA-256 of the release certificate, already used by published releases;
-- the `TSUYU_UPLOAD_CERT_SHA256` variable (repository or `production` environment): SHA-256 of the Play upload certificate.
+- the repository Actions variable `TSUYU_UPLOAD_CERT_SHA256`: SHA-256 of the Play upload certificate. Set it at repository level so it is available when GitHub decides whether to start the Play job.
 
-The workflow fails before building when any value is missing, when a keystore does not hold its expected certificate, or when both certificates are the same.
+Each workflow fails before building if its signing inputs are missing or its keystore does not hold the expected certificate. Play also rejects a certificate equal to the APK release certificate.
 
 ## Verify locally
 
+Use the Android SDK platform and Build Tools declared in the Gradle files and the workflows. Gradle and the artifact checks use Build Tools `37.0.0`.
+
+- After building the unsigned APKs and bundle, `bash scripts/test-artifacts.sh` runs the same artifact checks as PR CI with a disposable signing key.
 - `apksigner verify --print-certs <apk>` prints the release certificate digest for both APKs.
 - `keytool -printcert -jarfile tsuyu-X.Y.Z-store.aab` prints the upload certificate.
 - `sha256sum -c SHA256SUMS` in the download folder.

@@ -5,6 +5,7 @@
 
 plugins { alias(libs.plugins.android.library) }
 android {
+    buildToolsVersion = "37.0.0"
     namespace = "fr.sygix.tsuyu.api"
     compileSdk {
         version = release(37) {
