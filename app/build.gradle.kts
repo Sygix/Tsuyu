@@ -33,7 +33,11 @@ base.archivesName = "tsuyu-$releaseName"
 
 android {
     namespace = "fr.sygix.tsuyu"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "fr.sygix.tsuyu"

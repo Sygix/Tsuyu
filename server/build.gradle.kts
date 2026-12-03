@@ -6,7 +6,11 @@
 plugins { alias(libs.plugins.android.library) }
 android {
     namespace = "fr.sygix.tsuyu.server"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     defaultConfig { minSdk = 28 }
     flavorDimensions += "distribution"
     productFlavors {
