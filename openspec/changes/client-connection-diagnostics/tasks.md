@@ -11,7 +11,8 @@
 
 ## 3. TV presentation
 
-- [ ] 3.1 Add Home entry, list, details and existing recovery routes with five-language resources and test tags. Cover focus, Back, app disappearance, return from external screens, and stopped/unknown/empty/loading states with Compose at `@Config(qualifiers = "w960dp-h540dp-xhdpi")`. Document diagnostic limits in the README.
+- [ ] 3.1 Before UI implementation, update the existing « Tsuyu · Material 3 TV » Penpot file with the Home entry, client list and diagnostic details, including loading, empty, unavailable and stopped-service states. Show D-pad focus and return from recovery, and share the board links and exported TV previews.
+- [ ] 3.2 Add Home entry, list, details and existing recovery routes with five-language resources and test tags. Cover focus, Back, app disappearance, return from external screens, and stopped/unknown/empty/loading states with Compose at `@Config(qualifiers = "w960dp-h540dp-xhdpi")`. Document diagnostic limits in the README.
 
 ## 4. Integration
 

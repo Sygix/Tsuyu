@@ -12,11 +12,12 @@
 
 ## 3. TV presentation
 
-- [ ] 3.1 Add Home discovery, entry details, source form and link/QR actions, with five-language resources and test tags. Test focus restoration, Back, removal/offline, invalid input and missing external handler with Compose at `@Config(qualifiers = "w960dp-h540dp-xhdpi")`. Update the README and any user-facing network disclosure to include discovery requests on both builds.
+- [ ] 3.1 Before UI implementation, update the existing « Tsuyu · Material 3 TV » Penpot file with the discovery list, app details, official and community source management, and separate link and QR actions. Show offline and invalid-source states, the QR fallback and D-pad focus on entry and return, and share the board links and exported TV previews.
+- [ ] 3.2 Add Home discovery, entry details, source form and link/QR actions, with five-language resources and test tags. Test focus restoration, Back, removal/offline, invalid input, QR with a handler available (no external launch) and the missing-handler fallback with Compose at `@Config(qualifiers = "w960dp-h540dp-xhdpi")`. Update the README and any user-facing network disclosure to include discovery requests on both builds.
 
 ## 4. Integration
 
-- [ ] 4.1 Run `./gradlew test`, OpenSpec verify and `./gradlew assembleRelease`. Test discovery and both opening paths on the reference TV with the service stopped and the store/standalone behavior checked. Reuse the packaging check to ensure store still has no updater.
+- [ ] 4.1 Run `./gradlew test`, OpenSpec verify and `./gradlew assembleRelease`. On the reference TV, with the service stopped, test opening a link, deliberately choosing QR while a handler is available, and QR fallback without a handler. Check both builds and reuse the packaging check to ensure the store build has no updater.
 
 ## Workflow follow-up
 

@@ -12,7 +12,8 @@
 
 ## 3. TV controls
 
-- [ ] 3.1 Add Home confirmation/recovery and persistence pause status with five-language resources and test tags. Add Compose D-pad tests at `@Config(qualifiers = "w960dp-h540dp-xhdpi")` for focus, Back, pending stop, return from another screen and disappearing actions. Document pause, debugging and restart behavior in the README.
+- [ ] 3.1 Before UI implementation, update the existing « Tsuyu · Material 3 TV » Penpot file with the Home stop action, confirmation, stopping and recovery states, and the manual pause status on Home and in persistence settings. Show initial and restored D-pad focus, and share the board links and exported TV previews.
+- [ ] 3.2 Add Home confirmation/recovery and persistence pause status with five-language resources and test tags. Add Compose D-pad tests at `@Config(qualifiers = "w960dp-h540dp-xhdpi")` for focus, Back, pending stop, return from another screen and disappearing actions. Document pause, debugging and restart behavior in the README.
 
 ## 4. Integration
 
