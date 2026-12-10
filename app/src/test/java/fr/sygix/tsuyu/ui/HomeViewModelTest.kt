@@ -126,6 +126,28 @@ class HomeViewModelTest {
             }
         } finally { store.clear(); Dispatchers.resetMain() }
     }
+    @Test fun diagnosticsRetainsItsHomeFocusAfterDeathUntilStartupRecoveryIsSelected() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            var running = true
+            var launches = 0
+            val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED },
+                object : ServerAccess { override suspend fun alive() = running },
+                object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) { launches++ } }, direct)
+            val model = HomeViewModel(coordinator)
+            store.put("home", model)
+            model.resume(); advanceUntilIdle()
+            model.act(Action.DIAGNOSTICS); advanceUntilIdle()
+            running = false
+            model.died(); advanceUntilIdle()
+            assertEquals("action-diagnostics", model.ui.value.focus)
+            model.diagnosticsRecovery(); advanceUntilIdle()
+            assertEquals("action-main", model.ui.value.focus)
+            assertEquals(0, launches)
+        } finally { store.clear(); Dispatchers.resetMain() }
+    }
+
     @Test fun returnActionAppearsOnlyForASharedCallerOnceTheServiceAndPreparationAreSettled() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()

@@ -24,6 +24,38 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AccessViewModelTest {
+    @Test fun diagnosticsRecoveryReadsWithoutReconcilingStoredDecisions() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        var reads = 0
+        val server = object : TestServerStub() {
+            override fun getUid() = 2000
+            override fun isReady() = true
+            override fun exit() = error("Recovery must not stop the service")
+            override fun getAccess() = error("Recovery must use the read-only list")
+            override fun getAccessForDiagnosticsRecovery() = android.os.Bundle().apply {
+                reads++
+                putIntArray("uids", intArrayOf(10001))
+                putIntArray("refused", intArrayOf(10001))
+                putStringArrayList("10001", arrayListOf("refused.client"))
+            }
+        }
+        val direct = object : BoundedIo() {
+            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
+        }
+        try {
+            val model = AccessViewModel(context, { server }, null, direct, fromDiagnostics = true)
+            store.put("recovery", model)
+            advanceUntilIdle()
+            assertTrue(model.ui.value.rows.single().refused)
+            model.refresh()
+            advanceUntilIdle()
+            assertEquals(2, reads)
+            assertFalse(model.ui.value.error)
+        } finally { store.clear(); Dispatchers.resetMain() }
+    }
+
     @Test fun refusedRowsFollowAuthorizedOnesAndAFailedResetKeepsTheRowFocused() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()

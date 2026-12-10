@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnóstico de conexiones</string>
+    <string name="diagnostics_choose">Elige una aplicación detectada para comprobar su conexión y su acceso.</string>
+    <string name="diagnostics_loading">Buscando aplicaciones que solicitan acceso a Tsuyu…</string>
+    <string name="diagnostics_stopped">Tsuyu debe estar activo para comprobar las aplicaciones. Vuelve a Inicio para iniciar el servicio.</string>
+    <string name="diagnostics_empty">No se detectó ninguna aplicación que solicite la API de Shizuku en este perfil.</string>
+    <string name="diagnostics_unavailable">Tsuyu no pudo comprobar las conexiones actuales. Intenta actualizar.</string>
+    <string name="diagnostics_start">Ir al inicio del servicio</string>
+    <string name="diagnostics_access">Abrir el acceso de aplicaciones</string>
+    <string name="diagnostics_return_list">Volver a la lista</string>
+    <string name="diagnostics_delivery">Entrega a la aplicación</string>
+    <string name="diagnostics_attachment">Conexión de la aplicación</string>
+    <string name="diagnostics_consent">Acceso</string>
+    <string name="diagnostics_unknown">Sin verificar</string>
+    <string name="diagnostics_observed">Entrega observada</string>
+    <string name="diagnostics_no_provider">Proveedor de la aplicación no disponible</string>
+    <string name="diagnostics_delivery_failed">Error de entrega</string>
+    <string name="diagnostics_unconfirmed">Ninguna conexión confirmada</string>
+    <string name="diagnostics_attached">Conexión de la aplicación confirmada</string>
+    <string name="diagnostics_group">Grupo compartido conectado; aplicación sin confirmar</string>
+    <string name="diagnostics_undecided">Aún sin decisión</string>
+    <string name="diagnostics_allowed">Permitido</string>
+    <string name="diagnostics_refused">Denegado</string>
+    <string name="diagnostics_revocation_pending">Retirada pendiente</string>
+    <string name="diagnostics_refused_hint">En el acceso de aplicaciones, permite una nueva solicitud. La aplicación tendrá que pedirte permiso de nuevo.</string>
+    <string name="diagnostics_revocation_hint">Desde Inicio, abre el acceso de aplicaciones para terminar de retirar el acceso.</string>
+    <string name="diagnostics_refresh_hint">Vuelve a la lista y actualízala para comprobarlo de nuevo.</string>
+    <string name="diagnostics_delivery_hint">Prueba a volver a abrir la aplicación y después actualiza la lista.</string>
+    <string name="diagnostics_open_hint">Abre la aplicación y usa la función que necesita Tsuyu.</string>
+    <string name="diagnostics_known_hint">Si una función sigue sin funcionar, inténtalo de nuevo en la aplicación.</string>
+</resources>

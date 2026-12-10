@@ -18,6 +18,27 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ClientDeliveryTest {
+    @Test fun successfulStartupDeliveryDoesNotHideFailedObserverRegistration() {
+        val failures = AtomicInteger()
+        val healthy = AtomicInteger()
+        val completed = CountDownLatch(1)
+        Deadline().use { deadline ->
+            ClientDelivery(Binder(), 0, deadline, { failures.incrementAndGet() }, { healthy.incrementAndGet() },
+                send = { _, _ -> }, reportClient = { _, delivered -> if (delivered) completed.countDown() },
+            ).use { delivery ->
+                delivery.start(
+                    registerUid = { error("Unavailable") },
+                    registerProcess = { error("Unavailable") },
+                    installed = { listOf(ClientInstallation("client", 10001, 1, 1, 1)) },
+                )
+                assertTrue(completed.await(3, TimeUnit.SECONDS))
+                assertTrue(delivery.processObservationFailed)
+            }
+        }
+        assertEquals(2, failures.get())
+        assertEquals(0, healthy.get())
+    }
+
     @Test fun transientEnumerationAndExhaustedDeliveryCanRecoverForTheSameLivePid() {
         val failed = CountDownLatch(1)
         val exhausted = CountDownLatch(3)

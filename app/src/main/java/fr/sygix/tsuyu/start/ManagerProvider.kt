@@ -24,7 +24,9 @@ class ManagerProvider : ContentProvider() {
             val graph = TsuyuGraph.get(requireNotNull(context))
             if (method != "sendServer" && method != "attachUserService") graph.broker.authenticateServer(pid)
             return when (method) {
-                "sendServer" -> graph.broker.receive(uid, extras, pid).also { graph.compatibility.value = true }
+                "sendServer" -> graph.broker.receive(uid, extras, pid).also {
+                    graph.compatibility.value = !extras.getBoolean("processObservationFailed")
+                }
                 "readAccess" -> Bundle().apply { putString("access", graph.consent.read()) }
                 "writeAccess" -> Bundle().apply { graph.consent.write(requireNotNull(extras.getString("access"))); putBoolean("saved", true) }
                 "attachUserService" -> {

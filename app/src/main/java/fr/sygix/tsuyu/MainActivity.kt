@@ -9,10 +9,12 @@ import android.content.Intent
 import android.os.Bundle
 import fr.sygix.tsuyu.language.LocalizedActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.ui.*
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
@@ -20,6 +22,9 @@ import kotlinx.coroutines.launch
 class MainActivity : LocalizedActivity() {
     private lateinit var model: HomeViewModel
     private var observer: AutoCloseable? = null
+    private val diagnostics = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == DiagnosticsActivity.START_RECOVERY) model.diagnosticsRecovery()
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val graph = TsuyuGraph.get(this)
@@ -81,6 +86,11 @@ class MainActivity : LocalizedActivity() {
         if (action == Action.APPS) {
             model.act(action)
             startActivity(Intent(this, fr.sygix.tsuyu.access.AccessActivity::class.java))
+            return
+        }
+        if (action == Action.DIAGNOSTICS) {
+            model.act(action)
+            diagnostics.launch(Intent(this, DiagnosticsActivity::class.java))
             return
         }
         if (action == Action.SETTINGS) {
