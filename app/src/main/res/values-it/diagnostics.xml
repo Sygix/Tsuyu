@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnostica delle connessioni</string>
+    <string name="diagnostics_choose">Scegli un’app rilevata per verificarne la connessione e l’accesso.</string>
+    <string name="diagnostics_loading">Ricerca delle app che richiedono l’accesso a Tsuyu…</string>
+    <string name="diagnostics_stopped">Tsuyu deve essere attivo per verificare le app. Torna alla Home per avviare il servizio.</string>
+    <string name="diagnostics_empty">In questo profilo non sono state rilevate app che richiedono l’API di Shizuku.</string>
+    <string name="diagnostics_unavailable">Tsuyu non ha potuto verificare le connessioni attuali. Prova ad aggiornare.</string>
+    <string name="diagnostics_start">Vai all’avvio del servizio</string>
+    <string name="diagnostics_access">Apri l’accesso delle app</string>
+    <string name="diagnostics_return_list">Torna all’elenco</string>
+    <string name="diagnostics_delivery">Invio all’app</string>
+    <string name="diagnostics_attachment">Connessione dell’app</string>
+    <string name="diagnostics_consent">Accesso</string>
+    <string name="diagnostics_unknown">Non verificato</string>
+    <string name="diagnostics_observed">Invio osservato</string>
+    <string name="diagnostics_no_provider">Provider dell’app non disponibile</string>
+    <string name="diagnostics_delivery_failed">Invio non riuscito</string>
+    <string name="diagnostics_unconfirmed">Nessuna connessione confermata</string>
+    <string name="diagnostics_attached">Connessione dell’app confermata</string>
+    <string name="diagnostics_group">Gruppo condiviso connesso; connessione dell’app non confermata</string>
+    <string name="diagnostics_undecided">Nessuna decisione</string>
+    <string name="diagnostics_allowed">Consentito</string>
+    <string name="diagnostics_refused">Negato</string>
+    <string name="diagnostics_revocation_pending">Revoca in sospeso</string>
+    <string name="diagnostics_refused_hint">Nell’accesso delle app, consenti una nuova richiesta. L’app dovrà chiederti di nuovo il permesso.</string>
+    <string name="diagnostics_revocation_hint">Dalla Home, apri l’accesso delle app per completare la revoca.</string>
+    <string name="diagnostics_refresh_hint">Torna all’elenco e aggiornalo per verificare di nuovo.</string>
+    <string name="diagnostics_delivery_hint">Prova a riaprire l’app, poi aggiorna l’elenco.</string>
+    <string name="diagnostics_open_hint">Apri l’app e usa la funzione che richiede Tsuyu.</string>
+    <string name="diagnostics_known_hint">Se una funzione ancora non va, riprova nell’app.</string>
+</resources>

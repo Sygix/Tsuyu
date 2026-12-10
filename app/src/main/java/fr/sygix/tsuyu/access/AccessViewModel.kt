@@ -45,6 +45,7 @@ class AccessViewModel(
     private val token: String?,
     private val io: BoundedIo = BoundedIo(),
     ended: Flow<String> = emptyFlow(),
+    private val fromDiagnostics: Boolean = false,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(AccessUi(permission = token != null))
     private var revocation: Job? = null
@@ -100,7 +101,11 @@ class AccessViewModel(
 
     private fun load(): Pair<List<AccessRow>, List<AccessApp>> {
         val service = server() ?: error("Start Tsuyu first")
-        val bundle = if (token == null) service.access else service.getRequest(token)
+        val bundle = when {
+            token != null -> service.getRequest(token)
+            fromDiagnostics -> service.accessForDiagnosticsRecovery
+            else -> service.access
+        }
         val uids = if (token == null) bundle.getIntArray("uids") ?: intArrayOf() else intArrayOf(bundle.getInt("uid"))
         val pending = bundle.getIntArray("cleanupPending") ?: intArrayOf()
         val refused = bundle.getIntArray("refused") ?: intArrayOf()

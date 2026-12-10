@@ -33,6 +33,8 @@ class NavigationTest {
         press("action-main", Key.DirectionDown)
         compose.onNodeWithTag("action-apps").assertIsFocused()
         press("action-apps", Key.DirectionDown)
+        compose.onNodeWithTag("action-diagnostics").assertIsFocused()
+        press("action-diagnostics", Key.DirectionDown)
         compose.onNodeWithTag("action-updates").assertIsFocused()
         press("action-updates", Key.DirectionDown)
         compose.onNodeWithTag("action-persistence").assertIsFocused()
@@ -45,6 +47,15 @@ class NavigationTest {
         press("action-language", Key.DirectionCenter)
         assertEquals(listOf(Action.LANGUAGE), actions)
     }
+    @Test fun diagnosticsBackRestoresItsEntryAndStartupRecoveryFocusesTheMainAction() {
+        val stopped = StartState(Phase.STOPPED)
+        val state = mutableStateOf(HomeViewModel.present(stopped, Screen.HOME, "action-diagnostics"))
+        compose.setContent { HomeScreen(state.value) {} }
+        compose.onNodeWithTag("action-diagnostics").assertIsFocused()
+        compose.runOnIdle { state.value = HomeViewModel.present(stopped, Screen.HOME, "action-main") }
+        compose.onNodeWithTag("action-main").assertIsFocused()
+    }
+
     @Test fun returnActionTakesInitialFocusAndFallsBackWhenRemoved() {
         val actions = mutableListOf<Action>()
         val state = mutableStateOf(HomeViewModel.present(StartState(Phase.RUNNING), Screen.HOME, "action-main", "SygixOs"))
