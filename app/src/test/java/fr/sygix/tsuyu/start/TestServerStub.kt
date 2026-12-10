@@ -7,12 +7,19 @@ package fr.sygix.tsuyu.start
 
 import android.os.Binder
 import android.os.Bundle
+import fr.sygix.tsuyu.ipc.ConsentOutcome
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 
 abstract class TestServerStub : ITsuyuServer.Stub() {
     override fun getClientService() = Binder()
     override fun getRequest(token: String) = Bundle()
     override fun confirm(token: String, allowed: Boolean) = Unit
+    override fun chooseAccess(token: String, choice: Int) = ConsentOutcome.ACCEPTED.wire
+    override fun applyAccessAction(uid: Int, token: String, reset: Boolean): Boolean {
+        if (reset) return resetRefusal(uid)
+        revoke(uid)
+        return true
+    }
     override fun getAccess() = Bundle()
     override fun revoke(uid: Int) = Unit
     override fun getPersistence() = Bundle()

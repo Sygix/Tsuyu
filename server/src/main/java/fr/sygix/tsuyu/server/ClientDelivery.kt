@@ -30,6 +30,7 @@ internal class ClientDelivery(
     private val send: ((String, Int) -> Unit)? = null,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val reportClient: (String, Boolean) -> Unit = { _, _ -> },
+    private val reportProcessDeath: (Int, Int) -> Unit = { _, _ -> },
 ) : AutoCloseable {
     private val pending = ConcurrentHashMap.newKeySet<String>()
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
@@ -45,7 +46,10 @@ internal class ClientDelivery(
         override fun onForegroundActivitiesChanged(pid: Int, uid: Int, foreground: Boolean) { if (foreground) processStarted(pid, uid) }
         override fun onProcessStateChanged(pid: Int, uid: Int, state: Int) { processStarted(pid, uid) }
         override fun onProcessStarted(pid: Int, processUid: Int, packageUid: Int, packageName: String?, processName: String?) { processStarted(pid, packageUid) }
-        override fun onProcessDied(pid: Int, uid: Int) { processDied(pid) }
+        override fun onProcessDied(pid: Int, uid: Int) {
+            processDied(pid)
+            if (uid / PER_USER_RANGE == userId) events.execute { reportProcessDeath(uid, pid) }
+        }
     }
     fun processDied(pid: Int) { delivered.remove(pid); owners.remove(pid) }
     override fun close() {

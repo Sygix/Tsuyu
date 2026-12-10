@@ -7,6 +7,7 @@ package fr.sygix.tsuyu.server
 
 import android.os.Binder
 import android.system.Os
+import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.IUpdateCommitGate
 
@@ -18,6 +19,14 @@ internal class ServerControl(private val managerUid: Int, private val ready: () 
     override fun getClientService(): android.os.IBinder { enforceManager(); return requireNotNull(clients) }
     override fun getRequest(token: String): android.os.Bundle { enforceManager(); return requireNotNull(clients).request(token) }
     override fun confirm(token: String, allowed: Boolean) { enforceManager(); requireNotNull(clients).confirm(token, allowed) }
+    override fun chooseAccess(token: String, choice: Int): Int {
+        enforceManager()
+        return requireNotNull(clients).chooseAccess(token, ConsentChoice.fromWire(choice)).wire
+    }
+    override fun applyAccessAction(uid: Int, token: String, reset: Boolean): Boolean {
+        enforceManager()
+        return requireNotNull(clients).applyAccessAction(uid, token, reset)
+    }
     override fun getAccess(): android.os.Bundle { enforceManager(); return requireNotNull(clients).accessList() }
     override fun revoke(uid: Int) { enforceManager(); requireNotNull(clients).revoke(uid) }
     override fun resetRefusal(uid: Int): Boolean { enforceManager(); return requireNotNull(clients).resetRefusal(uid) }

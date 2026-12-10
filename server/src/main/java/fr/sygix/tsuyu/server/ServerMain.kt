@@ -75,17 +75,30 @@ object ServerMain {
         }
         val failure = { event("compatibilityFailure", android.os.Bundle()) }
         val access = AccessAuthority(identities::resolve, storage)
-        identities.observe(userId, access::invalidate)
+        val accessEventPending = AtomicBoolean()
         val sessions = ProcessSession(args[0])
         val clients = ClientService(
-            managerUid, access, identities, storage, deadline, { exitProcess(0) },
+            managerUid, access, identities, deadline, { exitProcess(0) },
             UserServices(args[0], managerUid / 100000),
-            onRequestEnded = { token ->
-                event("requestEnded", android.os.Bundle().apply { putString("request", token) })
+            onRequestEnded = { token, outcome ->
+                event("requestEnded", android.os.Bundle().apply {
+                    putString("request", token)
+                    putInt("outcome", outcome.wire)
+                })
+            },
+            onAccessChanged = {
+                if (accessEventPending.compareAndSet(false, true)) events.execute {
+                    accessEventPending.set(false)
+                    event("accessChanged", android.os.Bundle())
+                }
             },
             reportFailure = failure,
             launchProcess = { command, environment, directory -> sessions.launch(command, environment, directory) },
         )
+        identities.observe(userId, {
+            access.invalidate()
+            events.execute(clients::identitiesChanged)
+        })
         val updates = updateInstallation(context, userId, managerUid)
         Runtime.getRuntime().addShutdownHook(Thread {
             ready.set(false)
@@ -135,6 +148,7 @@ object ServerMain {
             clients, managerUid / 100000, deadline, failure,
             reportSuccess = { event("compatibilitySuccess", android.os.Bundle()) },
             reportClient = clients::deliveryResult,
+            reportProcessDeath = clients::processDied,
         ).start()
         Thread {
             try {

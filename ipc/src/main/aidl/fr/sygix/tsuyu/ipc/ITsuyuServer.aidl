@@ -27,4 +27,6 @@ interface ITsuyuServer {
     const int UPDATE_COMMIT_REVOKED = 1;
     const int UPDATE_COMMIT_SETTLED = 2;
     int settleUpdateCommit(int sessionId);
+    int chooseAccess(String token, int choice);
+    boolean applyAccessAction(int uid, String token, boolean reset);
 }
