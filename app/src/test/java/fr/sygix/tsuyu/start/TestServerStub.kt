@@ -21,4 +21,6 @@ abstract class TestServerStub : ITsuyuServer.Stub() {
     override fun resetRefusal(uid: Int) = false
     override fun isIdle() = true
     override fun installUpdate(apk: android.os.ParcelFileDescriptor, size: Long, sha256: String) = Bundle()
+    override fun installVerifiedUpdate(apk: android.os.ParcelFileDescriptor, size: Long, sha256: String, status: android.content.IntentSender, gate: fr.sygix.tsuyu.ipc.IUpdateCommitGate) = Bundle()
+    override fun reconcileUpdateSession(sessionId: Int) = true
 }

@@ -6,10 +6,14 @@
 package fr.sygix.tsuyu.server
 
 import java.io.InputStream
+import android.content.IntentSender
+import fr.sygix.tsuyu.ipc.IUpdateCommitGate
 
-enum class InstallStatus { SUCCESS, DIGEST, INSTALLER, TIMEOUT, UNSUPPORTED }
+enum class InstallStatus { SUBMITTED, BLOCKED, DIGEST, INSTALLER, TIMEOUT, UNSUPPORTED }
 data class InstallOutcome(val status: InstallStatus, val detail: String = "")
 
 fun interface UpdateInstallation {
-    fun install(apk: InputStream, size: Long, sha256: String): InstallOutcome
+    fun install(apk: InputStream, size: Long, sha256: String, status: IntentSender, gate: IUpdateCommitGate): InstallOutcome
+    fun shutdown() = Unit
+    fun reconcile(sessionId: Int): Boolean = false
 }

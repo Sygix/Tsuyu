@@ -8,6 +8,7 @@ package fr.sygix.tsuyu.server
 import android.os.Binder
 import android.system.Os
 import fr.sygix.tsuyu.ipc.ITsuyuServer
+import fr.sygix.tsuyu.ipc.IUpdateCommitGate
 
 internal class ServerControl(private val managerUid: Int, private val ready: () -> Boolean, private val stop: () -> Unit, private val caller: () -> Int = Binder::getCallingUid, private val processUid: () -> Int = Os::getuid, private val clients: ClientService? = null, private val persistence: PersistenceControl? = null, private val updates: UpdateInstallation? = null) : ITsuyuServer.Stub() {
     private fun enforceManager() { if (caller() != managerUid) throw SecurityException("Manager identity required") }
@@ -23,11 +24,24 @@ internal class ServerControl(private val managerUid: Int, private val ready: () 
     override fun isIdle(): Boolean { enforceManager(); return requireNotNull(clients).idle() }
     override fun installUpdate(apk: android.os.ParcelFileDescriptor, size: Long, sha256: String): android.os.Bundle {
         enforceManager()
+        apk.close()
+        return installationResult(InstallOutcome(InstallStatus.UNSUPPORTED))
+    }
+    override fun installVerifiedUpdate(apk: android.os.ParcelFileDescriptor, size: Long, sha256: String, status: android.content.IntentSender, gate: IUpdateCommitGate): android.os.Bundle {
+        enforceManager()
         val identity = Binder.clearCallingIdentity()
         try {
-            val outcome = android.os.ParcelFileDescriptor.AutoCloseInputStream(apk).use { requireNotNull(updates).install(it, size, sha256) }
-            return android.os.Bundle().apply { putString("status", outcome.status.name); putString("detail", outcome.detail) }
+            val outcome = android.os.ParcelFileDescriptor.AutoCloseInputStream(apk).use { requireNotNull(updates).install(it, size, sha256, status, gate) }
+            return installationResult(outcome)
         } finally { Binder.restoreCallingIdentity(identity) }
+    }
+    private fun installationResult(outcome: InstallOutcome) =
+        android.os.Bundle().apply { putString("status", outcome.status.name); putString("detail", outcome.detail) }
+    override fun reconcileUpdateSession(sessionId: Int): Boolean {
+        enforceManager()
+        val identity = Binder.clearCallingIdentity()
+        try { return requireNotNull(updates).reconcile(sessionId) }
+        finally { Binder.restoreCallingIdentity(identity) }
     }
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
         try { return super.onTransact(code, data, reply, flags) }

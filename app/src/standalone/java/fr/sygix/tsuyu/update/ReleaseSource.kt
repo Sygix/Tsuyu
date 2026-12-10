@@ -11,7 +11,7 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
-enum class UpdateCause { NETWORK, TIMEOUT, UNREADABLE, LIMITED, WITHDRAWN, SIZE, DIGEST, PACKAGE, VERSION, CERTIFICATE, INSTALLER, SERVICE, PREPARATION, BUSY }
+enum class UpdateCause { NETWORK, TIMEOUT, UNREADABLE, LIMITED, WITHDRAWN, SIZE, DIGEST, PACKAGE, VERSION, CERTIFICATE, INSTALLER, INSTALL_UNCONFIRMED, STORAGE, SERVICE, PREPARATION, BUSY }
 
 sealed interface Fetch {
     data class Found(val releases: List<Release>) : Fetch

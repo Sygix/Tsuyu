@@ -7,19 +7,36 @@ package fr.sygix.tsuyu.update
 
 import android.app.Activity
 import android.app.Application
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
+import android.os.Binder
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
+import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.work.*
 import fr.sygix.tsuyu.ipc.ITsuyuServer
-import fr.sygix.tsuyu.persistence.PersistenceStorage
+import fr.sygix.tsuyu.ipc.IUpdateCommit
+import fr.sygix.tsuyu.ipc.IUpdateCommitGate
+import fr.sygix.tsuyu.persistence.ActivationPolicy
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartCoordinator
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.TimeUnit
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 
 class ForegroundTracker : Application.ActivityLifecycleCallbacks {
     @Volatile private var started = 0
@@ -36,9 +53,11 @@ class ForegroundTracker : Application.ActivityLifecycleCallbacks {
 class AndroidUpdateHost(
     private val context: Context,
     private val coordinator: StartCoordinator,
-    private val persistence: PersistenceStorage,
+    private val activation: ActivationPolicy,
     private val server: () -> ITsuyuServer?,
+    private val authenticateServer: (Int) -> Unit,
     private val tracker: ForegroundTracker,
+    private val storage: UpdateStorage,
     private val io: BoundedIo = BoundedIo(),
 ) : UpdateHost {
     private val info get() = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -54,29 +73,130 @@ class AndroidUpdateHost(
     }
 
     override suspend fun running(): Boolean {
+        if (activation.refresh()?.paused != false) return false
         coordinator.refresh()
         return coordinator.state.value.phase == Phase.RUNNING
     }
 
     override suspend fun prepared(): Boolean {
-        if (!withTimeout(5_000) { persistence.read() }.enabled) return false
+        val saved = activation.refresh() ?: return false
+        if (!saved.enabled || saved.paused) return false
         val binder = server() ?: return false
         return io.call(16_000) { binder.persistence }.getBoolean("schedulable")
     }
 
     override suspend fun idle(): Boolean = io.call(5_000) { requireNotNull(server()).isIdle }
 
-    override suspend fun install(file: File, release: Release): UpdateCause? {
-        val result = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-            io.call(300_000) { requireNotNull(server()).installUpdate(descriptor, release.size, release.sha256) }
+    override suspend fun reconcile(session: StagedUpdate): Boolean {
+        val target = server() ?: return false
+        return io.call(5_000) { target.reconcileUpdateSession(session.id) }
+    }
+
+    override suspend fun install(file: File, release: Release, permit: suspend (suspend () -> Boolean) -> Boolean): UpdateCause? {
+        val target = server() ?: return UpdateCause.SERVICE
+        val submission = InstallerSubmission()
+        val rejected = AtomicReference(UpdateCause.SERVICE)
+        val status = CompletableDeferred<Int>()
+        val action = "${context.packageName}.UPDATE_RESULT.${UUID.randomUUID()}"
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == action) status.complete(intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE))
+            }
         }
-        return when (result.getString("status")) {
-            "SUCCESS" -> null
-            "DIGEST" -> UpdateCause.DIGEST
-            "TIMEOUT" -> UpdateCause.TIMEOUT
-            else -> UpdateCause.INSTALLER
+        val resultIntent = PendingIntent.getBroadcast(context, 0, Intent(action).setPackage(context.packageName),
+            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_ONE_SHOT)
+        try {
+            ContextCompat.registerReceiver(context, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
+            try {
+                val gate = object : IUpdateCommitGate.Stub() {
+                    private fun authenticate() {
+                        check(Binder.getCallingUid() == 2000)
+                        authenticateServer(Binder.getCallingPid())
+                    }
+
+                    override fun stage(sessionId: Int): Boolean {
+                        authenticate()
+                        if (!submission.open) return false
+                        return runBlocking {
+                            withTimeout(5_000) {
+                                storage.update { saved ->
+                                    check(saved.target == release.code && saved.session == null && sessionId > 0)
+                                    saved.copy(session = StagedUpdate(sessionId, release.code))
+                                }
+                            }
+                            submission.open
+                        }
+                    }
+
+                    override fun commit(operation: IUpdateCommit): Boolean {
+                        authenticate()
+                        return runBlocking {
+                            if (!io.call(5_000) { target.uid == 2000 && target.isReady }) return@runBlocking false
+                            if (!io.call(16_000) { target.persistence.getBoolean("schedulable") }) {
+                                rejected.set(UpdateCause.PREPARATION)
+                                return@runBlocking false
+                            }
+                            permit {
+                                activation.commitIfEnabled {
+                                    if (!submission.open || server()?.asBinder() != target.asBinder() || !target.asBinder().isBinderAlive) false
+                                    else {
+                                        withTimeout(5_000) {
+                                            storage.update { saved ->
+                                                val record = checkNotNull(saved.session)
+                                                check(record.code == release.code && !record.committing)
+                                                saved.copy(session = record.copy(committing = true))
+                                            }
+                                        }
+                                        submission.submit(operation)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                val result = try {
+                    ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                        io.call(180_000, submission::close) { target.installVerifiedUpdate(descriptor, release.size, release.sha256, resultIntent.intentSender, gate) }
+                    }
+                } catch (failure: Exception) {
+                    if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
+                    submission.close()
+                    Log.i("Tsuyu", "Update server returned no installation result", failure)
+                    if (submission.operation == null) return when {
+                        activation.refresh()?.paused == true -> UpdateCause.SERVICE
+                        failure is TimeoutCancellationException -> UpdateCause.TIMEOUT
+                        else -> UpdateCause.INSTALLER
+                    }
+                    null
+                }
+                val operation = submission.operation ?: return when (result?.getString("status")) {
+                    "BLOCKED" -> rejected.get()
+                    "DIGEST" -> UpdateCause.DIGEST
+                    "TIMEOUT" -> UpdateCause.TIMEOUT
+                    else -> UpdateCause.INSTALLER
+                }
+                val finalStatus = withTimeoutOrNull(60_000) { status.await() } ?: return recoverUnconfirmed(release)
+                if (finalStatus == PackageInstaller.STATUS_SUCCESS) return null
+                try { io.call(5_000) { operation.abandon() } }
+                catch (failure: Exception) {
+                    if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
+                    Log.w("Tsuyu", "Update session no longer available to abandon", failure)
+                }
+                return UpdateCause.INSTALLER
+            } finally { context.unregisterReceiver(receiver) }
+        } finally {
+            submission.close()
+            resultIntent.cancel()
         }
     }
+
+    private suspend fun recoverUnconfirmed(release: Release): UpdateCause? = reconcileCommitTimeout(
+        release.code,
+        installed = { io.call(5_000) { installed } },
+        session = { withTimeout(5_000) { storage.read() }.session },
+        reconcile = ::reconcile,
+        report = { Log.w("Tsuyu", "Cannot verify the outcome of the update commit", it) },
+    )
 
     override fun schedule(auto: Boolean) {
         val work = WorkManager.getInstance(context)
@@ -99,6 +219,42 @@ class AndroidUpdateHost(
         const val PERIODIC = "tsuyu-update"
         const val RECHECK = "tsuyu-update-recheck"
     }
+}
+
+internal class InstallerSubmission {
+    private val state = AtomicReference<Any?>(null)
+    val open get() = state.get() == null
+    val operation get() = state.get() as? IUpdateCommit
+
+    fun submit(operation: IUpdateCommit): Boolean {
+        if (!state.compareAndSet(null, operation)) return false
+        operation.submit()
+        return true
+    }
+
+    fun close() { state.compareAndSet(null, CLOSED) }
+
+    private companion object { val CLOSED = Any() }
+}
+
+internal suspend fun reconcileCommitTimeout(
+    code: Long,
+    installed: suspend () -> Long,
+    session: suspend () -> StagedUpdate?,
+    reconcile: suspend (StagedUpdate) -> Boolean,
+    report: (Exception) -> Unit = {},
+): UpdateCause? {
+    try {
+        if (installed() == code) return null
+        val recorded = session()
+        val closed = recorded?.code == code && reconcile(recorded)
+        if (installed() == code) return null
+        if (closed) return UpdateCause.INSTALLER
+    } catch (failure: Exception) {
+        if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
+        report(failure)
+    }
+    return UpdateCause.INSTALL_UNCONFIRMED
 }
 
 class UpdateWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {

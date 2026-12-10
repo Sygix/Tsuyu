@@ -17,32 +17,88 @@ class UpdateInstaller(
     private val userId: Int,
     private val launch: (List<String>) -> Process = { ProcessBuilder(it).redirectErrorStream(true).start() },
     private val stepTimeoutMs: Long = 60_000,
-) : UpdateInstallation {
+    private val abandonSession: ((Int) -> Unit)? = null,
+) {
     init { require(userId in 0..21474) }
 
-    override fun install(apk: InputStream, size: Long, sha256: String): InstallOutcome {
+    class Prepared internal constructor(val id: Int, private val abandon: (Int) -> Unit) {
+        private var commitAttempted = false
+        private var abandoned = false
+
+        @Synchronized fun submit(commit: () -> Unit) {
+            check(!commitAttempted && !abandoned) { "Update session is no longer available" }
+            commitAttempted = true
+            commit()
+        }
+
+        @Synchronized fun abandonIfPrepared() {
+            if (!commitAttempted && !abandoned) abandon()
+        }
+
+        @Synchronized fun abandon() {
+            if (!abandoned) {
+                abandon(id)
+                abandoned = true
+            }
+        }
+
+        @Synchronized fun reconcile(close: (Int) -> Boolean): Boolean {
+            if (!abandoned) abandoned = close(id)
+            return abandoned
+        }
+    }
+
+    private val lifecycle = Any()
+    private val pending = mutableSetOf<Prepared>()
+    private var stopping = false
+
+    fun shutdown() {
+        val remaining = synchronized(lifecycle) { stopping = true; pending.toList() }
+        Cleanup.run(remaining.map { it::abandonIfPrepared })
+    }
+
+    fun reconcile(id: Int, close: (Int) -> Boolean): Boolean {
+        val session = synchronized(lifecycle) { pending.firstOrNull { it.id == id } }
+        if (session == null) return close(id)
+        if (!session.reconcile(close)) return false
+        synchronized(lifecycle) { pending -= session }
+        return true
+    }
+
+    fun install(apk: InputStream, size: Long, sha256: String, stage: (Int) -> Boolean = { true }, submit: (Prepared) -> Boolean): InstallOutcome {
         require(size in 1..MAX_SIZE && sha256.matches(Regex("[a-f0-9]{64}")))
-        val created = try { step(listOf(PM, "install-create", "-r", "--user", userId.toString(), "--pkg", PACKAGE, "-S", size.toString())) }
-            catch (failure: Exception) { return InstallOutcome(InstallStatus.INSTALLER, failure.javaClass.simpleName) }
-            ?: return InstallOutcome(InstallStatus.TIMEOUT)
-        val session = Regex("""\[(\d+)]""").find(created)?.groupValues?.get(1)
-            ?: return InstallOutcome(InstallStatus.INSTALLER, failure(created))
-        var committed = false
+        val session = synchronized(lifecycle) {
+            if (stopping) return InstallOutcome(InstallStatus.BLOCKED)
+            val created = try { step(listOf(PM, "install-create", "-r", "--user", userId.toString(), "--pkg", PACKAGE, "-S", size.toString())) }
+                catch (failure: Exception) { return InstallOutcome(InstallStatus.INSTALLER, failure.javaClass.simpleName) }
+                ?: return InstallOutcome(InstallStatus.TIMEOUT)
+            val id = Regex("""\[(\d+)]""").find(created)?.groupValues?.get(1)?.toIntOrNull()
+                ?: return InstallOutcome(InstallStatus.INSTALLER, failure(created))
+            Prepared(id, ::abandon).also { pending += it }
+        }
         try {
+            if (!stage(session.id)) return InstallOutcome(InstallStatus.BLOCKED)
             val digest = MessageDigest.getInstance("SHA-256")
-            val written = step(listOf(PM, "install-write", "-S", size.toString(), session, "base.apk", "-")) { output ->
+            val written = step(listOf(PM, "install-write", "-S", size.toString(), session.id.toString(), "base.apk", "-")) { output ->
                 copy(apk, size) { buffer, count -> digest.update(buffer, 0, count); output.write(buffer, 0, count) }
             } ?: return InstallOutcome(InstallStatus.TIMEOUT)
             if (!success(written)) return InstallOutcome(InstallStatus.INSTALLER, failure(written))
             if (digest.digest().joinToString("") { "%02x".format(it) } != sha256) return InstallOutcome(InstallStatus.DIGEST)
-            val result = step(listOf(PM, "install-commit", session)) ?: return InstallOutcome(InstallStatus.TIMEOUT)
-            committed = success(result)
-            return if (committed) InstallOutcome(InstallStatus.SUCCESS) else InstallOutcome(InstallStatus.INSTALLER, failure(result))
+            return InstallOutcome(if (submit(session)) InstallStatus.SUBMITTED else InstallStatus.BLOCKED)
         } catch (failure: Exception) {
             return InstallOutcome(InstallStatus.INSTALLER, failure.javaClass.simpleName)
         } finally {
-            if (!committed) try { step(listOf(PM, "install-abandon", session)) } catch (cleanup: Exception) { android.util.Log.e("TsuyuServer", "Update session abandon failed", cleanup) }
+            try {
+                session.abandonIfPrepared()
+                synchronized(lifecycle) { pending -= session }
+            }
+            catch (cleanup: Exception) { android.util.Log.e("TsuyuServer", "Update session abandon failed", cleanup) }
         }
+    }
+
+    private fun abandon(id: Int) {
+        if (abandonSession != null) abandonSession.invoke(id)
+        else check(step(listOf(PM, "install-abandon", id.toString())) != null) { "Update session abandon timed out" }
     }
 
     private fun step(command: List<String>, input: ((java.io.OutputStream) -> Unit)? = null): String? {

@@ -12,15 +12,17 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
-enum class RestartResult { SUCCESS, FAILURE, RETRY }
+enum class RestartResult { SUCCESS, FAILURE, RETRY, SKIPPED }
 class RestartRunner(private val store: PersistenceStorage, private val coordinator: StartCoordinator, private val settings: SystemSettings, private val clock: () -> Long, private val io: BoundedIo = BoundedIo()) {
-    suspend fun run(event: String): RestartResult {
+    suspend fun run(event: String, generation: Long = 0): RestartResult {
         var record: RestartRecord? = null
         try {
             val saved = withTimeout(5000) { store.readEvent(event) }
             if (!saved.enabled) return RestartResult.SUCCESS
+            if (saved.paused || saved.generation != generation) return RestartResult.SKIPPED
             record = withTimeout(5000) { store.reserve(event, clock()) }
             val attempt = record ?: run {
+                if (!permits(generation)) return RestartResult.SKIPPED
                 if (saved.record.outcome == RestartOutcome.RUNNING) {
                     val debugging = io.call(5000) { settings.read().second }
                     if (debugging != Debugging.ENABLED) {
@@ -41,6 +43,7 @@ class RestartRunner(private val store: PersistenceStorage, private val coordinat
                 return RestartResult.FAILURE
             }
             var authorizing = false
+            if (!permits(generation)) return RestartResult.SKIPPED
             val outcome = try {
                 withTimeout(RestartBudget.remaining(attempt, clock()).coerceAtMost(165000)) {
                     coroutineScope {
@@ -77,6 +80,10 @@ class RestartRunner(private val store: PersistenceStorage, private val coordinat
             record?.let { withTimeout(5000) { store.complete(it, RestartOutcome.UNKNOWN) } }
             return RestartResult.FAILURE
         }
+    }
+    private suspend fun permits(generation: Long): Boolean {
+        val saved = withTimeout(5000) { store.read() }
+        return saved.enabled && !saved.paused && saved.generation == generation
     }
     private fun failureOutcome(failure: Failure?): RestartOutcome = when (failure) {
         Failure.SETTINGS -> RestartOutcome.SETTINGS

@@ -4,6 +4,8 @@
  */
 
 package fr.sygix.tsuyu.ipc;
+import android.content.IntentSender;
+import fr.sygix.tsuyu.ipc.IUpdateCommitGate;
 interface ITsuyuServer {
     int getUid();
     boolean isReady();
@@ -19,4 +21,6 @@ interface ITsuyuServer {
     boolean resetRefusal(int uid);
     boolean isIdle();
     Bundle installUpdate(in ParcelFileDescriptor apk, long size, String sha256);
+    Bundle installVerifiedUpdate(in ParcelFileDescriptor apk, long size, String sha256, in IntentSender status, IUpdateCommitGate gate);
+    boolean reconcileUpdateSession(int sessionId);
 }
