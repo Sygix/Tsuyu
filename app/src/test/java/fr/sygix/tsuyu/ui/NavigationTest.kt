@@ -33,6 +33,8 @@ class NavigationTest {
         press("action-main", Key.DirectionDown)
         compose.onNodeWithTag("action-apps").assertIsFocused()
         press("action-apps", Key.DirectionDown)
+        compose.onNodeWithTag("action-discovery").assertIsFocused()
+        press("action-discovery", Key.DirectionDown)
         compose.onNodeWithTag("action-updates").assertIsFocused()
         press("action-updates", Key.DirectionDown)
         compose.onNodeWithTag("action-persistence").assertIsFocused()

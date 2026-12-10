@@ -5,7 +5,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:?ANDROID_HOME or ANDROID_SDK_ROOT is required}}
 tools="$sdk/build-tools/37.0.0"
 aapt2="$tools/aapt2"
-updater='Lfr/sygix/tsuyu/(update/|server/UpdateInstaller;)|api\.github\.com/repos'
+updater='Lfr/sygix/tsuyu/(update/|server/UpdateInstaller;)|api\.github\.com/repos/[^/]+/[^/]+/releases'
 server='Lfr/sygix/tsuyu/server/ServerMain;'
 
 fail() { echo "Artifact check failed: $*" >&2; exit 1; }

@@ -1,0 +1,36 @@
+<resources>
+    <string name="discovery_title">Kompatible Apps</string>
+    <string name="discovery_official">Offiziell · %1$s</string>
+    <string name="discovery_community">Community · %1$s</string>
+    <string name="discovery_community_note">Die Angabe zur Kompatibilität stammt vom Herausgeber der Liste.</string>
+    <string name="discovery_domain">Ziel: %1$s</string>
+    <string name="discovery_sources">Quellen verwalten</string>
+    <string name="discovery_sources_body">Aktualisiere Listen einzeln oder füge Community-Listen hinzu und entferne sie.</string>
+    <string name="discovery_add">GitHub-Repository hinzufügen</string>
+    <string name="discovery_repo_hint">Inhaber/Repository</string>
+    <string name="discovery_add_body">Gib ein öffentliches GitHub-Repository als Inhaber/Repository oder als GitHub-URL ein.</string>
+    <string name="discovery_confirm">Prüfen und hinzufügen</string>
+    <string name="discovery_remove">Diese Quelle entfernen</string>
+    <string name="discovery_refresh">Offizielle Liste aktualisieren</string>
+    <string name="discovery_loading">Liste wird geladen …</string>
+    <string name="discovery_empty">Diese Quelle enthält noch keine Apps.</string>
+    <string name="discovery_last_refresh">Zuletzt erfolgreich aktualisiert: %1$s</string>
+    <string name="discovery_cached">Gespeicherte Kopie</string>
+    <string name="discovery_unavailable">Aktualisierung fehlgeschlagen · Gespeicherte Kopie wird angezeigt</string>
+    <string name="discovery_invalid">Gib ein Repository als Inhaber/Repository ein, ohne weiteren Pfad oder Optionen.</string>
+    <string name="discovery_duplicate">Dieses Repository ist bereits in deinen Quellen.</string>
+    <string name="discovery_limit">Entferne eine Community-Quelle, bevor du eine weitere hinzufügst.</string>
+    <string name="discovery_not_public">Die öffentliche Liste wurde nicht gefunden. Prüfe das Repository und seine Datei apps.json.</string>
+    <string name="discovery_response">GitHub hat keine lesbare Liste zurückgegeben. Prüfe das Repository und versuche es erneut.</string>
+    <string name="discovery_feed">Die Liste in diesem Repository ist ungültig. Korrigiere apps.json oder wähle ein anderes Repository.</string>
+    <string name="discovery_timeout">Die Anfrage hat zu lange gedauert. Versuche erneut zu aktualisieren.</string>
+    <string name="discovery_rate_limit">GitHub begrenzt die Anfragen. Versuche es später erneut.</string>
+    <string name="discovery_network">GitHub ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="discovery_storage">Die Listen konnten nicht gelesen oder gespeichert werden. Versuche es erneut und prüfe bei Bedarf den TV-Speicher.</string>
+    <string name="discovery_open">Offizielle Seite öffnen</string>
+    <string name="discovery_qr">QR-Code anzeigen</string>
+    <string name="discovery_qr_body">Scanne den Code mit einem Smartphone oder Tablet, um die Seite zu öffnen.</string>
+    <string name="discovery_qr_error">Der QR-Code konnte nicht angezeigt werden. Gehe zurück und öffne die Seite auf dem Fernseher.</string>
+    <string name="discovery_open_error">Die Seite konnte auf diesem Fernseher nicht geöffnet werden. Verwende den QR-Code.</string>
+    <string name="discovery_back">Zurück</string>
+</resources>
