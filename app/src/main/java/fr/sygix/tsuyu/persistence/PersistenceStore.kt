@@ -15,7 +15,13 @@ import org.json.JSONObject
 
 private val Context.persistenceData by preferencesDataStore("persistence")
 
-data class StoredPersistence(val enabled: Boolean = false, val record: RestartRecord = RestartRecord(), val keyRefresh: KeyRefreshOutcome = KeyRefreshOutcome.NONE)
+data class StoredPersistence(
+    val enabled: Boolean = false,
+    val record: RestartRecord = RestartRecord(),
+    val keyRefresh: KeyRefreshOutcome = KeyRefreshOutcome.NONE,
+    val paused: Boolean = false,
+    val generation: Long = 0,
+)
 
 interface PersistenceStorage {
     suspend fun read(): StoredPersistence
@@ -25,6 +31,8 @@ interface PersistenceStorage {
     suspend fun complete(record: RestartRecord, result: RestartOutcome)
     suspend fun recovered()
     suspend fun disable()
+    suspend fun pause()
+    suspend fun resume(ready: () -> Boolean): Boolean
     suspend fun keyRefreshed(outcome: KeyRefreshOutcome)
 }
 
@@ -37,6 +45,8 @@ class PersistenceStore(private val data: DataStore<Preferences>) : PersistenceSt
     private val legacyAttempts = intPreferencesKey("attempts")
     private val legacyOutcome = stringPreferencesKey("outcome")
     private val keyRefresh = stringPreferencesKey("key_refresh")
+    private val paused = booleanPreferencesKey("manual_pause")
+    private val generation = longPreferencesKey("activation_generation")
 
     private fun records(value: Preferences): Map<String, RestartRecord> {
         val json = JSONObject(value[ledger] ?: "{}")
@@ -69,17 +79,19 @@ class PersistenceStore(private val data: DataStore<Preferences>) : PersistenceSt
         value.remove(legacyOutcome)
     }
 
-    private fun decode(value: Preferences) = StoredPersistence(
+    private fun decode(value: Preferences, event: String = currentEvent(value)) = StoredPersistence(
         value[enabled] ?: false,
-        records(value)[currentEvent(value)] ?: RestartRecord(),
+        records(value)[event] ?: RestartRecord(),
         KeyRefreshOutcome.entries.firstOrNull { it.name == value[keyRefresh] } ?: KeyRefreshOutcome.NONE,
+        value[paused] ?: false,
+        value[generation] ?: 0,
     )
 
-    val state = data.data.map(::decode)
+    val state = data.data.map { decode(it) }
     override suspend fun read() = state.first()
     override suspend fun readEvent(id: String): StoredPersistence {
         val value = data.data.first()
-        return StoredPersistence(value[enabled] ?: false, records(value)[id] ?: RestartRecord())
+        return decode(value, id)
     }
     override suspend fun enable() {
         data.edit { value ->
@@ -98,13 +110,29 @@ class PersistenceStore(private val data: DataStore<Preferences>) : PersistenceSt
             value.remove(keyRefresh)
         }
     }
+    override suspend fun pause() {
+        data.edit { value ->
+            if (value[paused] != true) {
+                value[paused] = true
+                value[generation] = (value[generation] ?: 0) + 1
+            }
+        }
+    }
+    override suspend fun resume(ready: () -> Boolean): Boolean {
+        var verified = false
+        data.edit {
+            verified = ready()
+            if (verified) it.remove(paused)
+        }
+        return verified
+    }
     override suspend fun keyRefreshed(outcome: KeyRefreshOutcome) {
         data.edit { it[keyRefresh] = outcome.name }
     }
     override suspend fun reserve(id: String, now: Long): RestartRecord? {
         var reserved: RestartRecord? = null
         data.edit { value ->
-            if (value[enabled] == true) {
+            if (value[enabled] == true && value[paused] != true) {
                 val all = records(value).filterKeys { key -> epoch(key) == epoch(id) }
                 reserved = RestartBudget.reserve(all, id, now)
                 reserved?.let { record -> save(value, all + (id to record), id) }
@@ -115,7 +143,7 @@ class PersistenceStore(private val data: DataStore<Preferences>) : PersistenceSt
     override suspend fun complete(record: RestartRecord, result: RestartOutcome) {
         data.edit { value ->
             val all = records(value)
-            if (all[record.event]?.attempts == record.attempts) {
+            if (value[paused] != true && all[record.event]?.attempts == record.attempts) {
                 save(value, all + (record.event to record.copy(outcome = result)), currentEvent(value))
             }
         }

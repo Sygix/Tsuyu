@@ -33,19 +33,19 @@ class StartCoordinator(private val settings: SystemSettings, private val server:
         attempt?.cancelAndJoin()
         mutex.withLock { }
     }
-    suspend fun refresh() {
+    suspend fun refresh(clearStartFailure: Boolean = false) {
         mutex.lock()
-        try { inspect() }
+        try { inspect(clearStartFailure) }
         catch (timeout: TimeoutCancellationException) { report(timeout); mutable.value = mutable.value.copy(phase = Phase.ERROR, failure = Failure.TIMEOUT) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { report(failure); mutable.value = mutable.value.copy(phase = Phase.ERROR, failure = (failure as? StartException)?.failure ?: Failure.SETTINGS) }
         finally { mutex.unlock() }
     }
-    private suspend fun inspect(): Boolean {
-        val alive = withTimeout(5000) { server.alive() }
+    private suspend fun inspect(clearStartFailure: Boolean = false): Boolean {
         val result = io.call(5000) { settings.read() }
+        val alive = withTimeout(5000) { server.alive() }
         val previous = mutable.value
-        if (!alive && previous.phase == Phase.ERROR && previous.failure != Failure.SETTINGS && previous.developer == result.first && previous.debugging == result.second) return false
+        if (!clearStartFailure && !alive && previous.phase == Phase.ERROR && previous.failure != Failure.SETTINGS && previous.developer == result.first && previous.debugging == result.second) return false
         mutable.value = StartState(if (alive) Phase.RUNNING else if (result.second != Debugging.ENABLED) Phase.SETUP else Phase.STOPPED, result.first, result.second)
         return alive
     }

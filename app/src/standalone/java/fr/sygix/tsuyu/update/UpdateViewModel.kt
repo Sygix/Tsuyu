@@ -82,7 +82,7 @@ class UpdateViewModel(
 
     companion object {
         private val ids = mapOf(Action.UPDATE to "update-install", Action.CHECK to "update-check", Action.AUTO to "update-auto", Action.PRERELEASES to "update-prereleases")
-        private val installCauses = setOf(UpdateCause.WITHDRAWN, UpdateCause.SIZE, UpdateCause.DIGEST, UpdateCause.PACKAGE, UpdateCause.VERSION, UpdateCause.CERTIFICATE, UpdateCause.INSTALLER, UpdateCause.SERVICE, UpdateCause.PREPARATION)
+        private val installCauses = setOf(UpdateCause.WITHDRAWN, UpdateCause.SIZE, UpdateCause.DIGEST, UpdateCause.PACKAGE, UpdateCause.VERSION, UpdateCause.CERTIFICATE, UpdateCause.INSTALLER, UpdateCause.INSTALL_UNCONFIRMED, UpdateCause.STORAGE, UpdateCause.SERVICE, UpdateCause.PREPARATION)
 
         fun cause(value: UpdateCause): Int = when (value) {
             UpdateCause.NETWORK -> R.string.update_cause_network
@@ -96,6 +96,8 @@ class UpdateViewModel(
             UpdateCause.VERSION -> R.string.update_cause_version
             UpdateCause.CERTIFICATE -> R.string.update_cause_certificate
             UpdateCause.INSTALLER -> R.string.update_cause_installer
+            UpdateCause.INSTALL_UNCONFIRMED -> R.string.update_install_unconfirmed_body
+            UpdateCause.STORAGE -> R.string.update_cause_storage
             UpdateCause.SERVICE -> R.string.update_start_service
             UpdateCause.PREPARATION -> R.string.update_cause_preparation
             UpdateCause.BUSY -> R.string.error_busy
@@ -113,9 +115,10 @@ class UpdateViewModel(
                 phase == UpdatePhase.CHECKING -> R.string.update_checking_title to R.string.update_checking_body
                 phase == UpdatePhase.DOWNLOADING && offer != null -> { titleArgs = listOf(offer.version); R.string.update_to_title to R.string.update_downloading_body }
                 phase == UpdatePhase.INSTALLING && offer != null -> { titleArgs = listOf(offer.version); R.string.update_to_title to R.string.update_installing_body }
+                failure == UpdateCause.INSTALL_UNCONFIRMED -> R.string.update_install_unconfirmed_title to cause(failure)
+                offer != null && !running -> { titleArgs = listOf(offer.version); R.string.update_available_title to R.string.update_start_service }
                 phase == UpdatePhase.WAITING && offer != null -> { bodyArgs = listOf(offer.version); R.string.update_waiting_title to R.string.update_waiting_body }
                 offer != null && failure != null && installing -> R.string.update_failed_title to cause(failure)
-                offer != null && !running -> { titleArgs = listOf(offer.version); R.string.update_available_title to R.string.update_start_service }
                 offer != null -> { titleArgs = listOf(offer.version); bodyArgs = listOf(state.installed); R.string.update_available_title to R.string.update_available_body }
                 failure != null && !installing -> R.string.update_check_failed_title to cause(failure)
                 failure != null -> R.string.update_failed_title to cause(failure)

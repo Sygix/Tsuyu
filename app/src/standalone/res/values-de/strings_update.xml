@@ -36,4 +36,7 @@
     <string name="update_notes">Versionshinweise</string>
     <string name="toggle_on">Ein</string>
     <string name="toggle_off">Aus</string>
+    <string name="update_install_unconfirmed_title">Update-Status unbekannt</string>
+    <string name="update_install_unconfirmed_body">Android hat die Installation nicht bestätigt. Starte Tsuyu bei Bedarf und prüfe den Status vor einem erneuten Versuch.</string>
+    <string name="update_cause_storage">Die Update-Datei konnte nicht erstellt werden. Gib Speicherplatz auf dem Fernseher frei und versuche es erneut.</string>
 </resources>

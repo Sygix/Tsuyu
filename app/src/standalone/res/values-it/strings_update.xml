@@ -36,4 +36,7 @@
     <string name="update_notes">Note di rilascio</string>
     <string name="toggle_on">Attivi</string>
     <string name="toggle_off">Disattivi</string>
+    <string name="update_install_unconfirmed_title">Stato aggiornamento sconosciuto</string>
+    <string name="update_install_unconfirmed_body">Android non ha confermato l’installazione. Avvia Tsuyu se necessario e controlla lo stato prima di riprovare.</string>
+    <string name="update_cause_storage">Impossibile creare il file di aggiornamento. Libera spazio sulla TV e riprova.</string>
 </resources>

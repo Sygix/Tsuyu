@@ -26,11 +26,15 @@ class KeyRefreshWorker(context: Context, parameters: WorkerParameters) : Corouti
         if (graph.coordinator.state.value.phase in listOf(Phase.CONNECTING, Phase.AUTHORIZING, Phase.LAUNCHING)) return Result.success()
         val io = BoundedIo()
         val adb = LocalAdbClient(applicationContext, io)
+        val generation = inputData.getLong("generation", 0)
         return try {
-            when (KeyRefreshRunner(graph.persistence, graph.settings, adb::refreshKey, io, report = {
-                Log.e("Tsuyu", "ADB key refresh failed", it)
-            }).run()) {
-                KeyRefreshResult.SUCCESS -> Result.success()
+            val result = graph.activation.activate(generation) {
+                KeyRefreshRunner(graph.persistence, graph.settings, adb::refreshKey, io, report = {
+                    Log.e("Tsuyu", "ADB key refresh failed", it)
+                }).run(generation)
+            }
+            when (result) {
+                KeyRefreshResult.SUCCESS, null -> Result.success()
                 KeyRefreshResult.FAILURE -> Result.failure()
                 KeyRefreshResult.RETRY -> if (runAttemptCount < 2) Result.retry() else Result.failure()
             }
@@ -42,11 +46,12 @@ class KeyRefreshWorker(context: Context, parameters: WorkerParameters) : Corouti
     }
 
     companion object {
-        fun schedule(context: Context) {
+        fun schedule(context: Context, generation: Long) {
             val work = PeriodicWorkRequestBuilder<KeyRefreshWorker>(12, TimeUnit.HOURS)
+                .setInputData(androidx.work.workDataOf("generation" to generation))
                 .setInitialDelay(12, TimeUnit.HOURS)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES).build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, work)
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, work)
         }
         fun cancel(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)

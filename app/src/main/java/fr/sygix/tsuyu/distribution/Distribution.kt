@@ -6,6 +6,7 @@
 package fr.sygix.tsuyu.distribution
 
 import android.app.Activity
+import fr.sygix.tsuyu.ipc.ITsuyuServer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -16,4 +17,5 @@ interface Distribution {
     fun homeCreated()
     fun homeStopped()
     fun openUpdates(activity: Activity)
+    suspend fun settleUpdateBeforePause(target: ITsuyuServer) = Unit
 }

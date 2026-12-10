@@ -10,6 +10,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import fr.sygix.tsuyu.TsuyuGraph
+import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.update.AndroidUpdateFiles
 import fr.sygix.tsuyu.update.AndroidUpdateHost
@@ -19,15 +20,22 @@ import fr.sygix.tsuyu.update.UpdateActivity
 import fr.sygix.tsuyu.update.UpdateController
 import fr.sygix.tsuyu.update.UpdateStore
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 class StandaloneDistribution(context: Context, private val graph: TsuyuGraph) : Distribution {
     private val tracker = ForegroundTracker().also { (context.applicationContext as Application).registerActivityLifecycleCallbacks(it) }
-    val host = AndroidUpdateHost(context, graph.coordinator, graph.persistence, { graph.broker.server.value }, tracker, BoundedIo())
-    val updates = UpdateController(UpdateStore(context), GitHubReleases("Tsuyu/${host.installedVersion}"), AndroidUpdateFiles(context), host)
+    private val storage = UpdateStore(context)
+    val host = AndroidUpdateHost(context, graph.coordinator, graph.activation, { graph.broker.server.value }, graph.broker::authenticateServer, tracker, storage, BoundedIo())
+    val updates = UpdateController(storage, GitHubReleases("Tsuyu/${host.installedVersion}"), AndroidUpdateFiles(context), host)
     override val offersUpdates = true
     override val notice = updates.notice
     override val updateBlocked = updates.state.map { it.blocked }
+    init {
+        graph.scope.launch {
+            graph.broker.server.filterNotNull().collect { updates.serviceConnected() }
+        }
+    }
     override fun homeCreated() {
         graph.scope.launch {
             updates.load()
@@ -36,6 +44,7 @@ class StandaloneDistribution(context: Context, private val graph: TsuyuGraph) : 
     }
     override fun homeStopped() { graph.scope.launch { updates.consumeNotice() } }
     override fun openUpdates(activity: Activity) { activity.startActivity(Intent(activity, UpdateActivity::class.java)) }
+    override suspend fun settleUpdateBeforePause(target: ITsuyuServer) = host.settleUpdateBeforePause(target)
 }
 
 internal fun createDistribution(context: Context, graph: TsuyuGraph): Distribution = StandaloneDistribution(context, graph)

@@ -86,8 +86,12 @@ object ServerMain {
             reportFailure = failure,
             launchProcess = { command, environment, directory -> sessions.launch(command, environment, directory) },
         )
-        Runtime.getRuntime().addShutdownHook(Thread { clients.shutdown() })
-        val binder = ServerControl(managerUid, ready::get, { exitProcess(0) }, clients = clients, persistence = PersistenceControl(AndroidPersistenceCommands(), userId, managerUid, android.os.Build.VERSION.SDK_INT), updates = updateInstallation(userId))
+        val updates = updateInstallation(context, userId, managerUid)
+        Runtime.getRuntime().addShutdownHook(Thread {
+            ready.set(false)
+            Cleanup.run(listOf(clients::shutdown, updates::shutdown))
+        })
+        val binder = ServerControl(managerUid, ready::get, { exitProcess(0) }, clients = clients, persistence = PersistenceControl(AndroidPersistenceCommands(), userId, managerUid, android.os.Build.VERSION.SDK_INT), updates = updates)
         fun snapshot(): PackageStamp? = try {
             rikka.hidden.compat.PackageManagerApis.getPackageInfo(PACKAGE, 0, userId)?.let { installed ->
                 PackageStamp(requireNotNull(installed.applicationInfo).sourceDir, installed.lastUpdateTime, requireNotNull(installed.applicationInfo).uid)

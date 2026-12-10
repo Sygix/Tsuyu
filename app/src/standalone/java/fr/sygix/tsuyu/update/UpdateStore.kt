@@ -17,6 +17,7 @@ import org.json.JSONObject
 private val Context.updateData by preferencesDataStore("updates", corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler { androidx.datastore.preferences.core.emptyPreferences() })
 
 data class Pending(val code: Long, val version: String, val path: String, val verifiedAt: Long, val boot: Int)
+data class StagedUpdate(val id: Int, val code: Long, val committing: Boolean = false)
 
 data class UpdateSaved(
     val auto: Boolean = false,
@@ -30,6 +31,7 @@ data class UpdateSaved(
     val targetVersion: String? = null,
     val noticeShown: Boolean = true,
     val observed: Long? = null,
+    val session: StagedUpdate? = null,
 )
 
 interface UpdateStorage {
@@ -66,6 +68,7 @@ class UpdateStore(private val data: DataStore<Preferences>) : UpdateStorage {
             saved.targetVersion?.let { put("targetVersion", it) }
             put("noticeShown", saved.noticeShown)
             saved.observed?.let { put("observed", it) }
+            saved.session?.let { put("session", JSONObject().put("id", it.id).put("code", it.code).put("committing", it.committing)) }
         }.toString()
 
         fun decode(value: String?): UpdateSaved {
@@ -83,6 +86,7 @@ class UpdateStore(private val data: DataStore<Preferences>) : UpdateStorage {
                 targetVersion = json.optString("targetVersion").takeIf { it.isNotEmpty() },
                 noticeShown = json.optBoolean("noticeShown", true),
                 observed = if (json.has("observed")) json.getLong("observed") else null,
+                session = json.optJSONObject("session")?.let { StagedUpdate(it.getInt("id"), it.getLong("code"), it.optBoolean("committing")) },
             )
         }
     }

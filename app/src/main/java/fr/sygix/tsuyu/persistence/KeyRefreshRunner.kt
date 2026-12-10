@@ -24,14 +24,14 @@ class KeyRefreshRunner(
     private val io: BoundedIo = BoundedIo(),
     private val report: (Exception) -> Unit = {},
 ) {
-    suspend fun run(): KeyRefreshResult {
+    suspend fun run(generation: Long = 0): KeyRefreshResult {
         val outcome = try {
             withTimeout(30_000) {
-                if (!store.read().enabled) return@withTimeout null
+                if (!permits(generation)) return@withTimeout null
                 when (io.call(5000) { settings.read().second }) {
                     Debugging.DISABLED -> return@withTimeout null
                     Debugging.UNKNOWN -> throw StartException(Failure.SETTINGS)
-                    Debugging.ENABLED -> refresh()
+                    Debugging.ENABLED -> if (permits(generation)) refresh() else return@withTimeout null
                 }
                 KeyRefreshOutcome.CURRENT
             }
@@ -51,5 +51,10 @@ class KeyRefreshRunner(
             KeyRefreshOutcome.AUTHORIZATION_REQUIRED -> KeyRefreshResult.FAILURE
             else -> KeyRefreshResult.RETRY
         }
+    }
+
+    private suspend fun permits(generation: Long): Boolean {
+        val saved = store.read()
+        return saved.enabled && !saved.paused && saved.generation == generation
     }
 }

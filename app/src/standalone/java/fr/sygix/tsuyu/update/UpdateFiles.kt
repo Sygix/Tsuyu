@@ -16,7 +16,7 @@ import javax.net.ssl.HttpsURLConnection
 
 interface UpdateFiles {
     fun file(release: Release): File
-    fun download(release: Release, target: File): UpdateCause?
+    fun download(release: Release, target: File, cancelled: () -> Boolean): UpdateCause?
     fun verify(release: Release, file: File, installed: Long): UpdateCause?
     fun clean(keep: File? = null)
 }
@@ -24,12 +24,12 @@ interface UpdateFiles {
 class AndroidUpdateFiles(private val context: Context) : UpdateFiles {
     private val directory get() = File(context.cacheDir, "update").apply { mkdirs() }
 
-    override fun file(release: Release) = File(directory, "tsuyu-${release.code}.apk")
+    override fun file(release: Release) = File.createTempFile("tsuyu-${release.code}-", ".apk", directory)
 
-    override fun download(release: Release, target: File): UpdateCause? {
-        target.delete()
+    override fun download(release: Release, target: File, cancelled: () -> Boolean): UpdateCause? {
         var url = URL(release.apk)
         repeat(MAX_REDIRECTS) {
+            if (cancelled()) return UpdateCause.WITHDRAWN
             if (url.protocol != "https") return UpdateCause.NETWORK
             val connection = url.openConnection() as HttpsURLConnection
             try {
@@ -40,10 +40,12 @@ class AndroidUpdateFiles(private val context: Context) : UpdateFiles {
                 when (connection.responseCode) {
                     in 300..399 -> { url = URL(url, connection.getHeaderField("Location") ?: return UpdateCause.NETWORK); return@repeat }
                     HttpsURLConnection.HTTP_OK -> {
+                        if (cancelled()) return UpdateCause.WITHDRAWN
                         var copied = 0L
                         connection.inputStream.use { input -> target.outputStream().use { output ->
                             val buffer = ByteArray(64 * 1024)
                             while (true) {
+                                if (cancelled()) return UpdateCause.WITHDRAWN
                                 val count = input.read(buffer)
                                 if (count < 0) break
                                 copied += count

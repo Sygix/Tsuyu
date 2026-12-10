@@ -8,7 +8,17 @@ package fr.sygix.tsuyu.update
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.first
 import fr.sygix.tsuyu.start.BoundedIo
+import fr.sygix.tsuyu.ipc.ITsuyuServer
+import fr.sygix.tsuyu.persistence.ActivationPolicy
+import fr.sygix.tsuyu.persistence.FakePersistenceStorage
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -20,6 +30,7 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
+@OptIn(ExperimentalCoroutinesApi::class)
 class UpdateControllerTest {
     @get:Rule val folder = TemporaryFolder()
     private val hour = 3_600_000L
@@ -41,10 +52,14 @@ class UpdateControllerTest {
     private val files = object : UpdateFiles {
         var downloadCause: UpdateCause? = null
         var verifyCause: UpdateCause? = null
+        var allocationFails = false
         var downloads = 0
-        override fun file(release: Release) = File(folder.root, "tsuyu-${release.code}.apk")
+        override fun file(release: Release): File {
+            if (allocationFails) throw java.io.IOException("No storage left")
+            return File(folder.root, "tsuyu-${release.code}.apk")
+        }
         var during: () -> Unit = {}
-        override fun download(release: Release, target: File): UpdateCause? { downloads++; during(); target.writeBytes(ByteArray(4)); return downloadCause }
+        override fun download(release: Release, target: File, cancelled: () -> Boolean): UpdateCause? { downloads++; during(); target.writeBytes(ByteArray(4)); return downloadCause }
         override fun verify(release: Release, file: File, installed: Long) = verifyCause
         override fun clean(keep: File?) { folder.root.listFiles()?.filter { it != keep }?.forEach { it.delete() } }
     }
@@ -69,7 +84,16 @@ class UpdateControllerTest {
         override suspend fun prepared() = if (preparedFails) throw android.os.DeadObjectException() else ready
         override suspend fun idle() = quiet
         var pendingAtCommit: Pending? = Pending(0, "", "", 0, 0)
-        override suspend fun install(file: File, release: Release): UpdateCause? { assertTrue(file.exists()); pendingAtCommit = storage.saved.pending; installs += release; return installResult }
+        var beforeCommit: suspend () -> Unit = {}
+        var resolveSession = false
+        val reconciled = mutableListOf<StagedUpdate>()
+        override suspend fun reconcile(session: StagedUpdate): Boolean { reconciled += session; return live && resolveSession }
+        override suspend fun install(file: File, release: Release, permit: suspend (suspend () -> Boolean) -> Boolean): UpdateCause? {
+            assertTrue(file.exists())
+            beforeCommit()
+            val committed = permit { pendingAtCommit = storage.saved.pending; installs += release; true }
+            return if (committed) installResult else UpdateCause.SERVICE
+        }
         override fun schedule(auto: Boolean) { scheduled = auto }
         override fun recheck(delayMs: Long) { rechecks += delayMs }
     }
@@ -77,6 +101,309 @@ class UpdateControllerTest {
         override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
     }
     private val controller = UpdateController(storage, { fetches++; fetched }, files, host, { now }, direct)
+
+    @Test fun savedOptOutPreventsSilentDownloadAndCommitEvenWhenReadyAndIdle() = runTest {
+        storage.saved = UpdateSaved(auto = true, releases = listOf(release), checkedAt = now)
+        controller.load()
+        controller.setAuto(false)
+        controller.automatic()
+        assertFalse(storage.saved.auto)
+        assertEquals(0, files.downloads)
+        assertTrue(host.installs.isEmpty())
+        assertNull(controller.update())
+        assertEquals(listOf(release), host.installs)
+    }
+
+    @Test fun switchingOffAutomaticUpdatesDuringPreparationPreventsCommit() = runTest {
+        storage.saved = UpdateSaved(auto = true, releases = listOf(release), checkedAt = now)
+        host.beforeCommit = { controller.setAuto(false) }
+        controller.automatic()
+        assertEquals(1, files.downloads)
+        assertTrue(host.installs.isEmpty())
+        assertFalse(storage.saved.auto)
+        assertNull(storage.saved.target)
+        assertNull(storage.saved.pending)
+    }
+
+    @Test fun optOutCancelsAnAdmittedDownloadAndNeverUsesItsOutput() = runTest {
+        storage.saved = UpdateSaved(auto = true, releases = listOf(release), checkedAt = now)
+        val admitted = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Unit>()
+        val io = object : BoundedIo() {
+            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T {
+                if (timeout != 600_000L) return block()
+                admitted.complete(Unit)
+                try { awaitCancellation() } finally { cancel(); cancelled.complete(Unit) }
+            }
+        }
+        val updates = UpdateController(storage, { fetched }, files, host, { now }, io)
+        val automatic = async { updates.automatic() }
+        admitted.await()
+        updates.setAuto(false)
+        automatic.await()
+        assertTrue(cancelled.isCompleted)
+        assertFalse(storage.saved.auto)
+        assertTrue(host.installs.isEmpty())
+        assertNull(storage.saved.pending)
+    }
+
+    @Test fun aPausedServiceDoesNotKeepAPreparedUpdateWaitingForIdle() = runTest {
+        val file = files.file(release).apply { writeBytes(ByteArray(4)) }
+        storage.saved = UpdateSaved(auto = true, releases = listOf(release), pending = Pending(release.code, release.version, file.path, now, 1))
+        host.live = false
+        host.quiet = false
+        controller.automatic()
+        assertFalse(file.exists())
+        assertTrue(host.rechecks.isEmpty())
+        assertEquals(UpdateCause.SERVICE.name, storage.saved.result)
+        assertNull(storage.saved.pending)
+    }
+
+    @Test fun uncertainSubmissionKeepsTheTargetAndReconcilesAReplacementWithoutRetry() = runTest {
+        val session = StagedUpdate(42, release.code, committing = true)
+        storage.saved = UpdateSaved(auto = true, observed = host.installed, releases = listOf(release), checkedAt = now)
+        controller.load()
+        host.beforeCommit = { storage.update { it.copy(session = session) } }
+        host.installResult = UpdateCause.INSTALL_UNCONFIRMED
+        assertEquals(UpdateCause.INSTALL_UNCONFIRMED, controller.update())
+        assertEquals(release.code, storage.saved.target)
+        assertEquals(UpdateCause.INSTALL_UNCONFIRMED, controller.update())
+        assertEquals(listOf(release), host.installs)
+        assertEquals(listOf(session), host.reconciled)
+        host.installed = release.code
+        val restarted = UpdateController(storage, { fetched }, files, host, { now }, direct)
+        restarted.load()
+        assertEquals(release.version, restarted.notice.value)
+        assertTrue(storage.saved.auto)
+        assertNull(storage.saved.session)
+    }
+
+    @Test fun shellDeathAfterAcceptingTheSubmissionDoesNotEraseTheAttempt() = runTest {
+        storage.saved = UpdateSaved(session = StagedUpdate(42, release.code))
+        val submission = InstallerSubmission()
+        var accepted = false
+        val operation = object : fr.sygix.tsuyu.ipc.IUpdateCommit.Stub() {
+            override fun submit() { accepted = true; throw android.os.DeadObjectException() }
+            override fun abandon() = error("Must not abandon an uncertain submission")
+        }
+        val errors = mutableListOf<Exception>()
+        assertTrue(submission.handoff(operation, direct, storage, release.code, errors::add))
+        assertTrue(accepted)
+        assertSame(operation, submission.operation)
+        assertTrue(errors.single() is android.os.DeadObjectException)
+        assertTrue(storage.saved.session!!.committing)
+    }
+
+    @Test fun stalledCommitReplyReleasesStopWithoutDiscardingTheAcceptedReplacement() = runTest {
+        val persistence = FakePersistenceStorage(enabled = true)
+        val policy = ActivationPolicy(persistence)
+        storage.saved = UpdateSaved(session = StagedUpdate(42, release.code))
+        val accepted = CompletableDeferred<Unit>()
+        val operation = object : fr.sygix.tsuyu.ipc.IUpdateCommit.Stub() {
+            override fun submit() { accepted.complete(Unit) }
+            override fun abandon() = error("Commit may have reached Android")
+        }
+        val stalled = object : BoundedIo() {
+            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = withTimeout(timeout) {
+                block()
+                try { awaitCancellation() } finally { cancel() }
+            }
+        }
+        val submission = InstallerSubmission()
+        val install = async { policy.commitIfEnabled { submission.handoff(operation, stalled, storage, release.code) {} } }
+        accepted.await()
+        val stop = async {
+            policy.pause(beforeSave = {
+                settleInstallerCommitBeforePause(storage) { id ->
+                    assertEquals(42, id)
+                    assertTrue(accepted.isCompleted)
+                    ITsuyuServer.UPDATE_COMMIT_SETTLED
+                }
+            })
+        }
+        runCurrent()
+        assertFalse(persistence.read().paused)
+        advanceTimeBy(3_001)
+        runCurrent()
+        assertTrue(stop.isCompleted)
+        stop.await()
+        assertTrue(install.await())
+        assertSame(operation, submission.operation)
+        assertTrue(storage.saved.session!!.committing)
+        assertTrue(persistence.read().paused)
+        val replacement = ActivationPolicy(persistence)
+        assertNull(replacement.activate(persistence.read().generation) { error("Replacement restarted while paused") })
+    }
+
+    @Test fun aTimedOutQueuedCommitCannotDispatchAfterStopSavesThePause() = runTest {
+        val persistence = FakePersistenceStorage(enabled = true)
+        val policy = ActivationPolicy(persistence)
+        val staged = StagedUpdate(42, release.code)
+        storage.saved = UpdateSaved(session = staged)
+        val queued = CompletableDeferred<() -> Any?>()
+        val stalled = object : BoundedIo() {
+            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = withTimeout(timeout) {
+                queued.complete { block() }
+                try { awaitCancellation() } finally { cancel() }
+            }
+        }
+        val operation = object : fr.sygix.tsuyu.ipc.IUpdateCommit.Stub() {
+            override fun submit() = error("Late queued commit was dispatched")
+            override fun abandon() = Unit
+        }
+        val submission = InstallerSubmission()
+        val install = async { policy.commitIfEnabled { submission.handoff(operation, stalled, storage, release.code) {} } }
+        val dispatch = queued.await()
+        val stop = async { policy.pause() }
+        advanceTimeBy(3_001)
+        runCurrent()
+        assertTrue(stop.isCompleted)
+        stop.await()
+        assertFalse(install.await())
+        assertTrue(persistence.read().paused)
+        assertEquals(false, dispatch())
+        assertNull(submission.operation)
+        assertEquals(staged, storage.saved.session)
+        assertFalse(policy.commitIfEnabled { error("A new commit started while paused") })
+    }
+
+    @Test fun pauseIsNotSavedUntilTheServerRevokesAnUnsubmittedCommit() = runTest {
+        val persistence = FakePersistenceStorage(enabled = true)
+        val policy = ActivationPolicy(persistence)
+        val staged = StagedUpdate(42, release.code)
+        storage.saved = UpdateSaved(session = staged.copy(committing = true))
+        var result = ITsuyuServer.UPDATE_COMMIT_UNVERIFIED
+        suspend fun stop() = policy.pause(beforeSave = {
+            settleInstallerCommitBeforePause(storage) { id ->
+                assertEquals(42, id)
+                assertFalse(persistence.read().paused)
+                result
+            }
+        })
+        assertTrue(runCatching { stop() }.exceptionOrNull() is IllegalStateException)
+        assertFalse(persistence.read().paused)
+        assertTrue(storage.saved.session!!.committing)
+        result = ITsuyuServer.UPDATE_COMMIT_REVOKED
+        stop()
+        assertTrue(persistence.read().paused)
+        assertEquals(staged, storage.saved.session)
+    }
+
+    @Test fun aCommitDeadlineReconcilesUnsealedRefusalsWithoutAbandoningUnknownSubmissions() = runTest {
+        val session = StagedUpdate(42, release.code, committing = true)
+        suspend fun reconcile() = reconcileCommitTimeout(release.code, { host.installed }, { session }, host::reconcile)
+        assertEquals(UpdateCause.INSTALL_UNCONFIRMED, reconcile())
+        host.resolveSession = true
+        assertEquals(UpdateCause.INSTALLER, reconcile())
+        assertEquals(listOf(session, session), host.reconciled)
+        host.installed = release.code
+        assertNull(reconcile())
+        assertEquals(2, host.reconciled.size)
+    }
+
+    @Test fun unavailableInstalledVersionAfterSubmissionKeepsTheDurableTarget() = runTest {
+        val session = StagedUpdate(42, release.code, committing = true)
+        storage.saved = UpdateSaved(releases = listOf(release))
+        controller.load()
+        host.beforeCommit = {
+            storage.update { it.copy(session = session) }
+            host.installResult = reconcileCommitTimeout(release.code, { throw IllegalStateException("Package manager unavailable") },
+                { session }, { error("Could not verify the installed version") })
+        }
+        assertEquals(UpdateCause.INSTALL_UNCONFIRMED, controller.update())
+        assertEquals(release.code, storage.saved.target)
+        assertEquals(session, storage.saved.session)
+    }
+
+    @Test fun earlyReconnectNoticeCanBeConsumedBeforeHomeLoadsWithoutLosingOptIn() = runTest {
+        val session = StagedUpdate(42, release.code, committing = true)
+        storage.saved = UpdateSaved(auto = true, observed = host.installed, target = release.code, targetVersion = release.version,
+            noticeShown = false, session = session)
+        host.installed = release.code
+        controller.serviceConnected()
+        assertEquals(release.version, controller.notice.value)
+        controller.consumeNotice()
+        controller.load()
+        assertTrue(storage.saved.auto)
+        assertNull(controller.notice.value)
+        assertEquals(release.code, storage.saved.observed)
+    }
+
+    @Test fun storageFailureReturnsToIdleAndLeavesTheUpdateRetryable() = runTest {
+        storage.saved = UpdateSaved(releases = listOf(release))
+        controller.load()
+        files.allocationFails = true
+        assertEquals(UpdateCause.STORAGE, controller.update())
+        assertEquals(UpdatePhase.IDLE, controller.state.value.phase)
+        assertEquals(UpdateCause.STORAGE.name, controller.state.value.result)
+        assertTrue(host.installs.isEmpty())
+        files.allocationFails = false
+        assertNull(controller.update())
+        assertEquals(listOf(release), host.installs)
+    }
+
+    @Test fun aPreparedSessionWithNoReplyIsReconciledBeforeADifferentAttempt() = runTest {
+        val staged = StagedUpdate(42, release.code)
+        storage.saved = UpdateSaved(observed = host.installed, releases = listOf(release), target = release.code,
+            targetVersion = release.version, noticeShown = false, session = staged)
+        val recovered = UpdateController(storage, { fetched }, files, host, { now }, direct)
+        recovered.load()
+        assertEquals(UpdateCause.BUSY, recovered.update())
+        assertTrue(host.installs.isEmpty())
+        assertEquals(staged, storage.saved.session)
+        host.resolveSession = true
+        assertNull(recovered.update())
+        assertNull(storage.saved.session)
+        assertEquals(listOf(release), host.installs)
+    }
+
+    @Test fun deferredCleanupWhilePausedPreservesTheCheckResultAndRecoversOnReconnect() = runTest {
+        val staged = StagedUpdate(42, release.code)
+        storage.saved = UpdateSaved(observed = host.installed, target = release.code, session = staged, result = UpdateCause.INSTALL_UNCONFIRMED.name)
+        host.live = false
+        controller.load()
+        assertNull(controller.state.value.result)
+        controller.check(manual = true)
+        assertEquals(UpdateController.AVAILABLE, controller.state.value.result)
+        assertEquals(now, controller.state.value.checkedAt)
+        assertEquals(staged, storage.saved.session)
+        val screen = UpdateViewModel.present(controller.state.value, running = false, wanted = "update-check")
+        assertEquals(fr.sygix.tsuyu.R.string.update_start_service, screen.body)
+        assertEquals("update-check", screen.focus)
+        assertFalse(screen.controls.single { it.id == "update-install" }.enabled)
+        host.live = true
+        host.resolveSession = true
+        controller.serviceConnected()
+        assertNull(storage.saved.session)
+        assertNull(storage.saved.target)
+        assertEquals(UpdateController.AVAILABLE, storage.saved.result)
+        assertTrue(host.installs.isEmpty())
+    }
+
+    @Test fun aManualCheckStillShowsAnUncertainCommitWhenTheServiceIsStopped() = runTest {
+        val staged = StagedUpdate(42, release.code, committing = true)
+        storage.saved = UpdateSaved(observed = host.installed, target = release.code, session = staged)
+        host.live = false
+        controller.check(manual = true)
+        assertEquals(now, controller.state.value.checkedAt)
+        assertEquals(UpdateCause.INSTALL_UNCONFIRMED.name, controller.state.value.result)
+        assertEquals(staged, storage.saved.session)
+    }
+
+    @Test fun cleanupOnFirstConnectionClearsTheOldWarningForAnUnsubmittedSession() = runTest {
+        val staged = StagedUpdate(42, release.code)
+        storage.saved = UpdateSaved(observed = host.installed, releases = listOf(release), target = release.code,
+            session = staged, result = UpdateCause.INSTALL_UNCONFIRMED.name)
+        host.resolveSession = true
+        controller.serviceConnected()
+        controller.load()
+        assertEquals(listOf(staged), host.reconciled)
+        assertNull(storage.saved.session)
+        assertNull(storage.saved.result)
+        assertNull(controller.state.value.result)
+        assertEquals(fr.sygix.tsuyu.R.string.update_start_service,
+            UpdateViewModel.present(controller.state.value, running = false, wanted = null).body)
+    }
 
     @Test fun replacementOutsideTheUpdaterTurnsAutomaticUpdatingOffBeforeAnyWork() = runTest {
         storage.saved = UpdateSaved(auto = true, observed = 100099, releases = listOf(release.copy(code = 300099, version = "0.3.0")), checkedAt = 0,
