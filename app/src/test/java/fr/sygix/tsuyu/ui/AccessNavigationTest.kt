@@ -70,6 +70,32 @@ class AccessNavigationTest {
         assertEquals(3, AccessViewModel.fallback(2, listOf(3, 4)))
         assertNull(AccessViewModel.fallback(2, emptyList()))
     }
+    @Test fun focusMovesToTheNextActionWhenAConnectionGrantDisappears() {
+        val icon = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+        val rows = listOf(
+            AccessRow(10001, listOf(AccessApp("First", icon))),
+            AccessRow(10002, listOf(AccessApp("Temporary", icon)), duration = ConsentChoice.CONNECTION),
+            AccessRow(10003, listOf(AccessApp("Last", icon)), duration = ConsentChoice.UNTIL_STOP),
+        )
+        val state = mutableStateOf(AccessUi(loading = false, rows = rows))
+        compose.setContent {
+            AccessScreen(state.value, {}, {}, {}, {}, focused = {
+                state.value = state.value.copy(focus = it, returnFocused = it == null)
+            })
+        }
+        press("revoke-10001", Key.DirectionDown)
+        compose.onNodeWithTag("revoke-10002").assertIsFocused()
+        compose.onNodeWithTag("status-revoke-10002").assertTextEquals("Accès jusqu’à la déconnexion")
+        compose.runOnIdle {
+            val remaining = rows.filterNot { it.uid == 10002 }
+            val focus = AccessViewModel.fallback(state.value.focus, remaining.map { it.uid }, rows.map { it.uid })
+            state.value = state.value.copy(rows = remaining, focus = focus)
+        }
+        compose.onNodeWithTag("revoke-10002").assertDoesNotExist()
+        compose.onNodeWithTag("revoke-10003").assertIsFocused()
+        compose.onNodeWithTag("status-revoke-10003").assertTextEquals("Accès jusqu’à l’arrêt de Tsuyu")
+    }
+
     @Test fun refusedRowOffersResetAndListFocusFollowsRowsWithoutWrapping() {
         val icon = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
         val rows = listOf(AccessRow(10001, listOf(AccessApp("Allowed", icon))), AccessRow(10002, listOf(AccessApp("SygixOs", icon)), refused = true))
