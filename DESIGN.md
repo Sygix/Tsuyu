@@ -28,8 +28,9 @@ Success means:
 - **Permission request:**
   - opens over the requesting app;
   - shows the app's icon and name, and what the access allows;
-  - two buttons, "Autoriser" and "Refuser"; "Refuser" holds the initial focus.
-- **Accès des applications:** authorized and refused apps with their status; revoke an access or let a refused app ask again.
+  - « Refuser » holds initial focus next to « Choisir la durée »;
+  - the next step offers access until the last connection ends, until Tsuyu stops, or permanently; the shortest choice holds initial focus.
+- **Accès des applications:** authorized and refused apps with their status and any grant duration; revoke access or let a refused app ask again.
 - **Mises à jour:** the installed and offered versions, the last check, the release notes as a QR code, automatic updates and prereleases.
 - **Language:** directly accessible from Home before setup; system language by default or a manual choice among Deutsch, English, Español, Français and Italiano. Apply immediately, keep the selected option focused and restore the Home entry on Back. The selection check is independent of focus. Unsupported system languages fall back to English.
 
