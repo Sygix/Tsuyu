@@ -6,14 +6,14 @@
 
 ## 2. Lifecycle and persistence
 
-- [ ] 2.1 Coordinate confirmed shutdown and explicit startup, reusing verified readiness and the manager shutdown path. Test refusal, missing/replaced binder, deadline, repeated commands and process death with no false stopped state.
-- [ ] 2.2 Persist the manual pause independently of auto-start configuration and apply it at background startup and key-refresh execution boundaries. Test legacy data, boot/update, queued or in-flight work, read/write failures and resume after verified explicit startup; no old event may relaunch the service.
-- [ ] 2.3 Coordinate recording the pause with standalone installer commit and preserve existing package-replacement cleanup. Test that a pause before commit blocks installation, that a committed installation completing after a pause does not relaunch the service, and that ordinary unpaused standalone updates still restart. Verify that even with a ready, idle service and an eligible release, a saved auto-update opt-out prevents silent download and installation.
+- [x] 2.1 Coordinate confirmed shutdown and explicit startup, reusing verified readiness and the manager shutdown path. Test refusal, missing/replaced binder, deadline, repeated commands and process death with no false stopped state.
+- [x] 2.2 Persist the manual pause independently of auto-start configuration and apply it at background startup and key-refresh execution boundaries. Test legacy data, boot/update, queued or in-flight work, read/write failures and resume after verified explicit startup; no old event may relaunch the service.
+- [x] 2.3 Coordinate recording the pause with standalone installer commit and preserve existing package-replacement cleanup. Test that a pause before commit blocks installation, that a committed installation completing after a pause does not relaunch the service, and that ordinary unpaused standalone updates still restart. Verify that even with a ready, idle service and an eligible release, a saved auto-update opt-out prevents silent download and installation.
 
 ## 3. TV controls
 
-- [ ] 3.1 Before UI implementation, update the existing « Tsuyu · Material 3 TV » Penpot file with the Home stop action, confirmation, stopping and recovery states, and the manual pause status on Home and in persistence settings. Show initial and restored D-pad focus, and share the board links and exported TV previews.
-- [ ] 3.2 Add Home confirmation/recovery and persistence pause status with five-language resources and test tags. Add Compose D-pad tests at `@Config(qualifiers = "w960dp-h540dp-xhdpi")` for focus, Back, pending stop, return from another screen and disappearing actions. Document pause, debugging and restart behavior in the README.
+- [x] 3.1 Before UI implementation, update the existing « Tsuyu · Material 3 TV » Penpot file with the Home stop action, confirmation, stopping and recovery states, and the manual pause status on Home and in persistence settings. Show initial and restored D-pad focus, and share the board links and exported TV previews.
+- [x] 3.2 Add Home confirmation/recovery and persistence pause status with five-language resources and test tags. Add Compose D-pad tests at `@Config(qualifiers = "w960dp-h540dp-xhdpi")` for focus, Back, pending stop, return from another screen and disappearing actions. Document pause, debugging and restart behavior in the README.
 
 ## 4. Integration
 

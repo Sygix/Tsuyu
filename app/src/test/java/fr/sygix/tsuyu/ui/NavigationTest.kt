@@ -21,6 +21,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], qualifiers = "fr-w960dp-h540dp-xhdpi")
 class NavigationTest {
     @get:Rule val compose = createComposeRule()
+    private val readyTarget = object : TestServerStub() {
+        override fun getUid() = 2000
+        override fun isReady() = true
+        override fun exit() = Unit
+    }
     private fun press(tag: String, key: Key) = compose.onNodeWithTag(tag).performKeyInput { keyDown(key); keyUp(key) }
     @Test fun homeFocusMovesWithoutWrappingAndCenterActivates() {
         val actions = mutableListOf<Action>()
@@ -96,5 +101,59 @@ class NavigationTest {
         compose.runOnIdle { state.value = HomeViewModel.present(StartState(Phase.STOPPED, true, Debugging.ENABLED), Screen.SETUP, "action-settings") }
         compose.onNodeWithTag("action-main").assertIsFocused()
         assertEquals("action-main", FocusPolicy.restore("removed", listOf("action-main", "action-help")))
+    }
+
+    @Test fun stopConfirmationTrapsFocusAndRestoresStopOnBackAndKeepRunning() {
+        val target = readyTarget
+        val running = StartState(Phase.RUNNING)
+        val state = mutableStateOf(HomeViewModel.present(running, Screen.HOME, "action-main", target = target))
+        val actions = mutableListOf<Action>()
+        compose.setContent {
+            HomeScreen(state.value) { action ->
+                actions += action
+                state.value = when (action) {
+                    Action.STOP -> state.value.copy(confirmStop = true)
+                    Action.KEEP_RUNNING -> state.value.copy(confirmStop = false, focus = "action-stop")
+                    else -> state.value
+                }
+            }
+        }
+        press("action-main", Key.DirectionDown)
+        compose.onNodeWithTag("action-stop").assertIsFocused()
+        press("action-stop", Key.DirectionCenter)
+        compose.onNodeWithTag("stop-keep").assertIsFocused()
+        press("stop-keep", Key.DirectionLeft)
+        press("stop-keep", Key.DirectionDown)
+        compose.onNodeWithTag("stop-keep").assertIsFocused()
+        press("stop-keep", Key.DirectionRight)
+        compose.onNodeWithTag("stop-confirm").assertIsFocused()
+        press("stop-confirm", Key.DirectionRight)
+        compose.onNodeWithTag("stop-confirm").assertIsFocused()
+        press("stop-confirm", Key.Back)
+        compose.onNodeWithTag("stop-confirmation").assertDoesNotExist()
+        compose.onNodeWithTag("action-stop").assertIsFocused()
+        press("action-stop", Key.DirectionCenter)
+        compose.onNodeWithTag("stop-keep").assertIsFocused()
+        press("stop-keep", Key.DirectionCenter)
+        compose.onNodeWithTag("action-stop").assertIsFocused()
+        assertEquals(listOf(Action.STOP, Action.KEEP_RUNNING, Action.STOP, Action.KEEP_RUNNING), actions)
+    }
+
+    @Test fun pendingStopDisablesStartAndMissingStopFallsBackToTheCurrentAction() {
+        val target = readyTarget
+        val live = StartState(Phase.RUNNING)
+        val state = mutableStateOf(HomeViewModel.present(live, Screen.HOME, "action-stop", target = target))
+        compose.setContent { HomeScreen(state.value) {} }
+        compose.onNodeWithTag("action-stop").assertIsFocused()
+        compose.runOnIdle { state.value = HomeViewModel.present(live, Screen.HOME, "action-stop", target = target, manual = ManualServiceStatus.STOPPING) }
+        compose.onNodeWithTag("action-stop").assertDoesNotExist()
+        compose.onNodeWithTag("action-main").assertDoesNotExist()
+        compose.onNodeWithTag("operation-progress").assertExists()
+        compose.onNodeWithTag("action-apps").assertIsFocused()
+        compose.runOnIdle { state.value = HomeViewModel.present(StartState(Phase.STOPPED), Screen.HOME, "action-stop").copy(manualPause = true) }
+        compose.onNodeWithTag("manual-pause").assertExists()
+        compose.onNodeWithTag("action-main").assertIsFocused()
+        compose.runOnIdle { state.value = HomeViewModel.present(StartState(Phase.STOPPED), Screen.HOME, "action-persistence") }
+        compose.onNodeWithTag("action-persistence").assertIsFocused()
     }
 }

@@ -27,7 +27,8 @@ class MainActivity : LocalizedActivity() {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 graph.distribution.homeCreated()
                 @Suppress("UNCHECKED_CAST")
-                return HomeViewModel(graph.coordinator, graph.compatibility, graph.persistenceController.state, graph.distribution.notice, graph.distribution.updateBlocked, graph.persistenceController::recovered, graph.distribution.offersUpdates) as T
+                return HomeViewModel(graph.coordinator, graph.compatibility, graph.persistenceController.state, graph.distribution.notice,
+                    graph.distribution.updateBlocked, graph.persistenceController::recovered, graph.distribution.offersUpdates, graph.manualService) as T
             }
         })[HomeViewModel::class.java]
         lifecycleScope.launch { graph.broker.server.collect { if (it == null) model.died() else model.resume() } }
@@ -43,6 +44,10 @@ class MainActivity : LocalizedActivity() {
                 handleAction(action)
             }
         }
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == SHOW_START) model.focusStart()
     }
     private fun handleBack(screen: Screen) {
         if (screen == Screen.HOME) { model.cancelPending(); finish() }
@@ -112,4 +117,5 @@ class MainActivity : LocalizedActivity() {
         observer = null
         super.onStop()
     }
+    companion object { const val SHOW_START = "fr.sygix.tsuyu.SHOW_START" }
 }

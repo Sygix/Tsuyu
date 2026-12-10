@@ -101,4 +101,19 @@
     <string name="language_system_unsupported">Systemsprache nicht unterstützt. Im Systemmodus wird %1$s verwendet.</string>
     <string name="language_error">Die Sprache konnte nicht geprüft oder geändert werden. Versuche es erneut oder kehre zur Startseite zurück und öffne diesen Bildschirm erneut.</string>
     <string name="language_uncertain">Der Sprachwechsel ist noch nicht bestätigt. Versuche es erneut, um das Ergebnis vor einer neuen Auswahl zu prüfen.</string>
+    <string name="stop_tsuyu">Tsuyu stoppen</string>
+    <string name="stop_confirm_title">Tsuyu stoppen?</string>
+    <string name="stop_confirm_body">Verbundene Apps verlieren den Zugriff. Tsuyu bleibt pausiert, bis Sie es wieder starten.</string>
+    <string name="stop_keep_running">Weiterlaufen lassen</string>
+    <string name="stop_progress_title">Tsuyu wird gestoppt</string>
+    <string name="stop_progress_body">Der Dienst wird beendet.</string>
+    <string name="stop_error_title">Stopp konnte nicht bestätigt werden</string>
+    <string name="stop_unverified">Tsuyu läuft möglicherweise noch. Prüfen Sie vor einem erneuten Versuch den Status.</string>
+    <string name="stop_save_failed">Die Pause konnte nicht bestätigt werden. Der Dienst wurde nicht zum Beenden aufgefordert. Prüfen Sie den Status und versuchen Sie es erneut.</string>
+    <string name="stop_resume_failed">Der Dienst läuft, aber der Autostart konnte nicht bestätigt werden. Versuchen Sie es erneut.</string>
+    <string name="stop_check_status">Dienststatus prüfen</string>
+    <string name="stop_paused">Pausiert bis zum manuellen Start</string>
+    <string name="stop_persistence_configured">Der Autostart ist aktiviert, aber pausiert. Starten Sie Tsuyu auf der Startseite, um den Autostart und die Erneuerung der Autorisierung fortzusetzen.</string>
+    <string name="stop_persistence_disabled">Der Autostart ist ausgeschaltet. Starten Sie Tsuyu auf der Startseite, um die Pause zu beenden.</string>
+    <string name="stop_go_to_start">Zum Start wechseln</string>
 </resources>
