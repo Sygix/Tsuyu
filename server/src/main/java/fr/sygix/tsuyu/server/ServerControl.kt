@@ -8,10 +8,23 @@ package fr.sygix.tsuyu.server
 import android.os.Binder
 import android.system.Os
 import fr.sygix.tsuyu.ipc.ConsentChoice
+import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
+import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsSnapshot
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.IUpdateCommitGate
 
-internal class ServerControl(private val managerUid: Int, private val ready: () -> Boolean, private val stop: () -> Unit, private val caller: () -> Int = Binder::getCallingUid, private val processUid: () -> Int = Os::getuid, private val clients: ClientService? = null, private val persistence: PersistenceControl? = null, private val updates: UpdateInstallation? = null) : ITsuyuServer.Stub() {
+internal class ServerControl(
+    private val managerUid: Int,
+    private val ready: () -> Boolean,
+    private val stop: () -> Unit,
+    private val caller: () -> Int = Binder::getCallingUid,
+    private val processUid: () -> Int = Os::getuid,
+    private val clients: ClientService? = null,
+    private val persistence: PersistenceControl? = null,
+    private val updates: UpdateInstallation? = null,
+    private val diagnostics: ClientDiagnostics? = null,
+    private val diagnosticsChanges: DiagnosticsChanges? = null,
+) : ITsuyuServer.Stub() {
     private fun enforceManager() { if (caller() != managerUid) throw SecurityException("Manager identity required") }
     override fun getUid(): Int { enforceManager(); return processUid() }
     override fun isReady(): Boolean { enforceManager(); return ready() }
@@ -28,9 +41,25 @@ internal class ServerControl(private val managerUid: Int, private val ready: () 
         return requireNotNull(clients).applyAccessAction(uid, token, reset)
     }
     override fun getAccess(): android.os.Bundle { enforceManager(); return requireNotNull(clients).accessList() }
+    override fun getAccessForDiagnosticsRecovery(): android.os.Bundle {
+        enforceManager()
+        return requireNotNull(clients).accessList(readOnly = true)
+    }
     override fun revoke(uid: Int) { enforceManager(); requireNotNull(clients).revoke(uid) }
     override fun resetRefusal(uid: Int): Boolean { enforceManager(); return requireNotNull(clients).resetRefusal(uid) }
     override fun isIdle(): Boolean { enforceManager(); return requireNotNull(clients).idle() }
+    override fun getClientDiagnostics(): ITsuyuDiagnosticsSnapshot {
+        enforceManager()
+        check(ready()) { "Service is not ready" }
+        val identity = Binder.clearCallingIdentity()
+        try {
+            return DiagnosticsSnapshot(managerUid, requireNotNull(diagnostics).snapshot(), caller)
+        } finally { Binder.restoreCallingIdentity(identity) }
+    }
+    override fun watchClientDiagnostics(observer: ITsuyuDiagnosticsObserver, watch: Boolean) {
+        enforceManager()
+        requireNotNull(diagnosticsChanges).watch(observer, watch)
+    }
     override fun installUpdate(apk: android.os.ParcelFileDescriptor, size: Long, sha256: String): android.os.Bundle {
         enforceManager()
         apk.close()

@@ -6,6 +6,10 @@
 package fr.sygix.tsuyu.ipc;
 import android.content.IntentSender;
 import fr.sygix.tsuyu.ipc.IUpdateCommitGate;
+
+import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver;
+import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsSnapshot;
+
 interface ITsuyuServer {
     int getUid();
     boolean isReady();
@@ -29,4 +33,7 @@ interface ITsuyuServer {
     int settleUpdateCommit(int sessionId);
     int chooseAccess(String token, int choice);
     boolean applyAccessAction(int uid, String token, boolean reset);
+    ITsuyuDiagnosticsSnapshot getClientDiagnostics();
+    void watchClientDiagnostics(ITsuyuDiagnosticsObserver observer, boolean watch);
+    Bundle getAccessForDiagnosticsRecovery();
 }

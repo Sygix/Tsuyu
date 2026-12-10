@@ -19,6 +19,7 @@ import android.system.Os
 import android.util.Log
 import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ipc.ConsentOutcome
+import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import moe.shizuku.server.*
 import rikka.shizuku.ShizukuApiConstants.*
 import rikka.hidden.compat.ActivityManagerApis
@@ -64,6 +65,7 @@ internal class ClientService(
             }
         }.start()
     },
+    private val diagnosticsChanged: () -> Unit = {},
 ) : IShizukuService.Stub() {
     private val clients = ConcurrentHashMap<Pair<Int, Int>, ClientRecord>()
     private val deaths = ConcurrentHashMap<ClientRecord, IBinder.DeathRecipient>()
@@ -95,6 +97,7 @@ internal class ClientService(
         access, identities::resolve, requests::cancel,
         { processes.stop(it) }, userServices::revoke,
         { name, user -> deadline.call { stopClient(name, user) } },
+        diagnosticsChanged,
     )
 
     fun shutdown() {
@@ -108,6 +111,7 @@ internal class ClientService(
 
     private fun detach(record: ClientRecord, verificationLost: Boolean = false) = lifecycle.withUid(record.uid) {
         if (clients.remove(record.uid to record.pid, record)) {
+            diagnosticsChanged()
             shell {
                 try {
                     Cleanup.run(listOf(
@@ -269,6 +273,7 @@ internal class ClientService(
     private fun accessChanged(uid: Int) {
         actionTokens.remove(uid)
         onAccessChanged()
+        diagnosticsChanged()
     }
     private fun manager() {
         if (uid() != managerUid) throw SecurityException("Manager identity required")
@@ -314,11 +319,12 @@ internal class ClientService(
         val pid = pid()
         lifecycle.withUid(uid) {
             shell {
-                val group = identities.resolve(uid)
+                val installation = identities.inspect(uid)
+                val group = installation.access
                 val name = args.getString(ATTACH_APPLICATION_PACKAGE_NAME)
                 require(name in group.members) { "Package does not belong to caller" }
                 val record = ClientRecord(
-                    uid, pid, group, args.getInt(ATTACH_APPLICATION_API_VERSION), application, requireNotNull(name),
+                    uid, pid, installation, args.getInt(ATTACH_APPLICATION_API_VERSION), application, requireNotNull(name),
                     observeProcess(uid, pid),
                 )
                 val binder = application.asBinder()
@@ -355,6 +361,7 @@ internal class ClientService(
                     reconcileTemporary(uid, group.takeIf {
                         replacedProof == ProcessLiveness.ALIVE || replacedProof == ProcessLiveness.UNVERIFIED
                     })
+                    diagnosticsChanged()
                 } catch (failure: Exception) {
                     if (clients[key] === record) {
                         if (previous == null) clients.remove(key, record) else clients[key] = previous
@@ -484,12 +491,14 @@ internal class ClientService(
         manager()
         requests.confirm(requestUid, requestPid, requestCode, data)
     }
-    fun accessList(): Bundle {
+    fun accessList(readOnly: Boolean = false): Bundle {
         manager()
         val entries = shell {
             (access.decidedUids() + temporary.keys + revocations.uids).distinct().mapNotNull { uid ->
                 lifecycle.withUid(uid) {
-                    val current = try { decision(uid) } catch (missing: Exception) {
+                    val current = try {
+                        if (readOnly) inspectDecision(identities.resolve(uid)) else decision(uid)
+                    } catch (missing: Exception) {
                         Log.w("TsuyuServer", "Access group could not be resolved", missing)
                         null
                     }
@@ -517,8 +526,34 @@ internal class ClientService(
             }
         }
     }
+    private fun inspectDecision(group: AccessGroup): Decision? {
+        if (revocations.contains(group.uid)) return null
+        temporary[group.uid]?.let { grant ->
+            return grant.takeIf {
+                it.group == group && (it.choice != ConsentChoice.CONNECTION ||
+                    clients.values.any { client -> client.group == group && connectionAvailable(client) })
+            }
+        }
+        return access.inspectDecision(group)?.let {
+            Decision(group, if (it.allowed) ConsentChoice.PERMANENT else ConsentChoice.REFUSE)
+        }
+    }
+
     fun deliveryResult(packageName: String, delivered: Boolean) {
         if (delivered) deliveryFailures.remove(packageName) else deliveryFailures.add(packageName)
+    }
+    fun diagnosticAttachments(): List<ClientRecord> =
+        clients.values.filter(::live)
+
+    fun diagnosticConsent(group: AccessGroup): DiagnosticConsent {
+        if (revocations.contains(group.uid)) return DiagnosticConsent.REVOCATION_PENDING
+        return when (inspectDecision(group)?.choice) {
+            ConsentChoice.PERMANENT -> DiagnosticConsent.ALLOWED
+            ConsentChoice.CONNECTION -> DiagnosticConsent.CONNECTION
+            ConsentChoice.UNTIL_STOP -> DiagnosticConsent.UNTIL_STOP
+            ConsentChoice.REFUSE -> DiagnosticConsent.REFUSED
+            ConsentChoice.DISMISS, null -> DiagnosticConsent.UNDECIDED
+        }
     }
     fun revoke(uid: Int) {
         manager()

@@ -13,20 +13,24 @@ import android.content.IntentFilter
 import rikka.hidden.compat.PackageManagerApis
 import rikka.hidden.compat.ActivityManagerApis
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
+
+internal data class InstalledClientGroup(val access: AccessGroup, val installations: Map<String, ClientInstallation>)
 
 internal class ClientIdentity(private val deadline: Deadline, private val lookup: ((Int) -> AccessGroup)? = null) {
     private val verified = mutableMapOf<Int, AccessGroup>()
-    private var observing = false
+    @Volatile private var observing = false
     @Synchronized fun invalidate() { verified.clear() }
-    fun observe(
+    fun packageObservation(
         userId: Int,
         changed: () -> Unit,
         failed: (Exception) -> Unit = {},
+        packageChanged: (Intent) -> Unit = {},
         register: (BroadcastReceiver, IntentFilter, Int) -> Unit = { receiver, filter, user ->
             ActivityManagerApis.registerReceiver("com.android.shell", null, null, receiver, filter, null, user, 0)
             Unit
         },
-    ) {
+    ): () -> Boolean {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
@@ -35,28 +39,54 @@ internal class ClientIdentity(private val deadline: Deadline, private val lookup
             addDataScheme("package")
         }
         val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent) { invalidate(); changed() }
+            override fun onReceive(context: Context?, intent: Intent) {
+                invalidate()
+                changed()
+                packageChanged(intent)
+            }
         }
-        try { deadline.call(Deadline.Use.IDENTITY) { register(receiver, filter, userId) } }
-        catch (failure: Exception) {
-            android.util.Log.e("TsuyuServer", "Package watch unavailable; identities are resolved on every call", failure)
-            failed(failure)
-            return
+        val registering = AtomicBoolean()
+        return {
+            if (!observing) {
+                try {
+                    deadline.call(Deadline.Use.IDENTITY) {
+                        if (!observing && registering.compareAndSet(false, true)) {
+                            try {
+                                if (!observing) {
+                                    register(receiver, filter, userId)
+                                    observing = true
+                                }
+                            } finally { registering.set(false) }
+                        }
+                    }
+                } catch (cancelled: InterruptedException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    android.util.Log.e("TsuyuServer", "Package watch unavailable; identities are resolved on every call", failure)
+                    failed(failure)
+                }
+            }
+            observing
         }
-        synchronized(this) { observing = true }
     }
     @Synchronized fun resolve(uid: Int): AccessGroup {
-        if (observing) verified[uid]?.let { return it }
-        return resolveInstalled(uid).also { if (observing) verified[uid] = it }
+        if (!observing) return inspect(uid).access
+        return verified.getOrPut(uid) { inspect(uid).access }
     }
-    private fun resolveInstalled(uid: Int): AccessGroup = lookup?.invoke(uid) ?: deadline.call(Deadline.Use.IDENTITY) {
+    fun inspect(uid: Int): InstalledClientGroup = lookup?.invoke(uid)?.let { group ->
+        InstalledClientGroup(group, group.members.keys.associateWith { ClientInstallation(it, uid, 0, 0, 0) })
+    } ?: deadline.call(Deadline.Use.IDENTITY) {
         val packages = requireNotNull(PackageManagerApis.getPackagesForUid(uid))
-        AccessGroup(uid, packages.associateWith { name ->
+        val installations = mutableMapOf<String, ClientInstallation>()
+        val members = packages.associateWith { name ->
             val info = requireNotNull(PackageManagerApis.getPackageInfo(name, PackageManager.GET_SIGNING_CERTIFICATES.toLong(), uid / 100000))
-            check(info.applicationInfo?.uid == uid)
+            val installation = ClientInstallation.from(info)
+            check(installation.uid == uid)
+            installations[name] = installation
             requireNotNull(info.signingInfo).apkContentsSigners.map {
                 MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { byte -> "%02x".format(byte) }
             }.sorted().joinToString(":")
-        })
+        }
+        InstalledClientGroup(AccessGroup(uid, members), installations)
     }
 }

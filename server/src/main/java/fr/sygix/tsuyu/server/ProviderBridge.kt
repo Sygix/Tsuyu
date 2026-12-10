@@ -18,9 +18,10 @@ internal class ProviderBridge(
     private val release: (String) -> Unit = { ActivityManagerApis.removeContentProviderExternal(it, null) },
     private val invoke: (Any, String, String, Bundle) -> Bundle? = ProviderCall::call,
 ) {
-    fun publish(server: IBinder, token: String, generation: String): IBinder {
+    fun publish(server: IBinder, token: String, generation: String, processObservationFailed: Boolean): IBinder {
         return call("fr.sygix.tsuyu.manager", "sendServer", Bundle().apply {
             putBinder("server", server); putString("token", token); putString("generation", generation)
+            putBoolean("processObservationFailed", processObservationFailed)
         })?.getBinder("client") ?: error("Manager rejected handshake")
     }
     fun call(authority: String, method: String, extra: Bundle): Bundle? {

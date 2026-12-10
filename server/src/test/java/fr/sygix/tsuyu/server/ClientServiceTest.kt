@@ -13,9 +13,12 @@ import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ipc.ConsentOutcome
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import moe.shizuku.server.IShizukuApplication
 import moe.shizuku.server.IShizukuService
 import moe.shizuku.server.IShizukuServiceConnection
@@ -33,6 +36,7 @@ class ClientServiceTest {
     private var uid = 110001
     private var pid = 123
     private var group = AccessGroup(uid, mapOf("client" to "signer"))
+    private var missingUid: Int? = null
     private var storageFails = false
     private var beforeWrite: () -> Unit = {}
     private val storage = object : AccessStorage {
@@ -47,7 +51,7 @@ class ClientServiceTest {
         }
     }
     private val deadline = Deadline()
-    private val identities = ClientIdentity(deadline) { group }
+    private val identities = ClientIdentity(deadline) { requested -> check(requested != missingUid); group }
     private val access = AccessAuthority(identities::resolve, storage)
     private var time = 0L
     private val opened = java.util.concurrent.ConcurrentLinkedQueue<Pair<String, Int>>()
@@ -55,6 +59,7 @@ class ClientServiceTest {
     private val requestEnds = mutableListOf<Pair<String, ConsentOutcome>>()
     private var death: android.os.IBinder.DeathRecipient? = null
     private var cleanupFails = false
+    private var bindFails = false
     private var stops = 0
     private var showFails = false
     private class Probe : ClientProcess {
@@ -83,6 +88,7 @@ class ClientServiceTest {
     }
     private val probes = mutableMapOf<Int, Probe>()
     private val unobservable = mutableSetOf<Int>()
+    private var processOverride: (() -> ClientProcess)? = null
     private var daemonCleanupFails = false
     private var beforeDaemonStop: () -> Unit = {}
     private var childToken: String? = null
@@ -96,19 +102,69 @@ class ClientServiceTest {
         elapsed = { time }, showRequest = { token, user -> check(!showFails) { "No screen" }; opened.add(token to user) },
         onRequestEnded = { token, outcome -> requestEnds += token to outcome },
         stopClient = { _, _ -> stops++; check(!cleanupFails) },
-        observeProcess = { _, pid -> if (pid in unobservable) null else probes.getOrPut(pid, ::Probe) },
+        observeProcess = { _, pid ->
+            if (pid in unobservable) null else processOverride?.invoke() ?: probes.getOrPut(pid, ::Probe)
+        },
     )
     @After fun cleanup() { service.shutdown(); deadline.close() }
     private var metadata: Bundle? = null
     private var beforeBindDispatch: () -> Unit = {}
     private var onBind: () -> Unit = {}
     private val callback = object : IShizukuApplication.Stub() {
-        override fun bindApplication(data: Bundle) { beforeBindDispatch(); metadata = data; onBind() }
+        override fun bindApplication(data: Bundle) {
+            check(!bindFails)
+            beforeBindDispatch()
+            metadata = data
+            onBind()
+        }
         override fun dispatchRequestPermissionResult(code: Int, data: Bundle) { results.add(code to data.getBoolean(REQUEST_PERMISSION_REPLY_ALLOWED)) }
         override fun linkToDeath(recipient: android.os.IBinder.DeathRecipient, flags: Int) { death = recipient }
         override fun showPermissionConfirmation(uid: Int, pid: Int, name: String, code: Int) = Unit
     }
     private fun attach(name: String = "client") = service.attachApplication(callback, Bundle().apply { putString(ATTACH_APPLICATION_PACKAGE_NAME, name); putInt(ATTACH_APPLICATION_API_VERSION, 13) })
+    @Test fun diagnosticsAndEffectiveAccessCanReadTheSameLiveProcessConcurrently() {
+        val processPid = File("/proc/self/stat").readText().substringBefore(' ').toInt()
+        val processUid = File("/proc/self/status").useLines { lines ->
+            lines.first { it.startsWith("Uid:") }.substringAfter(':').trim().takeWhile(Char::isDigit).toInt()
+        }
+        processOverride = { requireNotNull(ProcClientProcess.open(processUid, processPid)) }
+        attach()
+        assertTrue(grant(ConsentChoice.CONNECTION, 60))
+
+        val gate = CyclicBarrier(2)
+        val threads = Executors.newFixedThreadPool(2)
+        try {
+            val diagnostics = threads.submit {
+                repeat(32) {
+                    gate.await(3, TimeUnit.SECONDS)
+                    assertEquals(1, service.diagnosticAttachments().size)
+                    assertEquals(DiagnosticConsent.CONNECTION, service.diagnosticConsent(group))
+                }
+            }
+            val permission = threads.submit {
+                repeat(32) {
+                    gate.await(3, TimeUnit.SECONDS)
+                    assertTrue(service.checkSelfPermission())
+                }
+            }
+            diagnostics.get(6, TimeUnit.SECONDS)
+            permission.get(6, TimeUnit.SECONDS)
+            assertEquals(0, storage.writes)
+        } finally { threads.shutdownNow() }
+    }
+
+    @Test fun diagnosticsRequiresCompletedAttachmentWithLiveCallback() {
+        bindFails = true
+        assertThrows(IllegalStateException::class.java) { attach() }
+        assertTrue(service.diagnosticAttachments().isEmpty())
+        bindFails = false
+        attach()
+        assertEquals(listOf("client"), service.diagnosticAttachments().map { it.packageName })
+        assertFalse(service.checkSelfPermission())
+        requireNotNull(death).binderDied()
+        assertTrue(service.diagnosticAttachments().isEmpty())
+    }
+
     @Test fun refusedGroupIsListedAndItsResetNeverGrantsAccess() {
         attach()
         access.decide(uid, false)
@@ -141,6 +197,29 @@ class ClientServiceTest {
         uid = 10002
         assertEquals(0, service.accessList().getIntArray("refused")?.size)
         assertFalse(service.resetRefusal(client))
+    }
+
+    @Test fun openingAccessRecoveryDoesNotPurgeUnrelatedStaleGrants() {
+        access.decide(uid, true)
+        val stored = storage.decisions
+        group = group.copy(members = mapOf("client" to "other-signer"))
+        identities.invalidate()
+        uid = 10002
+        assertArrayEquals(intArrayOf(), service.accessList(readOnly = true).getIntArray("uids"))
+        assertEquals(stored, storage.decisions)
+    }
+
+    @Test fun openingAccessRecoveryKeepsValidRefusalsWhenAnUnrelatedGrantIsOrphaned() {
+        val absent = AccessGroup(110004, mapOf("uninstalled" to "signer"))
+        missingUid = absent.uid
+        val stored = listOf(AccessDecision(absent, true), AccessDecision(group, false))
+        storage.decisions = stored
+        storageFails = true
+        uid = 10002
+        val recovered = service.accessList(readOnly = true)
+        assertArrayEquals(intArrayOf(group.uid), recovered.getIntArray("uids"))
+        assertArrayEquals(intArrayOf(group.uid), recovered.getIntArray("refused"))
+        assertEquals(stored, storage.decisions)
     }
     @Test fun attachmentRejectsSpoofAndPrivilegesRequireConsent() {
         assertThrows(SecurityException::class.java) { service.getVersion() }
@@ -403,6 +482,20 @@ class ClientServiceTest {
         assertTrue(service.accessList().getIntArray("uids")!!.isEmpty())
         assertTrue(storage.read().isEmpty())
     }
+
+    @Test fun diagnosticsShowsPendingCleanupForTheUidAfterGroupMembershipChanges() {
+        group = group.copy(members = group.members + ("shared" to "signer"))
+        attach()
+        access.decide(uid, true)
+        val clientUid = uid
+        uid = 10002
+        cleanupFails = true
+        assertThrows(IllegalStateException::class.java) { service.revoke(clientUid) }
+        group = group.copy(members = mapOf("client" to "signer"))
+        assertEquals(DiagnosticConsent.REVOCATION_PENDING, service.diagnosticConsent(group))
+        uid = clientUid
+        assertFalse(service.checkSelfPermission())
+    }
     @Test fun failedConsentRemovalStillDeniesCallsAndRunsEveryCleanupStep() {
         attach()
         access.decide(uid, true)
@@ -437,10 +530,12 @@ class ClientServiceTest {
         val lastDeath = requireNotNull(death)
         first.running = false
         service.processDied(uid, 123)
+        assertEquals(DiagnosticConsent.CONNECTION, service.diagnosticConsent(group))
         assertTrue(service.checkSelfPermission())
         assertTrue(requireNotNull(child).isAlive)
         assertTrue(callback.isBinderAlive)
         second.running = false
+        assertEquals(DiagnosticConsent.UNDECIDED, service.diagnosticConsent(group))
         probes[124] = Probe()
         attach("second")
         lastDeath.binderDied()
@@ -482,6 +577,9 @@ class ClientServiceTest {
         assertEquals(2, service.getFlagsForUid(clientUid, 6))
         service.updateFlagsForUid(clientUid, 6, 2)
         assertEquals(ConsentChoice.UNTIL_STOP.wire, service.accessList().getInt("choice-$clientUid"))
+        assertEquals(DiagnosticConsent.UNTIL_STOP, service.diagnosticConsent(group))
+        assertEquals(ConsentChoice.UNTIL_STOP.wire, service.accessList(readOnly = true).getInt("choice-$clientUid"))
+        assertEquals(0, storage.writes)
         assertTrue(storage.decisions.isEmpty())
         uid = clientUid
         attach()
@@ -831,6 +929,7 @@ class ClientServiceTest {
         attach()
         beforeWrite = { time = 120001 }
         assertTrue(grant(ConsentChoice.PERMANENT, 73))
+        assertEquals(DiagnosticConsent.ALLOWED, service.diagnosticConsent(group))
         assertEquals(listOf(73 to true), results)
         assertTrue(storage.decisions.single().allowed)
         assertTrue(service.checkSelfPermission())

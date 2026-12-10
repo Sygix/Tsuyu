@@ -69,12 +69,15 @@ object ServerMain {
         val deadline = Deadline()
         val storage = ManagerStorage(bridge, deadline)
         val identities = ClientIdentity(deadline)
+        val catalog = ClientCatalog(userId)
+        val diagnosticsChanges = DiagnosticsChanges()
+        val diagnosticDelivery = DiagnosticDeliveryEvidence(diagnosticsChanges::changed)
         fun event(method: String, data: android.os.Bundle) {
             try { deadline.call { bridge.call("fr.sygix.tsuyu.manager", method, data) } }
             catch (failure: Exception) { Log.e("TsuyuServer", "Manager status delivery failed", failure) }
         }
         val failure = { event("compatibilityFailure", android.os.Bundle()) }
-        val access = AccessAuthority(identities::resolve, storage)
+        val access = AccessAuthority(identities::resolve, storage, diagnosticsChanges::changed)
         val accessEventPending = AtomicBoolean()
         val sessions = ProcessSession(args[0])
         val clients = ClientService(
@@ -94,17 +97,39 @@ object ServerMain {
             },
             reportFailure = failure,
             launchProcess = { command, environment, directory -> sessions.launch(command, environment, directory) },
+            diagnosticsChanged = diagnosticsChanges::changed,
         )
-        identities.observe(userId, {
+        val observePackages = identities.packageObservation(userId, {
             access.invalidate()
             events.execute(clients::identitiesChanged)
+        }, packageChanged = { intent ->
+            if (intent.action == android.content.Intent.ACTION_PACKAGE_REMOVED) {
+                intent.data?.schemeSpecificPart?.let(diagnosticDelivery::forget)
+            }
+            diagnosticsChanges.changed()
         })
+        observePackages()
         val updates = updateInstallation(context, userId, managerUid)
         Runtime.getRuntime().addShutdownHook(Thread {
             ready.set(false)
             Cleanup.run(listOf(clients::shutdown, updates::shutdown))
         })
-        val binder = ServerControl(managerUid, ready::get, { exitProcess(0) }, clients = clients, persistence = PersistenceControl(AndroidPersistenceCommands(), userId, managerUid, android.os.Build.VERSION.SDK_INT), updates = updates)
+        val binder = ServerControl(
+            managerUid, ready::get, { exitProcess(0) }, clients = clients,
+            persistence = PersistenceControl(AndroidPersistenceCommands(), userId, managerUid, android.os.Build.VERSION.SDK_INT),
+            updates = updates,
+            diagnostics = ClientDiagnostics(deadline, catalog::installed, catalog::current, identities::inspect,
+                clients::diagnosticConsent, clients::diagnosticAttachments, diagnosticDelivery, observePackages),
+            diagnosticsChanges = diagnosticsChanges,
+        )
+        val delivery = ClientDelivery(
+            clients, managerUid / 100000, deadline, failure,
+            reportSuccess = { event("compatibilitySuccess", android.os.Bundle()) },
+            reportClient = clients::deliveryResult,
+            reportProcessDeath = clients::processDied,
+            catalog = catalog,
+            diagnosticDelivery = diagnosticDelivery,
+        )
         fun snapshot(): PackageStamp? = try {
             rikka.hidden.compat.PackageManagerApis.getPackageInfo(PACKAGE, 0, userId)?.let { installed ->
                 PackageStamp(requireNotNull(installed.applicationInfo).sourceDir, installed.lastUpdateTime, requireNotNull(installed.applicationInfo).uid)
@@ -120,7 +145,8 @@ object ServerMain {
         var manager: android.os.IBinder? = null
         val managerDied = android.os.IBinder.DeathRecipient { ready.set(false); events.schedule({ reconnect(0) }, 250, TimeUnit.MILLISECONDS) }
         fun publish(nextGeneration: String) = synchronized(publishing) {
-            val call = executor.submit<android.os.IBinder> { bridge.publish(binder, args[1], nextGeneration) }
+            val observationFailed = delivery.processObservationFailed
+            val call = executor.submit<android.os.IBinder> { bridge.publish(binder, args[1], nextGeneration, observationFailed) }
             val client = try { call.get(5, TimeUnit.SECONDS) } finally { if (!call.isDone) call.cancel(true) }
             val checkPackage = executor.submit<Boolean> { watch.reconcile() }
             checkPackage.get(5, TimeUnit.SECONDS)
@@ -131,6 +157,8 @@ object ServerMain {
             client.linkToDeath(managerDied, 0)
             manager = client
             ready.set(true)
+            if (!observationFailed && delivery.processObservationFailed) failure()
+            diagnosticsChanges.changed()
         }
         reconnect = { attempt ->
             try {
@@ -144,12 +172,7 @@ object ServerMain {
             }
         }
         publish(generation)
-        ClientDelivery(
-            clients, managerUid / 100000, deadline, failure,
-            reportSuccess = { event("compatibilitySuccess", android.os.Bundle()) },
-            reportClient = clients::deliveryResult,
-            reportProcessDeath = clients::processDied,
-        ).start()
+        delivery.start()
         Thread {
             try {
                 while (true) socket.accept().use { peer ->

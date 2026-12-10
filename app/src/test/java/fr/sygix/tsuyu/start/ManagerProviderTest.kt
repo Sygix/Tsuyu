@@ -19,6 +19,30 @@ import org.robolectric.shadows.ShadowBinder
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ManagerProviderTest {
+    @Test fun serverRepublishingAfterAnObservationFailureDoesNotMarkCompatibilityHealthy() {
+        val provider = Robolectric.buildContentProvider(ManagerProvider::class.java).create().get()
+        val graph = TsuyuGraph.get(ApplicationProvider.getApplicationContext())
+        val (token, generation) = graph.broker.prepare()
+        val server = object : TestServerStub() {
+            override fun getUid() = 2000
+            override fun isReady() = true
+            override fun exit() = Unit
+        }
+        ShadowBinder.setCallingUid(2000)
+        ShadowBinder.setCallingPid(123)
+        val handshake = Bundle().apply {
+            putString("token", token)
+            putString("generation", generation)
+            putBinder("server", server)
+        }
+        provider.call("sendServer", null, handshake)
+        assertTrue(graph.compatibility.value)
+        provider.call("compatibilityFailure", null, Bundle())
+        handshake.putBoolean("processObservationFailed", true)
+        provider.call("sendServer", null, handshake)
+        assertFalse(graph.compatibility.value)
+    }
+
     @Test fun authenticatedStatusRecoversButShellChildrenCannotForgeIt() {
         val provider = Robolectric.buildContentProvider(ManagerProvider::class.java).create().get()
         val graph = TsuyuGraph.get(ApplicationProvider.getApplicationContext())

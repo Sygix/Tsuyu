@@ -10,9 +10,11 @@ import moe.shizuku.server.IShizukuApplication
 internal class ClientRecord(
     val uid: Int,
     val pid: Int,
-    val group: AccessGroup,
+    val installation: InstalledClientGroup,
     val api: Int,
     val callback: IShizukuApplication,
     val packageName: String,
     val process: ClientProcess? = null,
-)
+) {
+    val group get() = installation.access
+}

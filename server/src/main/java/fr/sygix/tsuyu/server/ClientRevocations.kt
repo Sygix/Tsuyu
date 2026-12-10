@@ -15,6 +15,7 @@ internal class ClientRevocations(
     private val stopProcesses: (Int) -> Unit,
     private val stopServices: (Int) -> Unit,
     private val stopClient: (String, Int) -> Unit,
+    private val changed: () -> Unit = {},
 ) {
     private data class Pending(val group: AccessGroup, val explicit: Boolean, val durable: AccessDecision?)
 
@@ -35,6 +36,7 @@ internal class ClientRevocations(
         val group = cleanup.group
         val uid = group.uid
         pending[uid] = cleanup
+        changed()
         val owned = listOf({ stopProcesses(uid) }, { stopServices(uid) })
         val explicit = if (cleanup.explicit) listOf(
             { cleanup.durable?.let(access::clear); Unit },
@@ -50,6 +52,7 @@ internal class ClientRevocations(
         ) else emptyList()
         Cleanup.run(listOf({ cancelRequests(uid) }) + owned + explicit)
         pending.remove(uid, cleanup)
+        changed()
     }
 
     companion object {
