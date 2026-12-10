@@ -16,7 +16,8 @@ class TsuyuGraph private constructor(private val context: Context) {
     val consent = fr.sygix.tsuyu.access.ConsentStorage(context)
     val persistence = fr.sygix.tsuyu.persistence.PersistenceStore(context)
     val activation = ActivationPolicy(persistence) { Log.e("Tsuyu", "Automatic activation policy unavailable", it) }
-    val requestEnded = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 16)
+    val requestEnded = kotlinx.coroutines.flow.MutableSharedFlow<fr.sygix.tsuyu.ipc.ConsentEnd>(extraBufferCapacity = 16)
+    val accessRevision = kotlinx.coroutines.flow.MutableStateFlow(0L)
     val compatibility = kotlinx.coroutines.flow.MutableStateFlow(true)
     val broker = ServerBroker(context)
     val settings = AndroidSettings(context)

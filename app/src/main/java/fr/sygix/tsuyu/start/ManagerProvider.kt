@@ -12,6 +12,9 @@ import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
 import fr.sygix.tsuyu.TsuyuGraph
+import fr.sygix.tsuyu.ipc.ConsentEnd
+import fr.sygix.tsuyu.ipc.ConsentOutcome
+import kotlinx.coroutines.flow.update
 
 class ManagerProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
@@ -33,7 +36,12 @@ class ManagerProvider : ContentProvider() {
                     moe.shizuku.server.IShizukuService.Stub.asInterface(server).attachUserService(requireNotNull(extras.getBinder("service")), extras)
                     Bundle().apply { putBinder("server", server) }
                 }
-                "requestEnded" -> Bundle().apply { check(graph.requestEnded.tryEmit(requireNotNull(extras.getString("request")))) }
+                "requestEnded" -> Bundle().apply {
+                    val token = requireNotNull(extras.getString("request"))
+                    val outcome = ConsentOutcome.fromWire(extras.getInt("outcome", ConsentOutcome.EXPIRED.wire))
+                    check(graph.requestEnded.tryEmit(ConsentEnd(token, outcome)))
+                }
+                "accessChanged" -> Bundle().apply { graph.accessRevision.update { it + 1 } }
                 "compatibilityFailure" -> Bundle().apply { graph.compatibility.value = false }
                 "compatibilitySuccess" -> Bundle().apply { graph.compatibility.value = true }
                 else -> throw IllegalArgumentException("Unknown manager operation")

@@ -11,6 +11,8 @@ import android.os.Bundle
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.TsuyuGraph
+import fr.sygix.tsuyu.ipc.ConsentChoice
+import fr.sygix.tsuyu.ipc.ConsentOutcome
 import fr.sygix.tsuyu.language.LocalizedActivity
 import fr.sygix.tsuyu.start.TestServerStub
 import java.util.concurrent.CountDownLatch
@@ -35,7 +37,7 @@ class AccessLanguageGateTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).grantPermissions(android.Manifest.permission.HIDE_OVERLAY_WINDOWS)
         val broker = TsuyuGraph.get(context).broker
-        val decisions = java.util.concurrent.CopyOnWriteArrayList<Pair<String, Boolean>>()
+        val decisions = java.util.concurrent.CopyOnWriteArrayList<Pair<String, ConsentChoice>>()
         val decided = CountDownLatch(1)
         val (token, generation) = broker.prepare()
         broker.receive(2000, Bundle().apply {
@@ -46,13 +48,17 @@ class AccessLanguageGateTest {
                 override fun isReady() = true
                 override fun exit() = Unit
                 override fun getRequest(token: String) = Bundle().apply { putInt("uid", 10001); putStringArrayList("packages", arrayListOf("client")) }
-                override fun confirm(token: String, allowed: Boolean) { decisions += token to allowed; decided.countDown() }
+                override fun chooseAccess(token: String, choice: Int): Int {
+                    decisions += token to ConsentChoice.fromWire(choice)
+                    decided.countDown()
+                    return ConsentOutcome.ACCEPTED.wire
+                }
             })
         }, 4242)
         val controller = Robolectric.buildActivity(AccessActivity::class.java, Intent(context, AccessActivity::class.java).putExtra("request", "pending")).setup()
         shadowOf(Looper.getMainLooper()).idle()
         LocalizedActivity::class.java.getDeclaredMethod("onLanguageGateBack").apply { isAccessible = true }.invoke(controller.get())
         assertTrue(decided.await(5, TimeUnit.SECONDS))
-        assertEquals(listOf("pending" to false), decisions.toList())
+        assertEquals(listOf("pending" to ConsentChoice.DISMISS), decisions.toList())
     }
 }
