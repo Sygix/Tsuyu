@@ -5,6 +5,8 @@
 
 package fr.sygix.tsuyu.update
 
+import fr.sygix.tsuyu.ui.QrCode
+
 import android.content.Intent
 import android.os.Bundle
 import fr.sygix.tsuyu.language.LocalizedActivity
