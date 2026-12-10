@@ -78,11 +78,36 @@ class PersistenceStoreTest {
             value[stringPreferencesKey("ledger")] = """{"boot:2":{"started":1000,"attempts":3,"outcome":"EXHAUSTED"}}"""
         }
         val store = PersistenceStore(data)
+        assertFalse(store.read().paused)
+        assertEquals(0L, store.read().generation)
         assertEquals(RestartOutcome.RECOVERED, store.read().record.outcome)
         assertEquals(RestartOutcome.EXHAUSTED, store.readEvent("boot:2").record.outcome)
         store.enable()
         assertEquals(setOf("enabled", "event", "ledger"), data.data.first().asMap().keys.map { it.name }.toSet())
         assertEquals(RestartOutcome.RECOVERED, store.read().record.outcome)
         assertNull(store.reserve("boot:2", 2000))
+    }
+
+    @Test fun pauseIsDurableAndIndependentFromPreferencesAndBackgroundRecords() = runTest {
+        val data = PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { temporary.newFile("manual-stop.preferences_pb") })
+        val store = PersistenceStore(data)
+        store.enable()
+        store.keyRefreshed(KeyRefreshOutcome.CURRENT)
+        store.pause()
+        store.pause()
+        val replacement = PersistenceStore(data)
+        assertEquals(1L, replacement.read().generation)
+        assertTrue(replacement.read().enabled)
+        assertTrue(replacement.read().paused)
+        assertEquals(KeyRefreshOutcome.CURRENT, replacement.read().keyRefresh)
+        assertNull(replacement.reserve("update:2:99", 100))
+        replacement.disable()
+        replacement.enable()
+        assertTrue(replacement.read().paused)
+        assertFalse(replacement.resume { false })
+        assertTrue(replacement.read().paused)
+        assertTrue(replacement.resume { true })
+        assertFalse(store.read().paused)
+        assertEquals(1L, store.read().generation)
     }
 }

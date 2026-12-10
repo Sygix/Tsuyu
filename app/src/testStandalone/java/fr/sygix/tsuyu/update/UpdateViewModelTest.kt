@@ -32,7 +32,7 @@ class UpdateViewModelTest {
     private val directory = kotlin.io.path.createTempDirectory().toFile()
     private val files = object : UpdateFiles {
         override fun file(release: Release) = File(directory, "u.apk")
-        override fun download(release: Release, target: File): UpdateCause? { target.writeBytes(ByteArray(4)); return null }
+        override fun download(release: Release, target: File, cancelled: () -> Boolean): UpdateCause? { target.writeBytes(ByteArray(4)); return null }
         override fun verify(release: Release, file: File, installed: Long): UpdateCause? = null
         override fun clean(keep: File?) = Unit
     }
@@ -47,7 +47,8 @@ class UpdateViewModelTest {
         override suspend fun running() = true
         override suspend fun prepared() = ready
         override suspend fun idle() = true
-        override suspend fun install(file: File, release: Release): UpdateCause? { installs += release; return null }
+        override suspend fun install(file: File, release: Release, permit: suspend (suspend () -> Boolean) -> Boolean): UpdateCause? =
+            if (permit { installs += release; true }) null else UpdateCause.SERVICE
         override fun schedule(auto: Boolean) = Unit
         override fun recheck(delayMs: Long) = Unit
     }

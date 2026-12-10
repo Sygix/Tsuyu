@@ -12,6 +12,8 @@ import fr.sygix.tsuyu.start.*
 import fr.sygix.tsuyu.persistence.PersistenceUi
 import fr.sygix.tsuyu.persistence.RestartOutcome
 import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
+import fr.sygix.tsuyu.persistence.ManualPause
+import fr.sygix.tsuyu.ipc.ITsuyuServer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin
 
 enum class Screen { HOME, SETUP, HELP, DETAILS, PERSISTENCE, EXPIRY, UPDATES }
-enum class Action { ENABLE, START, CANCEL, REAUTHORIZE, SETTINGS, HELP, DETAILS, BACK, REFRESH, APPS, PERSISTENCE, EXPIRY, DISABLE_EXPIRY, RENEW, DISABLE_PERSISTENCE, RETURN, UPDATES, UPDATE, CHECK, AUTO, PRERELEASES, LANGUAGE }
+enum class Action { ENABLE, START, CANCEL, REAUTHORIZE, SETTINGS, HELP, DETAILS, BACK, REFRESH, APPS, PERSISTENCE, EXPIRY, DISABLE_EXPIRY, RENEW, DISABLE_PERSISTENCE, RETURN, UPDATES, UPDATE, CHECK, AUTO, PRERELEASES, LANGUAGE, STOP, KEEP_RUNNING, CONFIRM_STOP, RETRY_RESUME, RESUME_HOME }
 data class Control(val id: String, val label: Int, val action: Action, val args: List<Any> = emptyList(), val enabled: Boolean = true)
 interface ScreenUi {
     val screen: Screen
@@ -45,8 +47,13 @@ data class HomeUi(
     val notice: String? = null,
     val updateBlocked: Boolean = false,
     override val busy: Boolean = false,
+    val manualPause: Boolean = false,
+    val stopTarget: ITsuyuServer? = null,
+    val confirmStop: Boolean = false,
 ) : ScreenUi
-private data class Navigation(val screen: Screen = Screen.HOME, val returnFocus: String = "action-main")
+private data class Navigation(val screen: Screen = Screen.HOME, val returnFocus: String = "action-main", val confirmation: ITsuyuServer? = null)
+
+private data class ServiceUi(val status: ManualServiceStatus = ManualServiceStatus.IDLE, val pause: ManualPause = ManualPause.UNKNOWN, val server: ITsuyuServer? = null)
 
 object FocusPolicy {
     fun restore(wanted: String, controls: List<String>): String = if (wanted in controls) wanted else controls.first()
@@ -60,16 +67,25 @@ class HomeViewModel(
     updateBlocked: kotlinx.coroutines.flow.Flow<Boolean> = MutableStateFlow(false),
     private val recovered: suspend () -> Unit = {},
     private val updates: Boolean = true,
+    private val manual: ManualService? = null,
 ) : ViewModel() {
     private val navigation = MutableStateFlow(Navigation())
     private val caller = MutableStateFlow<String?>(null)
     private var startup: Job? = null
+    private val service = manual?.let { combine(it.status, it.pause, it.server, ::ServiceUi) } ?: MutableStateFlow(ServiceUi())
     private val extras = combine(caller, notice, updateBlocked) { label, version, blocked -> Triple(label, version, blocked) }
-    val ui = combine(coordinator.state, navigation, compatibility, persistence, extras) { state, nav, compatible, preparation, (label, version, blocked) ->
+    val ui = combine(
+        combine(coordinator.state, service, ::Pair),
+        navigation, compatibility, persistence, extras,
+    ) { (state, service), nav, compatible, preparation, (label, version, blocked) ->
+        val paused = service.pause == ManualPause.ACTIVE
         val settled = !preparation.loading && preparation.enabledKnown && !preparation.error && !preparation.outcome.failed &&
-            preparation.enabled && (preparation.ready || preparation.unsupported)
+            preparation.enabled && !paused && (preparation.ready || preparation.unsupported)
         val returning = label.takeIf { settled }
-        val presentation = present(state, nav.screen, nav.returnFocus, returning, updates)
+        val target = service.server?.takeIf { state.phase == Phase.RUNNING && it.asBinder().isBinderAlive }
+        val confirm = target != null && target.asBinder() == nav.confirmation?.asBinder() && service.status != ManualServiceStatus.STOPPING
+        val restore = if (nav.confirmation != null && !confirm) "action-main" else nav.returnFocus
+        val presentation = present(state, nav.screen, restore, returning, updates, target, service.status)
         val failed = preparation.enabled && (preparation.outcome.failed || preparation.keyRefresh in listOf(KeyRefreshOutcome.AUTHORIZATION_REQUIRED, KeyRefreshOutcome.FAILED))
         val verified = !preparation.loading && !preparation.error
         val status = when {
@@ -85,25 +101,29 @@ class HomeViewModel(
         val compatibilityError = !compatible && state.phase == Phase.RUNNING &&
             nav.screen in listOf(Screen.HOME, Screen.DETAILS)
         presentation.copy(
-            body = if (compatibilityError) R.string.compatibility_error else presentation.body,
-            persistenceStatus = status,
-            persistenceAttention = failed,
+            body = if (compatibilityError && service.status == ManualServiceStatus.IDLE) R.string.compatibility_error else presentation.body,
+            persistenceStatus = status.takeUnless { paused || service.status == ManualServiceStatus.STOPPING },
+            persistenceAttention = failed && !paused,
             notice = version.takeIf { nav.screen == Screen.HOME },
             updateBlocked = blocked && nav.screen == Screen.HOME,
-            focus = if (failed && !presentation.busy && nav.screen == Screen.HOME && nav.returnFocus == "action-main") "action-persistence" else presentation.focus,
+            focus = if (failed && !paused && service.status == ManualServiceStatus.IDLE && !presentation.busy &&
+                nav.screen == Screen.HOME && nav.returnFocus == "action-main") "action-persistence" else presentation.focus,
+            manualPause = paused && nav.screen == Screen.HOME,
+            confirmStop = confirm,
         )
     }
         .stateIn(viewModelScope, SharingStarted.Eagerly, present(StartState(), Screen.HOME, "action-main", updates = updates))
     fun resume() {
         viewModelScope.launch {
-            coordinator.refresh()
+            if (manual != null) manual.refresh() else coordinator.refresh()
             if (navigation.value.screen == Screen.SETUP && coordinator.state.value.phase == Phase.STOPPED) start()
         }
     }
     fun died() {
         coordinator.died()
-        if (navigation.value.screen == Screen.HOME && navigation.value.returnFocus != "action-language") navigation.value = navigation.value.copy(returnFocus = "action-main")
+        if (navigation.value.screen == Screen.HOME && navigation.value.returnFocus != "action-language") navigation.value = Navigation()
     }
+    fun focusStart() { navigation.value = Navigation(); resume() }
     fun settingsFailed() = coordinator.settingsFailed()
     fun caller(label: String?) { caller.value = label }
     fun persistenceEntry(fromMain: Boolean) {
@@ -123,6 +143,19 @@ class HomeViewModel(
         when (action) {
             Action.ENABLE -> navigation.value = Navigation(Screen.SETUP)
             Action.START -> start()
+            Action.RETRY_RESUME -> start()
+            Action.STOP -> {
+                val target = ui.value.stopTarget ?: return
+                navigation.value = navigation.value.copy(confirmation = target)
+            }
+            Action.KEEP_RUNNING -> {
+                navigation.value = navigation.value.copy(returnFocus = if (ui.value.confirmStop) "action-stop" else "action-main", confirmation = null)
+            }
+            Action.CONFIRM_STOP -> {
+                val target = navigation.value.confirmation
+                navigation.value = Navigation()
+                if (target != null) manual?.stop(target)
+            }
             Action.CANCEL -> { coordinator.cancel(); startup?.cancel(); navigation.value = Navigation(); resume() }
             Action.REAUTHORIZE -> viewModelScope.launch {
                 startup?.cancelAndJoin()
@@ -138,22 +171,23 @@ class HomeViewModel(
             Action.PERSISTENCE -> navigation.value = navigation.value.copy(returnFocus = "action-persistence")
             Action.UPDATES -> navigation.value = navigation.value.copy(returnFocus = "action-updates")
             Action.LANGUAGE -> navigation.value = navigation.value.copy(returnFocus = "action-language")
-            Action.EXPIRY, Action.DISABLE_EXPIRY, Action.RENEW, Action.DISABLE_PERSISTENCE, Action.RETURN, Action.UPDATE, Action.CHECK, Action.AUTO, Action.PRERELEASES -> Unit
+            Action.EXPIRY, Action.DISABLE_EXPIRY, Action.RENEW, Action.DISABLE_PERSISTENCE, Action.RETURN, Action.UPDATE, Action.CHECK, Action.AUTO, Action.PRERELEASES, Action.RESUME_HOME -> Unit
         }
     }
     private fun start() {
         if (startup?.isActive == true) return
         navigation.value = navigation.value.copy(returnFocus = "action-main")
         startup = viewModelScope.launch {
-            coordinator.start()
-            if (coordinator.state.value.phase == Phase.RUNNING) {
+            val running = manual?.start() ?: run { coordinator.start(); coordinator.state.value.phase == Phase.RUNNING }
+            if (running) {
                 recovered()
                 navigation.value = Navigation()
             }
         }
     }
     companion object {
-        fun present(state: StartState, screen: Screen, restore: String, caller: String? = null, updates: Boolean = true): HomeUi {
+        fun present(state: StartState, screen: Screen, restore: String, caller: String? = null, updates: Boolean = true,
+            target: ITsuyuServer? = null, manual: ManualServiceStatus = ManualServiceStatus.IDLE): HomeUi {
             val main: Control
             val title: Int
             val body: Int
@@ -168,6 +202,22 @@ class HomeViewModel(
                     main = Control("action-back", R.string.return_home, Action.BACK)
                 }
                 else -> when {
+                    screen == Screen.HOME && manual == ManualServiceStatus.STOPPING -> {
+                        title = R.string.stop_progress_title; body = R.string.stop_progress_body
+                        main = Control("action-apps", R.string.access_apps, Action.APPS)
+                    }
+                    screen == Screen.HOME && manual == ManualServiceStatus.SHUTDOWN_UNVERIFIED -> {
+                        title = R.string.stop_error_title; body = R.string.stop_unverified
+                        main = Control("action-main", R.string.stop_check_status, Action.REFRESH)
+                    }
+                    screen == Screen.HOME && manual == ManualServiceStatus.SAVE_FAILED -> {
+                        title = R.string.stop_error_title; body = R.string.stop_save_failed
+                        main = Control("action-main", R.string.stop_check_status, Action.REFRESH)
+                    }
+                    screen == Screen.HOME && manual == ManualServiceStatus.RESUME_FAILED && state.phase == Phase.RUNNING -> {
+                        title = R.string.running_title; body = R.string.stop_resume_failed
+                        main = Control("action-main", R.string.retry, Action.RETRY_RESUME)
+                    }
                     state.phase == Phase.RUNNING -> {
                         title = R.string.running_title; body = R.string.running_body
                         main = Control("action-main", R.string.details_title, Action.DETAILS)
@@ -215,11 +265,14 @@ class HomeViewModel(
                 }
             }
             val home = screen == Screen.HOME
-            val returning = caller?.takeIf { home && state.phase == Phase.RUNNING }
+            val returning = caller?.takeIf { home && state.phase == Phase.RUNNING && manual == ManualServiceStatus.IDLE }
+            val stopping = home && manual == ManualServiceStatus.STOPPING
+            val stopTarget = target?.takeIf { home && !stopping }
             val controls = listOfNotNull(returning?.let { Control("action-return", R.string.return_to_caller, Action.RETURN, listOf(it)) }) + main +
                 (if (state.phase == Phase.AUTHORIZING && screen in listOf(Screen.HOME, Screen.SETUP)) listOf(Control("action-reauthorize", R.string.retry_authorization, Action.REAUTHORIZE)) else emptyList()) +
                 if (home) listOfNotNull(
-                    Control("action-apps", R.string.access_apps, Action.APPS),
+                    stopTarget?.let { Control("action-stop", R.string.stop_tsuyu, Action.STOP) },
+                    Control("action-apps", R.string.access_apps, Action.APPS).takeUnless { stopping },
                     Control("action-updates", R.string.updates_title, Action.UPDATES).takeIf { updates },
                     Control("action-persistence", R.string.persistence_title, Action.PERSISTENCE),
                     Control("action-help", R.string.help_title, Action.HELP),
@@ -230,8 +283,8 @@ class HomeViewModel(
                 returning != null && restore == "action-main" -> "action-return"
                 else -> restore
             }
-            val busy = state.phase in listOf(Phase.CHECKING, Phase.CONNECTING, Phase.AUTHORIZING, Phase.LAUNCHING)
-            return HomeUi(screen, title, body, controls, FocusPolicy.restore(wanted, controls.map { it.id }), busy = busy)
+            val busy = stopping || state.phase in listOf(Phase.CHECKING, Phase.CONNECTING, Phase.AUTHORIZING, Phase.LAUNCHING)
+            return HomeUi(screen, title, body, controls, FocusPolicy.restore(wanted, controls.map { it.id }), busy = busy, stopTarget = stopTarget)
         }
     }
 }

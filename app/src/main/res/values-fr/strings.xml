@@ -101,4 +101,19 @@
     <string name="language_system_unsupported">Langue du système non prise en charge. Le mode système utilise %1$s.</string>
     <string name="language_error">La langue n’a pas pu être vérifiée ou modifiée. Réessayez ou revenez à l’accueil, puis rouvrez cet écran.</string>
     <string name="language_uncertain">Le changement de langue n’est pas encore confirmé. Réessayez pour vérifier son résultat avant de choisir à nouveau.</string>
+    <string name="stop_tsuyu">Arrêter Tsuyu</string>
+    <string name="stop_confirm_title">Arrêter Tsuyu ?</string>
+    <string name="stop_confirm_body">Les applications connectées perdront leur accès. Tsuyu restera en pause jusqu’à ce que vous le redémarriez.</string>
+    <string name="stop_keep_running">Laisser actif</string>
+    <string name="stop_progress_title">Arrêt de Tsuyu</string>
+    <string name="stop_progress_body">Fermeture du service en cours.</string>
+    <string name="stop_error_title">Impossible de confirmer l’arrêt</string>
+    <string name="stop_unverified">Tsuyu est peut-être encore actif. Vérifiez son état avant de réessayer.</string>
+    <string name="stop_save_failed">La pause n’a pas pu être vérifiée. L’arrêt n’a pas été demandé. Vérifiez l’état du service et réessayez.</string>
+    <string name="stop_resume_failed">Le service est actif, mais le démarrage automatique n’a pas pu être vérifié. Réessayez.</string>
+    <string name="stop_check_status">Vérifier l’état du service</string>
+    <string name="stop_paused">En pause jusqu’au démarrage manuel</string>
+    <string name="stop_persistence_configured">Le démarrage automatique est activé, mais en pause. Démarrez Tsuyu depuis l’accueil pour rétablir le démarrage automatique et le renouvellement de l’autorisation.</string>
+    <string name="stop_persistence_disabled">Le démarrage automatique est désactivé. Démarrez Tsuyu depuis l’accueil pour lever la pause manuelle.</string>
+    <string name="stop_go_to_start">Aller au démarrage</string>
 </resources>

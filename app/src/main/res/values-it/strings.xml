@@ -101,4 +101,19 @@
     <string name="language_system_unsupported">Lingua del sistema non supportata. La modalità sistema usa %1$s.</string>
     <string name="language_error">Impossibile verificare o cambiare la lingua. Riprova o torna alla schermata iniziale e riapri questa schermata.</string>
     <string name="language_uncertain">Il cambio di lingua non è ancora confermato. Riprova per verificarne l’esito prima di scegliere di nuovo.</string>
+    <string name="stop_tsuyu">Ferma Tsuyu</string>
+    <string name="stop_confirm_title">Fermare Tsuyu?</string>
+    <string name="stop_confirm_body">Le app connesse perderanno l’accesso. Tsuyu resterà in pausa finché non lo avvii di nuovo.</string>
+    <string name="stop_keep_running">Mantieni attivo</string>
+    <string name="stop_progress_title">Arresto di Tsuyu</string>
+    <string name="stop_progress_body">In attesa che il servizio si chiuda.</string>
+    <string name="stop_error_title">Impossibile confermare l’arresto</string>
+    <string name="stop_unverified">Tsuyu potrebbe essere ancora attivo. Controlla lo stato prima di riprovare.</string>
+    <string name="stop_save_failed">Impossibile verificare la pausa. L’arresto non è stato richiesto. Controlla lo stato e riprova.</string>
+    <string name="stop_resume_failed">Il servizio è attivo, ma non è stato possibile verificare l’avvio automatico. Riprova.</string>
+    <string name="stop_check_status">Controlla lo stato del servizio</string>
+    <string name="stop_paused">In pausa fino all’avvio manuale</string>
+    <string name="stop_persistence_configured">L’avvio automatico è attivo, ma in pausa. Avvia Tsuyu dalla schermata principale per ripristinare l’avvio automatico e il rinnovo dell’autorizzazione.</string>
+    <string name="stop_persistence_disabled">L’avvio automatico è disattivato. Avvia Tsuyu dalla schermata principale per terminare la pausa manuale.</string>
+    <string name="stop_go_to_start">Vai all’opzione di avvio</string>
 </resources>

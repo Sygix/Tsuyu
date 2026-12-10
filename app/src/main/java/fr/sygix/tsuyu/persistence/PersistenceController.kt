@@ -41,13 +41,15 @@ class PersistenceController(
     private val coordinator: StartCoordinator,
     private val server: () -> ITsuyuServer?,
     private val io: BoundedIo = BoundedIo(),
-    private val scheduleKeyRefresh: () -> Unit = {},
+    private val scheduleKeyRefresh: suspend () -> Unit = {},
     private val currentEvent: (String) -> Boolean = { true },
     private val renewKey: suspend (awaiting: () -> Unit) -> Unit = {},
     private val cancelKeyRefresh: () -> Unit = {},
+    private val activation: ActivationPolicy = ActivationPolicy(store),
 ) {
     private val mutable = MutableStateFlow(PersistenceUi())
     val state = mutable.asStateFlow()
+    val pause = activation.state
     val startState get() = coordinator.state
     fun cancelStart() = coordinator.cancel()
     suspend fun retryAuthorization() {
@@ -59,7 +61,7 @@ class PersistenceController(
         try {
             val saved = withTimeout(STORAGE_TIMEOUT_MS) { store.read() }
             mutable.value = mutable.value.copy(enabled = saved.enabled, enabledKnown = true)
-            if (saved.enabled) StartRoute.START else StartRoute.DISCLOSURE
+            if (saved.enabled || saved.paused) StartRoute.START else StartRoute.DISCLOSURE
         } catch (cancelled: CancellationException) {
             if (cancelled !is TimeoutCancellationException) throw cancelled
             mutable.value = mutable.value.copy(loading = false, error = true, enabledKnown = false)
@@ -79,7 +81,10 @@ class PersistenceController(
         inspect()
     }
     suspend fun enable() = operation {
-        coordinator.start()
+        if (activation.activate { coordinator.start() } == null) {
+            inspect()
+            return@operation
+        }
         if (coordinator.state.value.phase != Phase.RUNNING) {
             mutable.value = mutable.value.copy(loading = false, error = true, setup = coordinator.state.value.debugging != Debugging.ENABLED)
             return@operation
@@ -104,7 +109,7 @@ class PersistenceController(
         if (!snapshot.containsKey("expiry") || snapshot.getLong("expiry") != 0L) error("Expiry change unverified; refresh before retry")
     }
     suspend fun disable() = operation {
-        withTimeout(STORAGE_TIMEOUT_MS) { store.disable() }
+        activation.disable()
         cancelKeyRefresh()
         inspect()
     }
@@ -126,7 +131,7 @@ class PersistenceController(
     }
     private suspend fun inspect() {
         coordinator.refresh()
-        val saved = withTimeout(STORAGE_TIMEOUT_MS) { store.read() }
+        val saved = checkNotNull(activation.refresh()) { "Persistence policy unreadable" }
         mutable.value = mutable.value.copy(
             enabled = saved.enabled, enabledKnown = true, outcome = outcome(saved), keyRefresh = saved.keyRefresh,
             setup = coordinator.state.value.debugging != Debugging.ENABLED,

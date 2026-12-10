@@ -5,4 +5,5 @@
 
 package fr.sygix.tsuyu.server
 
-internal fun updateInstallation(userId: Int): UpdateInstallation = UpdateInstallation { _, _, _ -> InstallOutcome(InstallStatus.UNSUPPORTED) }
+internal fun updateInstallation(context: android.content.Context, userId: Int, managerUid: Int): UpdateInstallation =
+    UpdateInstallation { _, _, _, _, _ -> InstallOutcome(InstallStatus.UNSUPPORTED) }

@@ -30,10 +30,11 @@ import fr.sygix.tsuyu.TsuyuGraph
 import fr.sygix.tsuyu.distribution.updateHost
 import fr.sygix.tsuyu.distribution.updates
 import fr.sygix.tsuyu.start.Phase
+import fr.sygix.tsuyu.persistence.ManualPause
 import fr.sygix.tsuyu.ui.Action
 import fr.sygix.tsuyu.ui.StateScreen
 import fr.sygix.tsuyu.ui.theme.*
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class UpdateActivity : LocalizedActivity() {
@@ -43,8 +44,11 @@ class UpdateActivity : LocalizedActivity() {
         val graph = TsuyuGraph.get(this)
         model = ViewModelProvider(this, object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val running = combine(graph.coordinator.state, graph.activation.state) { state, pause ->
+                    state.phase == Phase.RUNNING && pause == ManualPause.INACTIVE
+                }
                 @Suppress("UNCHECKED_CAST")
-                return UpdateViewModel(graph.updates, graph.coordinator.state.map { it.phase == Phase.RUNNING }, graph.updateHost::prepared, graph.scope) as T
+                return UpdateViewModel(graph.updates, running, graph.updateHost::prepared, graph.scope) as T
             }
         })[UpdateViewModel::class.java]
         lifecycleScope.launch { graph.updates.load() }
@@ -57,7 +61,7 @@ class UpdateActivity : LocalizedActivity() {
     }
     override fun onResume() {
         super.onResume()
-        lifecycleScope.launch { TsuyuGraph.get(this@UpdateActivity).coordinator.refresh() }
+        lifecycleScope.launch { TsuyuGraph.get(this@UpdateActivity).manualService.refresh() }
         model.resumed()
     }
 }

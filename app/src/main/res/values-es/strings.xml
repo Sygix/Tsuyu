@@ -101,4 +101,19 @@
     <string name="language_system_unsupported">Idioma del sistema no compatible. El modo sistema usa %1$s.</string>
     <string name="language_error">No se ha podido comprobar o cambiar el idioma. Reintenta o vuelve al inicio y abre esta pantalla de nuevo.</string>
     <string name="language_uncertain">El cambio de idioma aún no está confirmado. Reintenta para comprobar el resultado antes de elegir de nuevo.</string>
+    <string name="stop_tsuyu">Detener Tsuyu</string>
+    <string name="stop_confirm_title">¿Detener Tsuyu?</string>
+    <string name="stop_confirm_body">Las aplicaciones conectadas perderán el acceso. Tsuyu seguirá en pausa hasta que lo inicies de nuevo.</string>
+    <string name="stop_keep_running">Mantener activo</string>
+    <string name="stop_progress_title">Deteniendo Tsuyu</string>
+    <string name="stop_progress_body">Esperando a que se cierre el servicio.</string>
+    <string name="stop_error_title">No se pudo confirmar la detención</string>
+    <string name="stop_unverified">Es posible que Tsuyu siga activo. Comprueba el estado antes de volver a intentarlo.</string>
+    <string name="stop_save_failed">No se pudo verificar la pausa y no se solicitó la detención. Comprueba el estado y vuelve a intentarlo.</string>
+    <string name="stop_resume_failed">El servicio está activo, pero no se pudo verificar el inicio automático. Vuelve a intentarlo.</string>
+    <string name="stop_check_status">Comprobar el estado del servicio</string>
+    <string name="stop_paused">En pausa hasta el inicio manual</string>
+    <string name="stop_persistence_configured">El inicio automático está activado, pero en pausa. Inicia Tsuyu desde la pantalla principal para reanudar el inicio automático y la renovación de la autorización.</string>
+    <string name="stop_persistence_disabled">El inicio automático está desactivado. Inicia Tsuyu desde la pantalla principal para finalizar la pausa manual.</string>
+    <string name="stop_go_to_start">Ir a la opción de inicio</string>
 </resources>

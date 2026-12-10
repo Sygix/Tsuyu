@@ -22,7 +22,9 @@ class PersistenceViewModel(private val controller: PersistenceController) : View
     private val expiry = MutableStateFlow(false)
     private var returnFocus: String? = null
     private var renewal: kotlinx.coroutines.Job? = null
-    val ui = combine(controller.state, expiry, controller.startState) { state, optional, start -> present(state, optional, returnFocus, start) }
+    val ui = combine(controller.state, expiry, controller.startState, controller.pause) { state, optional, start, pause ->
+        present(state, optional, returnFocus, start, pause == ManualPause.ACTIVE)
+    }
         .stateIn(viewModelScope, SharingStarted.Eagerly, present(controller.state.value, false, returnFocus, controller.startState.value))
     fun refresh(showProgress: Boolean = false) {
         viewModelScope.launch { controller.refresh(showProgress) }
@@ -53,13 +55,13 @@ class PersistenceViewModel(private val controller: PersistenceController) : View
     }
     val optional get() = expiry.value
     companion object {
-        fun present(state: PersistenceUi, optional: Boolean, focus: String?, start: StartState = StartState()): PersistenceScreenUi {
+        fun present(state: PersistenceUi, optional: Boolean, focus: String?, start: StartState = StartState(), paused: Boolean = false): PersistenceScreenUi {
             val starting = !optional && start.phase in listOf(Phase.CONNECTING, Phase.AUTHORIZING, Phase.LAUNCHING)
             val renewing = !optional && state.renewing
             val controls = if (optional) expiryControls(state) else if (starting || renewing) buildList {
                 add(Control("persistence-cancel", R.string.cancel, Action.CANCEL))
                 if (starting && start.phase == Phase.AUTHORIZING) add(Control("persistence-reauthorize", R.string.retry_authorization, Action.REAUTHORIZE))
-            } else persistenceControls(state)
+            } else persistenceControls(state, paused)
             val body = if (optional) when {
                 state.error -> R.string.expiry_error
                 state.expiry == 0L -> R.string.expiry_disabled
@@ -71,6 +73,8 @@ class PersistenceViewModel(private val controller: PersistenceController) : View
                 state.settingsError -> R.string.error_settings
                 state.loading -> R.string.checking_body
                 state.error -> R.string.persistence_error
+                paused && state.enabled -> R.string.stop_persistence_configured
+                paused -> R.string.stop_persistence_disabled
                 state.setup && !start.developer -> R.string.setup_developer_body
                 state.setup -> R.string.setup_debug_body
                 !state.enabled -> R.string.persistence_disclosure
@@ -96,6 +100,7 @@ class PersistenceViewModel(private val controller: PersistenceController) : View
                 details = if (optional) PersistenceDetails.Expiry(state.expiry)
                 else PersistenceDetails.Modes(mode(state.uid), mode(state.pkg)),
                 busy = state.loading || starting,
+                paused = paused && !optional,
             )
         }
 
@@ -114,7 +119,13 @@ class PersistenceViewModel(private val controller: PersistenceController) : View
             add(Control("expiry-refresh", R.string.refresh, Action.REFRESH))
         }
 
-        private fun persistenceControls(state: PersistenceUi): List<Control> {
+        private fun persistenceControls(state: PersistenceUi, paused: Boolean): List<Control> {
+            if (paused) return buildList {
+                add(Control("persistence-resume-home", R.string.stop_go_to_start, Action.RESUME_HOME))
+                add(Control("persistence-refresh", R.string.refresh, Action.REFRESH))
+                if (state.enabled) add(Control("persistence-disable", R.string.persistence_disable, Action.DISABLE_PERSISTENCE))
+                add(Control("persistence-back", R.string.return_home, Action.BACK))
+            }
             val label = when {
                 state.setup -> R.string.open_settings
                 state.enabled || state.error -> R.string.persistence_repair

@@ -10,19 +10,23 @@ open class FakePersistenceStorage(enabled: Boolean = false) : PersistenceStorage
     private var selected = ""
     private var records = emptyMap<String, RestartRecord>()
     private var keyRefresh = KeyRefreshOutcome.NONE
+    private var paused = false
+    private var generation = 0L
     var value: StoredPersistence
-        get() = StoredPersistence(enabled, records[selected] ?: RestartRecord(), keyRefresh)
+        get() = StoredPersistence(enabled, records[selected] ?: RestartRecord(), keyRefresh, paused, generation)
         set(value) {
             enabled = value.enabled
             keyRefresh = value.keyRefresh
+            paused = value.paused
+            generation = value.generation
             selected = value.record.event
             records = if (selected.isEmpty()) emptyMap() else mapOf(selected to value.record)
         }
     override suspend fun read() = value
-    override suspend fun readEvent(id: String) = StoredPersistence(enabled, records[id] ?: RestartRecord())
+    override suspend fun readEvent(id: String) = read().copy(record = records[id] ?: RestartRecord())
     override suspend fun enable() { enabled = true }
     override suspend fun reserve(id: String, now: Long): RestartRecord? {
-        if (!enabled) return null
+        if (!enabled || paused) return null
         val currentEpoch = records.filterKeys { PersistenceStore.epoch(it) == PersistenceStore.epoch(id) }
         return RestartBudget.reserve(currentEpoch, id, now)?.also { record ->
             records = currentEpoch + (id to record)
@@ -35,6 +39,12 @@ open class FakePersistenceStorage(enabled: Boolean = false) : PersistenceStorage
         }
     }
     override suspend fun disable() { enabled = false; keyRefresh = KeyRefreshOutcome.NONE }
+    override suspend fun pause() { if (!paused) { paused = true; generation++ } }
+    override suspend fun resume(ready: () -> Boolean): Boolean {
+        if (!ready()) return false
+        paused = false
+        return true
+    }
     override suspend fun recovered() {
         selected = PersistenceStore.MANUAL
         records += selected to RestartRecord(selected, outcome = RestartOutcome.RECOVERED)

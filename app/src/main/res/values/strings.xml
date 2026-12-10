@@ -102,4 +102,19 @@
     <string name="language_system_unsupported">System language not supported. System mode uses %1$s.</string>
     <string name="language_error">The language could not be checked or changed. Try again or return to Home, then reopen this screen.</string>
     <string name="language_uncertain">The language change is not confirmed yet. Try again to check its result before choosing again.</string>
+    <string name="stop_tsuyu">Stop Tsuyu</string>
+    <string name="stop_confirm_title">Stop Tsuyu?</string>
+    <string name="stop_confirm_body">Connected apps will lose access. Tsuyu will stay paused until you start it again.</string>
+    <string name="stop_keep_running">Keep running</string>
+    <string name="stop_progress_title">Stopping Tsuyu</string>
+    <string name="stop_progress_body">Waiting for the service to close.</string>
+    <string name="stop_error_title">Could not confirm the stop</string>
+    <string name="stop_unverified">Tsuyu may still be running. Check its status before trying again.</string>
+    <string name="stop_save_failed">The pause could not be verified, so no stop was requested. Check the status and try again.</string>
+    <string name="stop_resume_failed">The service is running, but automatic startup could not be verified. Try again.</string>
+    <string name="stop_check_status">Check service status</string>
+    <string name="stop_paused">Paused until you start Tsuyu</string>
+    <string name="stop_persistence_configured">Automatic startup is enabled but paused. Start Tsuyu from Home to resume automatic startup and authorization refresh.</string>
+    <string name="stop_persistence_disabled">Automatic startup is off. Start Tsuyu from Home to end the manual pause.</string>
+    <string name="stop_go_to_start">Go to Start</string>
 </resources>
