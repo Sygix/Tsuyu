@@ -1,0 +1,36 @@
+<resources>
+    <string name="discovery_title">Aplicaciones compatibles</string>
+    <string name="discovery_official">Oficial · %1$s</string>
+    <string name="discovery_community">Comunidad · %1$s</string>
+    <string name="discovery_community_note">La compatibilidad la indica quien publica la lista.</string>
+    <string name="discovery_domain">Destino: %1$s</string>
+    <string name="discovery_sources">Gestionar fuentes</string>
+    <string name="discovery_sources_body">Actualiza cada lista por separado o añade y elimina listas de la comunidad.</string>
+    <string name="discovery_add">Añadir un repositorio de GitHub</string>
+    <string name="discovery_repo_hint">propietario/repositorio</string>
+    <string name="discovery_add_body">Introduce un repositorio público como propietario/repositorio o pega su URL de GitHub.</string>
+    <string name="discovery_confirm">Comprobar y añadir</string>
+    <string name="discovery_remove">Eliminar esta fuente</string>
+    <string name="discovery_refresh">Actualizar la lista oficial</string>
+    <string name="discovery_loading">Cargando la lista…</string>
+    <string name="discovery_empty">Esta fuente todavía no contiene aplicaciones.</string>
+    <string name="discovery_last_refresh">Última actualización correcta: %1$s</string>
+    <string name="discovery_cached">Copia guardada</string>
+    <string name="discovery_unavailable">No se pudo actualizar · Mostrando la copia guardada</string>
+    <string name="discovery_invalid">Introduce un repositorio como propietario/repositorio, sin rutas ni opciones adicionales.</string>
+    <string name="discovery_duplicate">Este repositorio ya está en tus fuentes.</string>
+    <string name="discovery_limit">Elimina una fuente de la comunidad antes de añadir otra.</string>
+    <string name="discovery_not_public">No se encontró la lista pública. Comprueba el repositorio y su archivo apps.json.</string>
+    <string name="discovery_response">GitHub no devolvió una lista legible. Comprueba el repositorio e inténtalo de nuevo.</string>
+    <string name="discovery_feed">La lista de este repositorio no es válida. Corrige apps.json o elige otro repositorio.</string>
+    <string name="discovery_timeout">La solicitud tardó demasiado. Intenta actualizar de nuevo.</string>
+    <string name="discovery_rate_limit">GitHub ha limitado las solicitudes. Inténtalo más tarde.</string>
+    <string name="discovery_network">No se puede acceder a GitHub. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="discovery_storage">No se pudieron leer o guardar las listas. Reinténtalo y comprueba el almacenamiento de la TV si el problema continúa.</string>
+    <string name="discovery_open">Abrir la página oficial</string>
+    <string name="discovery_qr">Mostrar código QR</string>
+    <string name="discovery_qr_body">Escanea el código con un teléfono o una tableta para abrir la página.</string>
+    <string name="discovery_qr_error">No se pudo mostrar el código QR. Vuelve atrás y abre la página en la TV.</string>
+    <string name="discovery_open_error">No se pudo abrir la página en esta TV. Usa el código QR.</string>
+    <string name="discovery_back">Atrás</string>
+</resources>
