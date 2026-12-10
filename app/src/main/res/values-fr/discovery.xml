@@ -1,0 +1,36 @@
+<resources>
+    <string name="discovery_title">Applications compatibles</string>
+    <string name="discovery_official">Officielle · %1$s</string>
+    <string name="discovery_community">Communautaire · %1$s</string>
+    <string name="discovery_community_note">La compatibilité est indiquée par la personne qui publie la liste.</string>
+    <string name="discovery_domain">Destination : %1$s</string>
+    <string name="discovery_sources">Gérer les sources</string>
+    <string name="discovery_sources_body">Actualisez chaque liste séparément ou ajoutez et retirez des listes communautaires.</string>
+    <string name="discovery_add">Ajouter un dépôt GitHub</string>
+    <string name="discovery_repo_hint">propriétaire/dépôt</string>
+    <string name="discovery_add_body">Saisissez un dépôt public sous la forme propriétaire/dépôt ou collez son URL GitHub.</string>
+    <string name="discovery_confirm">Vérifier et ajouter</string>
+    <string name="discovery_remove">Retirer cette source</string>
+    <string name="discovery_refresh">Actualiser la liste officielle</string>
+    <string name="discovery_loading">Chargement de la liste…</string>
+    <string name="discovery_empty">Cette source ne contient aucune application pour le moment.</string>
+    <string name="discovery_last_refresh">Dernière actualisation réussie : %1$s</string>
+    <string name="discovery_cached">Copie enregistrée</string>
+    <string name="discovery_unavailable">Actualisation impossible · Copie enregistrée affichée</string>
+    <string name="discovery_invalid">Saisissez un dépôt sous la forme propriétaire/dépôt, sans chemin ni option supplémentaire.</string>
+    <string name="discovery_duplicate">Ce dépôt figure déjà dans vos sources.</string>
+    <string name="discovery_limit">Retirez une source communautaire avant d’en ajouter une autre.</string>
+    <string name="discovery_not_public">Liste publique introuvable. Vérifiez le dépôt et son fichier apps.json.</string>
+    <string name="discovery_response">GitHub n’a pas renvoyé de liste lisible. Vérifiez le dépôt et réessayez.</string>
+    <string name="discovery_feed">La liste de ce dépôt est invalide. Corrigez apps.json ou choisissez un autre dépôt.</string>
+    <string name="discovery_timeout">La requête a pris trop de temps. Réessayez d’actualiser.</string>
+    <string name="discovery_rate_limit">GitHub limite les requêtes. Réessayez plus tard.</string>
+    <string name="discovery_network">GitHub est inaccessible. Vérifiez la connexion et réessayez.</string>
+    <string name="discovery_storage">Impossible de lire ou d’enregistrer les listes. Réessayez et vérifiez le stockage de la TV si le problème persiste.</string>
+    <string name="discovery_open">Ouvrir la page officielle</string>
+    <string name="discovery_qr">Afficher le QR code</string>
+    <string name="discovery_qr_body">Scannez avec un téléphone ou une tablette pour ouvrir la page.</string>
+    <string name="discovery_qr_error">Impossible d’afficher le QR code. Revenez en arrière et ouvrez la page sur la TV.</string>
+    <string name="discovery_open_error">Impossible d’ouvrir la page sur cette TV. Utilisez le QR code.</string>
+    <string name="discovery_back">Retour</string>
+</resources>

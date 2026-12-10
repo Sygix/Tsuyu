@@ -124,7 +124,11 @@ class HomeViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()
         try {
-            for ((action, focus) in listOf(Action.DIAGNOSTICS to "action-diagnostics", Action.LANGUAGE to "action-language")) {
+            for ((action, focus) in listOf(
+                Action.DIAGNOSTICS to "action-diagnostics",
+                Action.DISCOVERY to "action-discovery",
+                Action.LANGUAGE to "action-language",
+            )) {
                 val ready = kotlinx.coroutines.CompletableDeferred<Unit>()
                 val coordinator = StartCoordinator(
                     object : SystemSettings { override fun read() = true to Debugging.ENABLED },
