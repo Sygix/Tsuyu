@@ -23,7 +23,7 @@ class AccessAuthority(private val resolve: (Int) -> AccessGroup, private val sto
         storage.write(decisions)
         saved = decisions
     }
-    @Synchronized private fun decision(uid: Int): AccessDecision? {
+    @Synchronized internal fun decision(uid: Int): AccessDecision? {
         val group = resolve(uid)
         val decisions = read()
         if (decisions.any { it.group.uid == uid && it.group != group }) {
@@ -32,6 +32,7 @@ class AccessAuthority(private val resolve: (Int) -> AccessGroup, private val sto
         }
         return decisions.singleOrNull { it.group == group }
     }
+    @Synchronized internal fun decidedUids(): List<Int> = read().map { it.group.uid }
     fun allowed(uid: Int): Boolean = decision(uid)?.allowed == true
     fun rationale(uid: Int): Boolean = decision(uid)?.allowed == false
     @Synchronized fun decide(uid: Int, allowed: Boolean) {
@@ -42,15 +43,16 @@ class AccessAuthority(private val resolve: (Int) -> AccessGroup, private val sto
         check(resolve(expected.uid) == expected) { "Consent identity changed" }
         write(read().filterNot { it.group.uid == expected.uid } + AccessDecision(expected, allowed))
     }
-    @Synchronized fun clear(uid: Int) { write(read().filterNot { it.group.uid == uid }) }
-    @Synchronized fun reset(uid: Int): Boolean {
+    @Synchronized internal fun clear(expected: AccessDecision) {
+        val decisions = read()
+        if (expected in decisions) write(decisions - expected)
+    }
+    @Synchronized fun reset(uid: Int, expected: AccessGroup? = null): Boolean {
         val group = try { resolve(uid) } catch (missing: Exception) { return false }
+        if (expected != null && group != expected) return false
         val decisions = read()
         if (decisions.none { it.group == group && !it.allowed }) return false
         write(decisions.filterNot { it.group.uid == uid })
         return true
     }
-    @Synchronized fun refused(): List<AccessGroup> = read().filter { decision ->
-        !decision.allowed && try { resolve(decision.group.uid) == decision.group } catch (missing: Exception) { false }
-    }.map { it.group }
 }

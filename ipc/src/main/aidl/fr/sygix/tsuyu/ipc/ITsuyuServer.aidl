@@ -19,4 +19,6 @@ interface ITsuyuServer {
     boolean resetRefusal(int uid);
     boolean isIdle();
     Bundle installUpdate(in ParcelFileDescriptor apk, long size, String sha256);
+    int chooseAccess(String token, int choice);
+    boolean applyAccessAction(int uid, String token, boolean reset);
 }

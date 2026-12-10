@@ -7,11 +7,12 @@ package fr.sygix.tsuyu.server
 
 import moe.shizuku.server.IShizukuApplication
 
-internal data class ClientRecord(
+internal class ClientRecord(
     val uid: Int,
     val pid: Int,
     val group: AccessGroup,
     val api: Int,
     val callback: IShizukuApplication,
     val packageName: String,
+    val process: ClientProcess? = null,
 )

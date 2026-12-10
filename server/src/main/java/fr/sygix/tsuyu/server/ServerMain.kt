@@ -75,17 +75,27 @@ object ServerMain {
         }
         val failure = { event("compatibilityFailure", android.os.Bundle()) }
         val access = AccessAuthority(identities::resolve, storage)
-        identities.observe(userId, access::invalidate)
+        val accessEventPending = AtomicBoolean()
         val sessions = ProcessSession(args[0])
         val clients = ClientService(
-            managerUid, access, identities, storage, deadline, { exitProcess(0) },
+            managerUid, access, identities, deadline, { exitProcess(0) },
             UserServices(args[0], managerUid / 100000),
             onRequestEnded = { token ->
                 event("requestEnded", android.os.Bundle().apply { putString("request", token) })
             },
+            onAccessChanged = {
+                if (accessEventPending.compareAndSet(false, true)) events.execute {
+                    accessEventPending.set(false)
+                    event("accessChanged", android.os.Bundle())
+                }
+            },
             reportFailure = failure,
             launchProcess = { command, environment, directory -> sessions.launch(command, environment, directory) },
         )
+        identities.observe(userId, {
+            access.invalidate()
+            events.execute(clients::identitiesChanged)
+        })
         Runtime.getRuntime().addShutdownHook(Thread { clients.shutdown() })
         val binder = ServerControl(managerUid, ready::get, { exitProcess(0) }, clients = clients, persistence = PersistenceControl(AndroidPersistenceCommands(), userId, managerUid, android.os.Build.VERSION.SDK_INT), updates = updateInstallation(userId))
         fun snapshot(): PackageStamp? = try {
@@ -131,6 +141,7 @@ object ServerMain {
             clients, managerUid / 100000, deadline, failure,
             reportSuccess = { event("compatibilitySuccess", android.os.Bundle()) },
             reportClient = clients::deliveryResult,
+            reportProcessDeath = clients::processDied,
         ).start()
         Thread {
             try {

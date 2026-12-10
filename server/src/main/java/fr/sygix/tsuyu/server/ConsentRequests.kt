@@ -10,6 +10,8 @@ package fr.sygix.tsuyu.server
 import android.os.Binder
 import android.os.Bundle
 import android.util.Log
+import fr.sygix.tsuyu.ipc.ConsentChoice
+import fr.sygix.tsuyu.ipc.ConsentOutcome
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -17,11 +19,13 @@ import java.util.concurrent.TimeUnit
 import rikka.shizuku.ShizukuApiConstants.REQUEST_PERMISSION_REPLY_ALLOWED
 
 internal class ConsentRequests(
-    private val access: AccessAuthority,
     private val identities: ClientIdentity,
     private val deadline: Deadline,
     private val lifecycle: PrivilegeLifecycle,
     private val live: (ClientRecord) -> Boolean,
+    private val connectionAvailable: (ClientRecord) -> Boolean,
+    private val current: (Int) -> ConsentChoice?,
+    private val decide: (ClientRecord, AccessGroup, ConsentChoice) -> Boolean,
     private val elapsed: () -> Long,
     private val show: (String, Int) -> Unit,
     private val ended: (String) -> Unit,
@@ -45,19 +49,20 @@ internal class ConsentRequests(
     }
 
     fun cancel(uid: Int) {
-        requests.values.filter { it.client.uid == uid }.forEach { complete(it.token, false, recorded = false) }
+        requests.values.filter { it.client.uid == uid }.forEach { complete(it.token, ConsentChoice.DISMISS) }
     }
 
     fun enqueue(client: ClientRecord, code: Int) {
         val request = lifecycle.withUid(client.uid) {
             shell {
                 val current = identities.resolve(client.uid)
-                check(current.members[client.packageName] == client.group.members[client.packageName]) {
+                check(live(client) && current == client.group) {
                     "Client identity changed; reopen the application"
                 }
-                if (access.allowed(client.uid)) Decided(true)
-                else if (access.rationale(client.uid)) Decided(false)
-                else synchronized(requests) {
+                val choice = this.current(client.uid)
+                if (choice != null) {
+                    Decided(choice.grantsAccess && (choice != ConsentChoice.CONNECTION || connectionAvailable(client)))
+                } else synchronized(requests) {
                     check(requests.size < MAX_PENDING) { "Too many pending requests" }
                     check(requests.values.count { it.client.uid == client.uid } < MAX_PER_UID) {
                         "This client already has pending requests"
@@ -73,52 +78,67 @@ internal class ConsentRequests(
             return
         }
         request as Request
-        events.schedule({ complete(request.token, false, recorded = false) }, DECISION_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        events.schedule({ complete(request.token, ConsentChoice.DISMISS) }, DECISION_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         try { shell { deadline.call { show(request.token, client.uid / PER_USER_RANGE) } } }
         catch (failure: Exception) {
-            complete(request.token, false, recorded = false)
+            complete(request.token, ConsentChoice.DISMISS)
             throw IllegalStateException("Open Tsuyu and retry permission", failure)
         }
     }
 
     fun details(token: String): Bundle {
-        val request = requests[token] ?: error("Request expired")
-        if (elapsed() >= request.expires) { complete(token, false, recorded = false); error("Request expired") }
-        check(shell { identities.resolve(request.client.uid) } == request.group) { "Identity changed" }
-        return Bundle().apply {
-            putInt("uid", request.client.uid)
-            putStringArrayList("packages", ArrayList(listOf(request.client.packageName) + request.group.members.keys.filterNot { it == request.client.packageName }))
-            putString("token", request.token)
+        val owner = requests[token]?.client ?: error("Request expired")
+        return lifecycle.withUid(owner.uid) {
+            val request = requests[token] ?: error("Request expired")
+            check(live(owner) && elapsed() < request.expires) { "Request expired" }
+            check(shell { identities.resolve(owner.uid) } == request.group) { "Identity changed" }
+            Bundle().apply {
+                putInt("uid", owner.uid)
+                putStringArrayList("packages", ArrayList(listOf(owner.packageName) + request.group.members.keys.filterNot { it == owner.packageName }))
+                putString("token", request.token)
+            }
         }
     }
 
-    fun complete(token: String, allowed: Boolean, recorded: Boolean = true) {
-        val owner = requests[token]?.client ?: return
+    fun complete(token: String, choice: ConsentChoice, notifyOwner: Boolean = true): ConsentOutcome {
+        val owner = requests[token]?.client ?: return ConsentOutcome.EXPIRED
+        var outcome = ConsentOutcome.EXPIRED
         val completed = lifecycle.withUid(owner.uid) {
             val request = requests.remove(token) ?: return@withUid emptyList<Pair<Request, Boolean>>()
-            val now = elapsed()
             val targets = mutableListOf(request)
-            var result = false
+            var decisionTime = elapsed()
             try {
-                if (live(request.client)) shell {
-                    check(identities.resolve(request.client.uid) == request.group) { "Consent identity changed" }
-                    if (now < request.expires) synchronized(requests) {
+                if (choice == ConsentChoice.DISMISS) {
+                    outcome = ConsentOutcome.ACCEPTED
+                } else if (live(owner) && decisionTime < request.expires) shell {
+                    check(identities.resolve(owner.uid) == request.group) { "Consent identity changed" }
+                    decisionTime = elapsed()
+                    outcome = when {
+                        decisionTime >= request.expires -> ConsentOutcome.EXPIRED
+                        !connectionAvailable(owner) -> ConsentOutcome.OWNER_UNVERIFIED
+                        decide(owner, request.group, choice) -> ConsentOutcome.ACCEPTED
+                        else -> ConsentOutcome.EXPIRED
+                    }
+                    if (outcome == ConsentOutcome.ACCEPTED) synchronized(requests) {
                         requests.values.filter { it.group == request.group }.toList().forEach { pending ->
                             if (requests.remove(pending.token, pending)) targets.add(pending)
                         }
                     }
-                    if (recorded && now < request.expires) access.decide(request.group, allowed)
-                    result = allowed && now < request.expires
                 }
             } catch (failure: Exception) {
+                outcome = ConsentOutcome.FAILED
                 Log.e("TsuyuServer", "Consent commit failed", failure)
                 failed()
             }
-            targets.map { it to (result && now < it.expires) }
+            val granted = outcome == ConsentOutcome.ACCEPTED && choice.grantsAccess
+            targets.map {
+                it to (granted && decisionTime < it.expires &&
+                    (choice != ConsentChoice.CONNECTION || connectionAvailable(it.client)))
+            }
         }
         completed.forEach { (request, granted) ->
-            ended(request.token)
-            if (live(request.client)) {
+            if (notifyOwner || request.token != token) ended(request.token)
+            if (lifecycle.withUid(request.client.uid) { live(request.client) }) {
                 try { respond(request.client, request.code, granted) }
                 catch (failure: Exception) {
                     Log.e("TsuyuServer", "Permission callback failed", failure)
@@ -126,12 +146,14 @@ internal class ConsentRequests(
                 }
             }
         }
+        return outcome
     }
 
     fun confirm(uid: Int, pid: Int, code: Int, data: Bundle) {
         val request = requests.values.singleOrNull { it.client.uid == uid && it.client.pid == pid && it.code == code }
             ?: error("No unique pending request")
-        complete(request.token, data.getBoolean(REQUEST_PERMISSION_REPLY_ALLOWED))
+        val choice = if (data.getBoolean(REQUEST_PERMISSION_REPLY_ALLOWED)) ConsentChoice.PERMANENT else ConsentChoice.REFUSE
+        complete(request.token, choice)
     }
 
     private fun respond(client: ClientRecord, code: Int, granted: Boolean) {

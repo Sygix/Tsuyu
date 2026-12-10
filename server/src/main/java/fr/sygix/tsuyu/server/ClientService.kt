@@ -16,16 +16,22 @@ import android.os.Parcel
 import android.os.RemoteException
 import android.os.SystemClock
 import android.system.Os
+import android.util.Log
+import fr.sygix.tsuyu.ipc.ConsentChoice
+import fr.sygix.tsuyu.ipc.ConsentOutcome
 import moe.shizuku.server.*
 import rikka.shizuku.ShizukuApiConstants.*
 import rikka.hidden.compat.ActivityManagerApis
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 internal class ClientService(
     private val managerUid: Int,
     private val access: AccessAuthority,
     private val identities: ClientIdentity,
-    private val storage: AccessStorage,
     private val deadline: Deadline,
     private val stop: () -> Unit,
     private val userServices: UserServices,
@@ -33,6 +39,7 @@ internal class ClientService(
     private val pid: () -> Int = Binder::getCallingPid,
     private val securityContext: () -> String = { Class.forName("android.os.SELinux").getMethod("getContext").invoke(null) as String },
     private val onRequestEnded: (String) -> Unit = {},
+    private val onAccessChanged: () -> Unit = {},
     private val reportFailure: () -> Unit = {},
     private val elapsed: () -> Long = SystemClock::elapsedRealtime,
     private val showRequest: (String, Int) -> Unit = { token, user ->
@@ -43,6 +50,7 @@ internal class ClientService(
         ActivityManagerApis.startActivity(intent, "com.android.shell", user)
     },
     private val stopClient: (String, Int) -> Unit = ActivityManagerApis::forceStopPackage,
+    private val observeProcess: (Int, Int) -> ClientProcess? = ProcClientProcess::open,
     private val launchProcess: (Array<out String>, Array<out String>?, String?) -> Process = { command, environment, directory ->
         ProcessBuilder(command.toList()).apply {
             if (directory != null) directory(java.io.File(directory))
@@ -59,15 +67,28 @@ internal class ClientService(
 ) : IShizukuService.Stub() {
     private val clients = ConcurrentHashMap<Pair<Int, Int>, ClientRecord>()
     private val deaths = ConcurrentHashMap<ClientRecord, IBinder.DeathRecipient>()
+    private data class Decision(val group: AccessGroup, val choice: ConsentChoice) {
+        fun durable() = when (choice) {
+            ConsentChoice.PERMANENT, ConsentChoice.REFUSE -> AccessDecision(group, choice.grantsAccess)
+            else -> null
+        }
+    }
+    private data class ListEntry(val group: AccessGroup, val choice: ConsentChoice?, val token: String)
+    private val temporary = ConcurrentHashMap<Int, Decision>()
+    private val actionTokens = ConcurrentHashMap<Int, String>()
+    private val livenessChecks = Executors.newSingleThreadScheduledExecutor()
+    private val livenessScheduled = AtomicBoolean()
     private val deliveryFailures = ConcurrentHashMap.newKeySet<String>()
     private val processes = RemoteProcesses(launchProcess) { owner ->
         check(uid() == owner.uid) { "Process owner required" }
-        check(shell { hasAccess(owner.uid) && identities.resolve(owner.uid) == owner.group }) { "Permission denied" }
+        lifecycle.withUid(owner.uid) {
+            check(shell { allows(owner, decision(owner.uid)) }) { "Permission denied" }
+        }
     }
     private val lifecycle = PrivilegeLifecycle()
     private val requests = ConsentRequests(
-        access, identities, deadline, lifecycle,
-        { clients[it.uid to it.pid] == it }, elapsed, showRequest, onRequestEnded, reportFailure,
+        identities, deadline, lifecycle, ::live, ::connectionAvailable,
+        { decision(it)?.choice }, ::recordDecision, elapsed, showRequest, onRequestEnded, reportFailure,
     )
     private val revocations = ClientRevocations(
         access, identities::resolve, requests::cancel,
@@ -76,33 +97,148 @@ internal class ClientService(
     )
 
     fun shutdown() {
+        livenessChecks.shutdownNow()
         Cleanup.run(clients.values.toList().map { record -> { detach(record) } } + listOf(
             { processes.close() },
             { userServices.close() },
             { requests.close() },
         ))
     }
-    private fun detach(record: ClientRecord) {
-        clients.remove(record.uid to record.pid, record)
-        deaths.remove(record)?.let { record.callback.asBinder().unlinkToDeath(it, 0) }
-        requests.detach(record)
-        processes.stop(record.uid, record.pid)
+
+    private fun detach(record: ClientRecord) = lifecycle.withUid(record.uid) {
+        if (clients.remove(record.uid to record.pid, record)) {
+            shell {
+                try {
+                    Cleanup.run(listOf(
+                        { reconcileTemporary(record.uid) },
+                        { retire(record) },
+                    ))
+                } catch (failure: Exception) {
+                    Log.e("TsuyuServer", "Client disconnect cleanup failed", failure)
+                    reportFailure()
+                }
+            }
+        }
+    }
+
+    private fun retire(record: ClientRecord) {
+        Cleanup.run(listOf(
+            { deaths.remove(record)?.let { record.callback.asBinder().unlinkToDeath(it, 0) } },
+            { record.process?.close() },
+            { requests.detach(record) },
+            { processes.stop(record) },
+        ))
+    }
+
+    fun processDied(uid: Int, pid: Int) {
+        lifecycle.withUid(uid) {
+            val record = clients[uid to pid] ?: return@withUid
+            if (record.process?.isAlive() == false || !record.callback.asBinder().isBinderAlive) detach(record)
+        }
+    }
+
+    fun identitiesChanged() {
+        temporary.keys.toList().forEach { uid -> lifecycle.withUid(uid) { shell { reconcileTemporary(uid) } } }
+        onAccessChanged()
+    }
+
+    private fun scheduleLivenessCheck() {
+        if (livenessChecks.isShutdown || !livenessScheduled.compareAndSet(false, true)) return
+        livenessChecks.schedule({
+            try {
+                temporary.values.filter { it.choice == ConsentChoice.CONNECTION }.forEach { grant ->
+                    val uid = grant.group.uid
+                    lifecycle.tryWithUid(uid) {
+                        clients.values.filter { it.uid == uid && !live(it) }.forEach(::detach)
+                        reconcileTemporary(uid)
+                    }
+                }
+            } finally {
+                livenessScheduled.set(false)
+                if (temporary.values.any { it.choice == ConsentChoice.CONNECTION }) scheduleLivenessCheck()
+            }
+        }, CONNECTION_CHECK_MS, TimeUnit.MILLISECONDS)
+    }
+
+    private fun live(record: ClientRecord): Boolean =
+        clients[record.uid to record.pid] === record && record.callback.asBinder().isBinderAlive &&
+            record.process?.isAlive() != false
+
+    private fun connectionAvailable(record: ClientRecord): Boolean = record.process != null && live(record)
+
+    private fun reconcileTemporary(uid: Int): Decision? {
+        val grant = temporary[uid] ?: return null
+        val group = try { identities.resolve(uid) } catch (failure: Exception) {
+            Log.w("TsuyuServer", "Temporary access identity unavailable", failure)
+            null
+        }
+        if (grant.group == group && (grant.choice != ConsentChoice.CONNECTION ||
+                clients.values.any { it.group == group && connectionAvailable(it) })) return grant
+
+        temporary.remove(uid)
+        try {
+            revocations.expire(grant.group)
+        } catch (failure: Exception) {
+            Log.e("TsuyuServer", "Temporary access expired; cleanup needs retry", failure)
+            reportFailure()
+        } finally {
+            accessChanged(uid)
+        }
+        return null
+    }
+
+    private fun decision(uid: Int): Decision? = lifecycle.withUid(uid) {
+        if (revocations.contains(uid)) return@withUid null
+        if (temporary.containsKey(uid)) return@withUid reconcileTemporary(uid)
+        access.decision(uid)?.let { Decision(it.group, if (it.allowed) ConsentChoice.PERMANENT else ConsentChoice.REFUSE) }
+    }
+
+    private fun recordDecision(owner: ClientRecord, group: AccessGroup, choice: ConsentChoice): Boolean {
+        if (decision(owner.uid) != null || revocations.contains(owner.uid) || !connectionAvailable(owner)) return false
+        check(identities.resolve(owner.uid) == group) { "Consent identity changed" }
+        when (choice) {
+            ConsentChoice.CONNECTION, ConsentChoice.UNTIL_STOP -> {
+                temporary[owner.uid] = Decision(group, choice)
+                if (choice == ConsentChoice.CONNECTION) scheduleLivenessCheck()
+            }
+            ConsentChoice.REFUSE, ConsentChoice.PERMANENT -> access.decide(group, choice.grantsAccess)
+            ConsentChoice.DISMISS -> error("Dismissal is not a recorded decision")
+        }
+        accessChanged(owner.uid)
+        return true
+    }
+
+    private fun accessChanged(uid: Int) {
+        actionTokens.remove(uid)
+        onAccessChanged()
     }
     private fun manager() {
         if (uid() != managerUid) throw SecurityException("Manager identity required")
     }
-    private fun client(uidOnly: Boolean = false): ClientRecord {
+    private fun client(): ClientRecord {
         val callerUid = uid()
         val callerPid = pid()
-        return clients[callerUid to callerPid] ?: if (uidOnly && callerPid == 0) {
-            clients.values.firstOrNull { it.uid == callerUid && it.api >= API_VERSION && it.callback.asBinder().isBinderAlive }
-                ?: throw SecurityException("Attach first")
-        } else throw SecurityException("Attach first")
+        return lifecycle.withUid(callerUid) {
+            clients[callerUid to callerPid]?.takeIf(::live) ?: throw SecurityException("Attach first")
+        }
     }
-    private fun allowed(uidOnly: Boolean = false): ClientRecord = client(uidOnly).also { record ->
-        if (!shell { hasAccess(record.uid) && identities.resolve(record.uid) == record.group }) throw SecurityException("Permission denied")
+
+    private fun allows(record: ClientRecord, decision: Decision?): Boolean =
+        decision?.group == record.group && decision.choice.grantsAccess && live(record) &&
+            (decision.choice != ConsentChoice.CONNECTION || record.process != null)
+
+    private fun allowed(uidOnly: Boolean = false): ClientRecord = lifecycle.withUid(uid()) {
+        val callerUid = uid()
+        if (uidOnly && pid() == 0) {
+            val candidates = clients.values.filter { it.uid == callerUid && it.api >= API_VERSION && live(it) }
+            if (candidates.isEmpty()) throw SecurityException("Attach first")
+            val current = shell { decision(callerUid) }
+            candidates.firstOrNull { allows(it, current) }
+                ?: throw SecurityException("Permission denied")
+        } else {
+            client().also { if (!shell { allows(it, decision(callerUid)) }) throw SecurityException("Permission denied") }
+        }
     }
-    private fun hasAccess(uid: Int): Boolean = !revocations.contains(uid) && access.allowed(uid)
     private fun <T> shell(block: () -> T): T {
         val token = Binder.clearCallingIdentity()
         try {
@@ -115,33 +251,53 @@ internal class ClientService(
     override fun attachApplication(application: IShizukuApplication, args: Bundle) {
         val uid = uid()
         val pid = pid()
-        val group = shell { identities.resolve(uid) }
-        require(args.getString(ATTACH_APPLICATION_PACKAGE_NAME) in group.members) { "Package does not belong to caller" }
-        val record = ClientRecord(
-            uid, pid, group, args.getInt(ATTACH_APPLICATION_API_VERSION), application,
-            requireNotNull(args.getString(ATTACH_APPLICATION_PACKAGE_NAME)),
-        )
-        val key = uid to pid
-        clients[key]?.let(::detach)
-        val death = IBinder.DeathRecipient { detach(record) }
-        application.asBinder().linkToDeath(death, 0)
-        deaths[record] = death
-        clients[key] = record
-        try {
-            val result = shell {
-                Bundle().apply {
-                    putInt(BIND_APPLICATION_SERVER_VERSION, API_VERSION)
-                    putInt(BIND_APPLICATION_SERVER_PATCH_VERSION, PATCH_VERSION)
-                    putInt(BIND_APPLICATION_SERVER_UID, Os.getuid())
-                    putString(BIND_APPLICATION_SERVER_SECONTEXT, context())
-                    putBoolean(BIND_APPLICATION_PERMISSION_GRANTED, hasAccess(uid))
-                    putBoolean(BIND_APPLICATION_SHOULD_SHOW_REQUEST_PERMISSION_RATIONALE, access.rationale(uid))
+        lifecycle.withUid(uid) {
+            shell {
+                val group = identities.resolve(uid)
+                val name = args.getString(ATTACH_APPLICATION_PACKAGE_NAME)
+                require(name in group.members) { "Package does not belong to caller" }
+                val record = ClientRecord(
+                    uid, pid, group, args.getInt(ATTACH_APPLICATION_API_VERSION), application, requireNotNull(name),
+                    observeProcess(uid, pid),
+                )
+                val binder = application.asBinder()
+                val key = uid to pid
+                val previous = clients[key]
+                try {
+                    val death = IBinder.DeathRecipient { detach(record) }
+                    binder.linkToDeath(death, 0)
+                    deaths[record] = death
+                    val context = context()
+                    check(binder.isBinderAlive && record.process?.isAlive() != false) { "Attaching process ended" }
+                    val current = decision(uid)?.takeIf { it.group == group }?.choice
+                    clients[key] = record
+                    val result = Bundle().apply {
+                        putInt(BIND_APPLICATION_SERVER_VERSION, API_VERSION)
+                        putInt(BIND_APPLICATION_SERVER_PATCH_VERSION, PATCH_VERSION)
+                        putInt(BIND_APPLICATION_SERVER_UID, Os.getuid())
+                        putString(BIND_APPLICATION_SERVER_SECONTEXT, context)
+                        putBoolean(BIND_APPLICATION_PERMISSION_GRANTED, current?.grantsAccess == true &&
+                            (current != ConsentChoice.CONNECTION || record.process?.isAlive() == true))
+                        putBoolean(BIND_APPLICATION_SHOULD_SHOW_REQUEST_PERMISSION_RATIONALE, current == ConsentChoice.REFUSE)
+                    }
+                    deadline.call(Deadline.Use.CALLBACK) { application.bindApplication(result) }
+                    check(binder.isBinderAlive && record.process?.isAlive() != false) { "Attaching process ended" }
+                    reconcileTemporary(uid)
+                } catch (failure: Exception) {
+                    if (clients[key] === record) {
+                        if (previous == null) clients.remove(key, record) else clients[key] = previous
+                    }
+                    try { retire(record) } catch (cleanup: Exception) { failure.addSuppressed(cleanup) }
+                    reconcileTemporary(uid)
+                    throw IllegalStateException("Attachment failed", failure)
+                }
+                previous?.let {
+                    try { retire(it) } catch (failure: Exception) {
+                        Log.e("TsuyuServer", "Previous attachment cleanup failed", failure)
+                        reportFailure()
+                    }
                 }
             }
-            deadline.call(Deadline.Use.CALLBACK) { application.bindApplication(result) }
-        } catch (failure: Exception) {
-            detach(record)
-            throw IllegalStateException("Attachment failed", failure)
         }
     }
     override fun getVersion(): Int {
@@ -177,12 +333,14 @@ internal class ClientService(
         }
     }
     override fun checkSelfPermission(): Boolean {
-        val caller = client().uid
-        return shell { hasAccess(caller) }
+        return lifecycle.withUid(uid()) {
+            val record = client()
+            shell { allows(record, decision(record.uid)) }
+        }
     }
     override fun shouldShowRequestPermissionRationale(): Boolean {
-        val caller = client().uid
-        return shell { access.rationale(caller) }
+        val record = client()
+        return shell { decision(record.uid)?.let { it.group == record.group && it.choice == ConsentChoice.REFUSE } == true }
     }
     override fun isHidden(uid: Int): Boolean {
         if (this.uid() != managerUid) client()
@@ -197,7 +355,13 @@ internal class ClientService(
     }
     override fun getFlagsForUid(uid: Int, mask: Int): Int {
         manager()
-        return shell { (if (hasAccess(uid)) FLAG_ALLOWED else if (access.rationale(uid)) FLAG_DENIED else 0) and mask }
+        val current = shell { decision(uid)?.choice }
+        val flags = when {
+            current?.grantsAccess == true -> FLAG_ALLOWED
+            current == ConsentChoice.REFUSE -> FLAG_DENIED
+            else -> 0
+        }
+        return flags and mask
     }
     override fun updateFlagsForUid(uid: Int, mask: Int, value: Int) {
         manager()
@@ -216,11 +380,13 @@ internal class ClientService(
                 revoke(uid)
                 if (next == FLAG_DENIED) shell { access.decide(uid, false) }
             }
+            accessChanged(uid)
         }
     }
     override fun requestPermission(requestCode: Int) {
-        val record = client()
-        lifecycle.withUid(record.uid) {
+        lifecycle.withUid(uid()) {
+            val record = client()
+            shell { reconcileTemporary(record.uid) }
             check(!revocations.contains(record.uid)) { "Finish pending revocation in Tsuyu first" }
             requests.enqueue(record, requestCode)
         }
@@ -231,7 +397,11 @@ internal class ClientService(
     }
     fun confirm(token: String, allowed: Boolean) {
         manager()
-        requests.complete(token, allowed)
+        requests.complete(token, if (allowed) ConsentChoice.PERMANENT else ConsentChoice.REFUSE)
+    }
+    fun chooseAccess(token: String, choice: ConsentChoice): ConsentOutcome {
+        manager()
+        return requests.complete(token, choice, notifyOwner = false)
     }
     override fun dispatchPermissionConfirmationResult(requestUid: Int, requestPid: Int, requestCode: Int, data: Bundle) {
         manager()
@@ -239,16 +409,34 @@ internal class ClientService(
     }
     fun accessList(): Bundle {
         manager()
-        val decisions = shell { storage.read().filter { it.allowed && hasAccess(it.group.uid) } }
-        val pending = revocations.groups
-        val refused = shell { access.refused() }.filterNot { group -> pending.any { it.uid == group.uid } }
-        val groups = (decisions.map { it.group } + pending + refused).distinctBy { it.uid }
+        val entries = shell {
+            (access.decidedUids() + temporary.keys + revocations.uids).distinct().mapNotNull { uid ->
+                lifecycle.withUid(uid) {
+                    val current = try { decision(uid) } catch (missing: Exception) {
+                        Log.w("TsuyuServer", "Access group could not be resolved", missing)
+                        null
+                    }
+                    val group = current?.group ?: revocations.group(uid)
+                    if (group == null) {
+                        actionTokens.remove(uid)
+                        null
+                    } else {
+                        ListEntry(group, current?.choice, actionTokens.computeIfAbsent(uid) { UUID.randomUUID().toString() })
+                    }
+                }
+            }
+        }
         return Bundle().apply {
-            putIntArray("uids", groups.map { it.uid }.toIntArray())
-            putIntArray("cleanupPending", pending.map { it.uid }.toIntArray())
-            putIntArray("refused", refused.map { it.uid }.toIntArray())
+            putIntArray("uids", entries.map { it.group.uid }.toIntArray())
+            putIntArray("cleanupPending", entries.filter { it.choice == null }.map { it.group.uid }.toIntArray())
+            putIntArray("refused", entries.filter { it.choice == ConsentChoice.REFUSE }.map { it.group.uid }.toIntArray())
             putStringArrayList("deliveryFailures", ArrayList(deliveryFailures.sorted()))
-            groups.forEach { putStringArrayList(it.uid.toString(), ArrayList(it.members.keys)) }
+            entries.forEach {
+                val uid = it.group.uid
+                putString("action-$uid", it.token)
+                it.choice?.let { choice -> putInt("choice-$uid", choice.wire) }
+                putStringArrayList(uid.toString(), ArrayList(it.group.members.keys))
+            }
         }
     }
     fun deliveryResult(packageName: String, delivered: Boolean) {
@@ -257,12 +445,41 @@ internal class ClientService(
     fun revoke(uid: Int) {
         manager()
         lifecycle.withUid(uid) {
-            shell { revocations.revoke(uid) }
+            shell { revokeDecision(uid, decision(uid)) }
         }
     }
+
+    private fun revokeDecision(uid: Int, expected: Decision?): Boolean {
+        temporary.remove(uid)
+        val revoked = try { revocations.revoke(uid, expected?.group, expected?.durable()) }
+        catch (failure: Exception) {
+            onAccessChanged()
+            throw failure
+        }
+        if (revoked) accessChanged(uid)
+        return revoked
+    }
+
+    fun applyAccessAction(uid: Int, token: String, reset: Boolean): Boolean {
+        manager()
+        return lifecycle.withUid(uid) {
+            shell {
+                val current = decision(uid)
+                if (actionTokens[uid] != token) return@shell false
+                if (reset) {
+                    (current?.choice == ConsentChoice.REFUSE && access.reset(uid, current.group)).also { if (it) accessChanged(uid) }
+                } else {
+                    if (current?.choice == ConsentChoice.REFUSE) false else revokeDecision(uid, current)
+                }
+            }
+        }
+    }
+
     fun resetRefusal(uid: Int): Boolean {
         manager()
-        return lifecycle.withUid(uid) { shell { !revocations.contains(uid) && access.reset(uid) } }
+        return lifecycle.withUid(uid) {
+            shell { (!revocations.contains(uid) && access.reset(uid)).also { if (it) accessChanged(uid) } }
+        }
     }
     fun idle(): Boolean {
         manager()
@@ -297,15 +514,23 @@ internal class ClientService(
     }
     override fun addUserService(conn: IShizukuServiceConnection, args: Bundle): Int = lifecycle.withUid(uid()) {
         val owner = allowed()
-        shell { userServices.add(owner.uid, identities.resolve(owner.uid), owner.api, conn, args) }
+        shell { userServices.add(owner.uid, owner.group, owner.api, conn, args) }
     }
-    override fun removeUserService(conn: IShizukuServiceConnection?, args: Bundle): Int {
+    override fun removeUserService(conn: IShizukuServiceConnection?, args: Bundle): Int = lifecycle.withUid(uid()) {
         val owner = allowed()
-        return shell { userServices.unbind(owner.uid, identities.resolve(owner.uid), conn, args) }
+        shell { userServices.unbind(owner.uid, owner.group, conn, args) }
     }
     override fun attachUserService(binder: IBinder, options: Bundle) {
         manager()
-        userServices.attach(binder, requireNotNull(options.getString(USER_SERVICE_ARG_TOKEN)), options.getInt("childPid", -1))
+        val token = requireNotNull(options.getString(USER_SERVICE_ARG_TOKEN))
+        val group = userServices.pendingOwner(token)
+        lifecycle.withUid(group.uid) {
+            shell {
+                val current = decision(group.uid)
+                if (current?.group != group || !current.choice.grantsAccess) throw SecurityException("Permission denied")
+                userServices.attach(binder, token, options.getInt("childPid", -1))
+            }
+        }
     }
     companion object {
         private const val API_VERSION = 13
@@ -313,7 +538,7 @@ internal class ClientService(
         private const val FLAG_ALLOWED = 2
         private const val FLAG_DENIED = 4
         private const val PERMISSION_MASK = FLAG_ALLOWED or FLAG_DENIED
-        private const val PER_USER_RANGE = 100_000
+        private const val CONNECTION_CHECK_MS = 2_000L
         private const val FLAG_CLEAR_BUF = 0x20
         private const val FORWARDED_FLAGS = IBinder.FLAG_ONEWAY or FLAG_CLEAR_BUF
     }

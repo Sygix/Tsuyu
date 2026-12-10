@@ -7,8 +7,18 @@ package fr.sygix.tsuyu.server
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Binder
+import android.os.IBinder
+import fr.sygix.tsuyu.ipc.ConsentChoice
+import fr.sygix.tsuyu.ipc.ConsentOutcome
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import moe.shizuku.server.IShizukuApplication
 import moe.shizuku.server.IShizukuService
+import moe.shizuku.server.IShizukuServiceConnection
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.After
@@ -24,10 +34,17 @@ class ClientServiceTest {
     private var pid = 123
     private var group = AccessGroup(uid, mapOf("client" to "signer"))
     private var storageFails = false
+    private var beforeWrite: () -> Unit = {}
     private val storage = object : AccessStorage {
         var decisions = emptyList<AccessDecision>()
+        var writes = 0
         override fun read() = decisions
-        override fun write(decisions: List<AccessDecision>) { check(!storageFails); this.decisions = decisions }
+        override fun write(decisions: List<AccessDecision>) {
+            writes++
+            check(!storageFails)
+            beforeWrite()
+            this.decisions = decisions
+        }
     }
     private val deadline = Deadline()
     private val identities = ClientIdentity(deadline) { group }
@@ -39,11 +56,42 @@ class ClientServiceTest {
     private var cleanupFails = false
     private var stops = 0
     private var showFails = false
-    private val service = ClientService(10002, access, identities, storage, deadline, {}, UserServices("unused", 1), { uid }, { pid }, { "shell-context" }, elapsed = { time }, showRequest = { token, user -> check(!showFails) { "No screen" }; opened.add(token to user) }, stopClient = { _, _ -> stops++; check(!cleanupFails) })
+    private class Probe : ClientProcess {
+        @Volatile var running = true
+        override fun isAlive() = running
+        override fun close() = Unit
+    }
+    private class Child : Process() {
+        @Volatile var running = true
+        override fun getInputStream() = ByteArrayInputStream(byteArrayOf())
+        override fun getErrorStream() = ByteArrayInputStream(byteArrayOf())
+        override fun getOutputStream() = ByteArrayOutputStream()
+        override fun waitFor() = 0
+        override fun exitValue() = 0
+        override fun destroy() { running = false }
+        override fun isAlive() = running
+    }
+    private val probes = mutableMapOf<Int, Probe>()
+    private val unobservable = mutableSetOf<Int>()
+    private var daemonCleanupFails = false
+    private var beforeDaemonStop: () -> Unit = {}
+    private var childToken: String? = null
+    private var child: Child? = null
+    private val services = UserServices("unused", 1, { true }, { command ->
+        childToken = command.last()
+        Child().also { child = it }
+    }, { beforeDaemonStop(); check(!daemonCleanupFails); it.destroy() }, { 333 })
+    private val service = ClientService(
+        10002, access, identities, deadline, {}, services, { uid }, { pid }, { "shell-context" },
+        elapsed = { time }, showRequest = { token, user -> check(!showFails) { "No screen" }; opened.add(token to user) },
+        stopClient = { _, _ -> stops++; check(!cleanupFails) },
+        observeProcess = { _, pid -> if (pid in unobservable) null else probes.getOrPut(pid, ::Probe) },
+    )
     @After fun cleanup() { service.shutdown(); deadline.close() }
     private var metadata: Bundle? = null
+    private var onBind: () -> Unit = {}
     private val callback = object : IShizukuApplication.Stub() {
-        override fun bindApplication(data: Bundle) { metadata = data }
+        override fun bindApplication(data: Bundle) { metadata = data; onBind() }
         override fun dispatchRequestPermissionResult(code: Int, data: Bundle) { results.add(code to data.getBoolean(REQUEST_PERMISSION_REPLY_ALLOWED)) }
         override fun linkToDeath(recipient: android.os.IBinder.DeathRecipient, flags: Int) { death = recipient }
         override fun showPermissionConfirmation(uid: Int, pid: Int, name: String, code: Int) = Unit
@@ -360,5 +408,291 @@ class ClientServiceTest {
         service.revoke(clientUid)
         assertTrue(storage.read().isEmpty())
         assertEquals(2, stops)
+    }
+
+    @Test fun connectionGrantEndsWhenTheLastVerifiedProcessDiesEvenWithLiveCallbacks() {
+        val first = Probe()
+        val second = Probe()
+        probes[123] = first
+        probes[124] = second
+        group = group.copy(members = mapOf("client" to "signer", "second" to "signer"))
+        attach()
+        assertTrue(grant(ConsentChoice.CONNECTION, 60))
+        assertEquals(listOf(60 to true), results)
+        launchDaemon()
+        pid = 124
+        attach("second")
+        val lastDeath = requireNotNull(death)
+        first.running = false
+        service.processDied(uid, 123)
+        assertTrue(service.checkSelfPermission())
+        assertTrue(requireNotNull(child).isAlive)
+        assertTrue(callback.isBinderAlive)
+        second.running = false
+        probes[124] = Probe()
+        attach("second")
+        lastDeath.binderDied()
+        service.processDied(uid, 124)
+        assertFalse(metadata!!.getBoolean(BIND_APPLICATION_PERMISSION_GRANTED))
+        assertFalse(service.checkSelfPermission())
+        assertFalse(service.shouldShowRequestPermissionRationale())
+        assertFalse(requireNotNull(child).isAlive)
+        assertThrows(SecurityException::class.java) { service.addUserService(connection(), daemonOptions()) }
+        assertEquals(0, stops)
+        assertTrue(storage.decisions.isEmpty())
+        service.requestPermission(61)
+        assertEquals(2, opened.size)
+    }
+
+    @Test fun reattachmentWithNoGapPreservesTheGrantAndIgnoresAnOldDeath() {
+        probes[pid] = Probe()
+        attach()
+        assertTrue(grant(ConsentChoice.CONNECTION, 62))
+        val oldDeath = requireNotNull(death)
+        attach()
+        oldDeath.binderDied()
+        service.processDied(uid, pid)
+        assertTrue(metadata!!.getBoolean(BIND_APPLICATION_PERMISSION_GRANTED))
+        assertTrue(service.checkSelfPermission())
+        requireNotNull(death).binderDied()
+        attach()
+        assertFalse(service.checkSelfPermission())
+    }
+
+    @Test fun untilStopSurvivesDisconnectButIsNeverPersistedByReadingOrWritingEffectiveFlags() {
+        attach()
+        assertTrue(grant(ConsentChoice.UNTIL_STOP, 63))
+        launchDaemon()
+        requireNotNull(death).binderDied()
+        assertTrue(requireNotNull(child).isAlive)
+        val clientUid = uid
+        uid = 10002
+        assertEquals(2, service.getFlagsForUid(clientUid, 6))
+        service.updateFlagsForUid(clientUid, 6, 2)
+        assertEquals(ConsentChoice.UNTIL_STOP.wire, service.accessList().getInt("choice-$clientUid"))
+        assertTrue(storage.decisions.isEmpty())
+        uid = clientUid
+        attach()
+        assertTrue(metadata!!.getBoolean(BIND_APPLICATION_PERMISSION_GRANTED))
+        val restarted = ClientService(
+            10002, AccessAuthority(identities::resolve, storage), identities, deadline, {}, UserServices("unused", 1),
+            { uid }, { pid }, { "shell-context" }, observeProcess = { _, _ -> null },
+        )
+        try {
+            restarted.attachApplication(callback, Bundle().apply { putString(ATTACH_APPLICATION_PACKAGE_NAME, "client") })
+            assertFalse(restarted.checkSelfPermission())
+        } finally { restarted.shutdown() }
+    }
+
+    @Test fun unavailableConnectionObservationCannotGrantOrRecordARefusal() {
+        unobservable += pid
+        attach()
+        assertFalse(grant(ConsentChoice.CONNECTION, 64))
+        assertEquals(listOf(64 to false), results)
+        assertTrue(storage.decisions.isEmpty())
+        assertFalse(service.checkSelfPermission())
+        assertFalse(service.shouldShowRequestPermissionRationale())
+        service.requestPermission(65)
+        assertEquals(2, opened.size)
+    }
+
+    @Test fun automaticCleanupFailureStaysDeniedAndRetryNeverForceStopsTheClient() {
+        val probe = Probe()
+        probes[pid] = probe
+        attach()
+        assertTrue(grant(ConsentChoice.CONNECTION, 66))
+        launchDaemon()
+        daemonCleanupFails = true
+        probe.running = false
+        service.processDied(uid, pid)
+        probes[pid] = Probe()
+        attach()
+        assertFalse(service.checkSelfPermission())
+        assertThrows(IllegalStateException::class.java) { service.requestPermission(67) }
+        val clientUid = uid
+        uid = 10002
+        assertArrayEquals(intArrayOf(clientUid), service.accessList().getIntArray("cleanupPending"))
+        daemonCleanupFails = false
+        service.revoke(clientUid)
+        assertTrue(service.accessList().getIntArray("uids")!!.isEmpty())
+        assertFalse(requireNotNull(child).isAlive)
+        assertEquals(0, stops)
+        uid = clientUid
+        service.requestPermission(68)
+        assertEquals(2, opened.size)
+    }
+
+    @Test fun temporaryConsentCannotFollowAnIdentityChangeOrBeRestoredByRestoringTheOldGroup() {
+        attach()
+        assertTrue(grant(ConsentChoice.UNTIL_STOP, 69))
+        launchDaemon()
+        val original = group
+        group = group.copy(members = mapOf("client" to "new-signer"))
+        service.identitiesChanged()
+        assertFalse(service.checkSelfPermission())
+        assertFalse(requireNotNull(child).isAlive)
+        group = original
+        attach()
+        assertFalse(service.checkSelfPermission())
+        assertEquals(0, stops)
+    }
+
+    @Test fun dismissalDeniesOnlyItsOwnCodeAndDoesNotSaveARefusal() {
+        attach()
+        service.requestPermission(70)
+        service.requestPermission(71)
+        val clientUid = uid
+        uid = 10002
+        assertEquals(ConsentOutcome.ACCEPTED, service.chooseAccess(opened.first().first, ConsentChoice.DISMISS))
+        assertEquals(listOf(70 to false), results)
+        assertEquals(ConsentOutcome.ACCEPTED, service.chooseAccess(opened.last().first, ConsentChoice.PERMANENT))
+        uid = clientUid
+        assertEquals(listOf(70 to false, 71 to true), results)
+        assertTrue(service.checkSelfPermission())
+    }
+
+    @Test fun aLiveCallbackCannotAuthorizeAnUnverifiableRequestOwnerForAnyDuration() {
+        unobservable += pid
+        attach()
+        val clientUid = uid
+        listOf(ConsentChoice.UNTIL_STOP, ConsentChoice.PERMANENT, ConsentChoice.REFUSE).forEachIndexed { index, choice ->
+            service.requestPermission(index)
+            assertTrue(callback.isBinderAlive)
+            service.processDied(uid, pid)
+            uid = 10002
+            assertEquals(ConsentOutcome.OWNER_UNVERIFIED, service.chooseAccess(opened.last().first, choice))
+            uid = clientUid
+            assertFalse(service.checkSelfPermission())
+        }
+        assertEquals(listOf(0 to false, 1 to false, 2 to false), results)
+        assertEquals(0, storage.writes)
+    }
+
+    @Test fun aCompletedAttachmentKeepsTheGrantWhenThePreviousProcessDiesDuringTheBindCallback() {
+        val first = Probe()
+        probes[pid] = first
+        attach()
+        assertTrue(grant(ConsentChoice.CONNECTION, 72))
+        pid++
+        onBind = { first.running = false }
+        attach()
+        assertTrue(metadata!!.getBoolean(BIND_APPLICATION_PERMISSION_GRANTED))
+        assertTrue(service.checkSelfPermission())
+    }
+
+    @Test fun failedUnverifiableReplacementLeavesThePreviousLiveAttachmentAndDaemonIntact() {
+        attach()
+        assertTrue(grant(ConsentChoice.CONNECTION, 78))
+        launchDaemon()
+        unobservable += pid
+        onBind = { error("Callback failed") }
+        assertThrows(IllegalStateException::class.java) { attach() }
+        assertTrue(service.checkSelfPermission())
+        assertTrue(requireNotNull(child).isAlive)
+    }
+
+    @Test fun aTimelyPermanentCommitReportsSuccessEvenWhenTheStorageWriteCrossesTheDeadline() {
+        attach()
+        beforeWrite = { time = 120001 }
+        assertTrue(grant(ConsentChoice.PERMANENT, 73))
+        assertEquals(listOf(73 to true), results)
+        assertTrue(storage.decisions.single().allowed)
+        assertTrue(service.checkSelfPermission())
+    }
+
+    @Test fun aStaleListActionCannotTurnAutomaticExpiryIntoExplicitRevocationOrRemoveANewGrant() {
+        val first = Probe()
+        probes[pid] = first
+        attach()
+        assertTrue(grant(ConsentChoice.CONNECTION, 74))
+        val clientUid = uid
+        uid = 10002
+        val staleToken = requireNotNull(service.accessList().getString("action-$clientUid"))
+        first.running = false
+        assertFalse(service.applyAccessAction(clientUid, staleToken, false))
+        assertEquals(0, stops)
+        uid = clientUid
+        probes[pid] = Probe()
+        attach()
+        assertTrue(grant(ConsentChoice.UNTIL_STOP, 75))
+        uid = 10002
+        val currentToken = requireNotNull(service.accessList().getString("action-$clientUid"))
+        assertNotEquals(staleToken, currentToken)
+        assertFalse(service.applyAccessAction(clientUid, staleToken, false))
+        assertEquals(0, stops)
+        assertEquals(2, service.getFlagsForUid(clientUid, 6))
+        storageFails = true
+        assertTrue(service.applyAccessAction(clientUid, currentToken, false))
+        assertFalse(service.applyAccessAction(clientUid, currentToken, false))
+        assertEquals(0, storage.writes)
+        assertEquals(1, stops)
+    }
+
+    @Test fun aReplacementCannotInheritAccessFromCleanupInFlightOrBeRevokedByTheOldDeath() {
+        val first = Probe()
+        probes[pid] = first
+        attach()
+        val oldDeath = requireNotNull(death)
+        assertTrue(grant(ConsentChoice.CONNECTION, 76))
+        launchDaemon()
+        val oldDaemon = requireNotNull(child)
+        val cleaning = CountDownLatch(1)
+        val releaseCleanup = CountDownLatch(1)
+        val reattaching = CountDownLatch(1)
+        beforeDaemonStop = {
+            cleaning.countDown()
+            check(releaseCleanup.await(3, TimeUnit.SECONDS))
+        }
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            first.running = false
+            val expiry = executor.submit { service.processDied(uid, pid) }
+            assertTrue(cleaning.await(3, TimeUnit.SECONDS))
+            probes[pid] = Probe()
+            val replacement = executor.submit { reattaching.countDown(); attach() }
+            assertTrue(reattaching.await(3, TimeUnit.SECONDS))
+            releaseCleanup.countDown()
+            expiry.get(3, TimeUnit.SECONDS)
+            replacement.get(3, TimeUnit.SECONDS)
+            assertFalse(oldDaemon.isAlive)
+            assertFalse(metadata!!.getBoolean(BIND_APPLICATION_PERMISSION_GRANTED))
+            assertTrue(grant(ConsentChoice.CONNECTION, 77))
+            launchDaemon()
+            oldDeath.binderDied()
+            assertTrue(service.checkSelfPermission())
+            assertTrue(requireNotNull(child).isAlive)
+        } finally {
+            releaseCleanup.countDown()
+            executor.shutdownNow()
+        }
+    }
+
+    private fun grant(choice: ConsentChoice, code: Int): Boolean {
+        service.requestPermission(code)
+        val clientUid = uid
+        uid = 10002
+        return try { service.chooseAccess(opened.last().first, choice) == ConsentOutcome.ACCEPTED } finally { uid = clientUid }
+    }
+
+    private fun launchDaemon() {
+        service.addUserService(connection(), daemonOptions())
+        val clientUid = uid
+        uid = 10002
+        try {
+            service.attachUserService(Binder(), Bundle().apply {
+                putString(USER_SERVICE_ARG_TOKEN, requireNotNull(childToken))
+                putInt("childPid", 333)
+            })
+        } finally { uid = clientUid }
+    }
+
+    private fun connection() = object : IShizukuServiceConnection.Stub() {
+        override fun connected(service: IBinder) = Unit
+        override fun died() = Unit
+    }
+
+    private fun daemonOptions() = Bundle().apply {
+        putParcelable(USER_SERVICE_ARG_COMPONENT, android.content.ComponentName("client", "client.Service"))
+        putBoolean(USER_SERVICE_ARG_DAEMON, true)
     }
 }
