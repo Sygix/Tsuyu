@@ -6,16 +6,93 @@
 package fr.sygix.tsuyu.ui
 
 import androidx.lifecycle.ViewModelStore
+import fr.sygix.tsuyu.R
+import fr.sygix.tsuyu.ipc.ITsuyuServer
+import fr.sygix.tsuyu.persistence.ActivationPolicy
+import fr.sygix.tsuyu.persistence.FakePersistenceStorage
 import fr.sygix.tsuyu.start.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.*
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class HomeViewModelTest {
     private val direct = object : BoundedIo() {
         override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
+    }
+
+    @Test fun reopenedHomeFocusesResumeAfterBackCancelsAReadyStartup() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val firstHome = ViewModelStore()
+        val secondHome = ViewModelStore()
+        try {
+            val live = object : TestServerStub() {
+                override fun getUid() = 2000
+                override fun isReady() = true
+                override fun exit() = Unit
+            }
+            val readyToWrite = CompletableDeferred<Unit>()
+            var waitBeforeWrite = true
+            val saved = object : FakePersistenceStorage(enabled = true) {
+                override suspend fun resume(ready: () -> Boolean): Boolean {
+                    if (waitBeforeWrite) { readyToWrite.complete(Unit); awaitCancellation() }
+                    return super.resume(ready)
+                }
+            }
+            saved.pause()
+            val server = MutableStateFlow<ITsuyuServer?>(null)
+            val policy = ActivationPolicy(saved)
+            var launches = 0
+            var scheduled = 0
+            var recovered = 0
+            val coordinator = StartCoordinator(
+                object : SystemSettings { override fun read() = true to Debugging.ENABLED },
+                object : ServerAccess { override suspend fun alive() = server.value != null },
+                object : ServerLauncher {
+                    override suspend fun launch(progress: (Phase) -> Unit) { launches++; server.value = live }
+                }, direct,
+            )
+            val manual = ManualService(coordinator, policy, server, ServerShutdown(direct) { server.value },
+                backgroundScope, direct, onPause = {}, onResume = { policy.scheduleIfEnabled { scheduled++ } }, report = {})
+            val initial = HomeViewModel(coordinator, manual = manual).also { firstHome.put("home", it) }
+            initial.resume()
+            runCurrent()
+            initial.act(Action.START)
+            readyToWrite.await()
+            initial.cancelPending()
+            firstHome.clear()
+            runCurrent()
+
+            val reopened = HomeViewModel(coordinator, recovered = { recovered++ }, manual = manual).also { secondHome.put("home", it) }
+            reopened.resume()
+            runCurrent()
+            val ui = reopened.ui.value
+            assertEquals("action-main", ui.focus)
+            assertEquals(Action.RETRY_RESUME, ui.controls.single { it.id == ui.focus }.action)
+            assertEquals(R.string.stop_resume_pending, ui.body)
+            assertTrue(ui.manualPause)
+            assertTrue(saved.read().enabled)
+            assertEquals(0, scheduled)
+            assertEquals(0, recovered)
+
+            waitBeforeWrite = false
+            reopened.act(Action.RETRY_RESUME)
+            runCurrent()
+            assertEquals(1, launches)
+            assertEquals(1, scheduled)
+            assertEquals(1, recovered)
+            assertFalse(saved.read().paused)
+            assertTrue(saved.read().enabled)
+            assertFalse(reopened.ui.value.manualPause)
+            assertEquals(Action.DETAILS, reopened.ui.value.controls.first().action)
+        } finally { firstHome.clear(); secondHome.clear(); Dispatchers.resetMain() }
     }
     @Test fun anAutomaticSuccessIsDistinctFromConfigurationAndRequiresALiveService() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))

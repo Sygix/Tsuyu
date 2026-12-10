@@ -6,6 +6,8 @@
 package fr.sygix.tsuyu.persistence
 
 import android.os.Bundle
+import android.content.Intent
+import fr.sygix.tsuyu.MainActivity
 import fr.sygix.tsuyu.language.LocalizedActivity
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.ViewModel
@@ -31,6 +33,11 @@ class PersistenceActivity : LocalizedActivity() {
             PersistenceScreen(ui) { action ->
                 when (action) {
                     Action.BACK -> back()
+                    Action.RESUME_HOME -> {
+                        startActivity(Intent(this, MainActivity::class.java).setAction(MainActivity.SHOW_START)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                        finish()
+                    }
                     Action.SETTINGS -> {
                         SettingsNavigation.open(
                             { startActivity(SettingsNavigation.intent(graph.coordinator.state.value.developer)) },

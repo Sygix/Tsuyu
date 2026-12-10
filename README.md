@@ -33,6 +33,8 @@ With automatic startup enabled, Tsuyu periodically reconnects with its own ADB k
 
 « Désactiver le démarrage automatique » on the same screen stops the restart after reboots and the authorization refresh without stopping the running service.
 
+To disconnect connected apps, choose **Stop Tsuyu** on Home and confirm. Tsuyu stays stopped across TV reboots and app updates, and background authorization refresh is paused. Your automatic-start preference, USB debugging settings and app access decisions are preserved. Choose **Start** when you want to use Tsuyu again; Android may ask you to authorize debugging again if the key expired.
+
 Home distinguishes configured automatic startup from an automatic startup that actually succeeded during the current TV boot. A successful manual recovery clears an earlier startup failure without claiming that automatic startup succeeded.
 
 ## Language
@@ -54,7 +56,7 @@ Switching between them keeps your configuration, authorizations and language, bu
 
 ## Updates
 
-The GitHub build reads the public releases of this repository, verifies the downloaded APK (size, SHA-256, package, version and signing certificate) and installs it through its own service, without any dialog. Updates therefore need the service running and « Démarrage au redémarrage » prepared: the service restarts by itself afterwards, and apps reconnect with their access preserved. Prereleases are only offered when « Inclure les préversions » is on.
+The GitHub build reads the public releases of this repository, verifies the downloaded APK (size, SHA-256, package, version and signing certificate) and installs it through its own service, without any dialog. Installation requires the service running and « Démarrage au redémarrage » prepared. If Android has already accepted the installation when you stop Tsuyu, the update can finish and Tsuyu stays paused. Otherwise, when automatic startup is permitted, Tsuyu restarts after the update and apps reconnect with their access preserved. Prereleases are only offered when « Inclure les préversions » is on.
 
 ## Core capabilities
 

@@ -50,13 +50,17 @@ fun BrandHeader(home: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun TvAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, selected: Boolean = false) {
+fun TvAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, selected: Boolean = false, destructive: Boolean = false) {
+    val container = if (destructive) TsuyuColors.errorContainer else TsuyuColors.surface
+    val content = if (destructive) TsuyuColors.error else TsuyuColors.text
+    val focusedContainer = if (destructive) TsuyuColors.error else TsuyuColors.primary
+    val focusedContent = if (destructive) TsuyuColors.errorContainer else TsuyuColors.onPrimary
     Button(
         onClick = onClick, enabled = enabled, modifier = modifier,
         colors = ButtonDefaults.colors(
-            containerColor = TsuyuColors.surface, contentColor = TsuyuColors.text,
-            focusedContainerColor = TsuyuColors.primary, focusedContentColor = TsuyuColors.onPrimary,
-            pressedContainerColor = TsuyuColors.primary, pressedContentColor = TsuyuColors.onPrimary,
+            containerColor = container, contentColor = content,
+            focusedContainerColor = focusedContainer, focusedContentColor = focusedContent,
+            pressedContainerColor = focusedContainer, pressedContentColor = focusedContent,
             disabledContainerColor = TsuyuColors.surface.copy(alpha = 0.5f), disabledContentColor = TsuyuColors.secondary.copy(alpha = 0.6f),
         ),
         scale = ButtonDefaults.scale(focusedScale = 1.03f),

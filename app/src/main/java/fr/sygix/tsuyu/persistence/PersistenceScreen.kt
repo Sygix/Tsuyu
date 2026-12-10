@@ -31,11 +31,13 @@ data class PersistenceScreenUi(
     override val focus: String,
     val details: PersistenceDetails,
     override val busy: Boolean = false,
+    val paused: Boolean = false,
 ) : ScreenUi
 
 @Composable
 fun PersistenceScreen(ui: PersistenceScreenUi, onAction: (Action) -> Unit) {
     StateScreen(ui, onAction) {
+        if (ui.paused) StatusSurface(stringResource(R.string.stop_paused), StatusKind.NEUTRAL, Modifier.testTag("manual-pause"))
         val details = ui.details
         if (details is PersistenceDetails.Expiry && details.milliseconds == null) return@StateScreen
         SupportingPanel {

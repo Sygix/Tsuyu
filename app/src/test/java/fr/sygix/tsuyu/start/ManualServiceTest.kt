@@ -12,6 +12,10 @@ import fr.sygix.tsuyu.persistence.FakePersistenceStorage
 import fr.sygix.tsuyu.persistence.ManualPause
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -41,13 +45,13 @@ class ManualServiceTest {
         fun die() { alive = false; recipient?.binderDied() }
     }
 
-    private class Fixture(scope: CoroutineScope) {
+    private class Fixture(scope: CoroutineScope, enabled: Boolean = true) {
         var savesFail = false
         var clearsFail = false
         var launchingFails = false
-        var beforeResume: () -> Unit = {}
+        var beforeResume: suspend () -> Unit = {}
         var settleUpdate: suspend (ITsuyuServer) -> Unit = {}
-        val store = object : FakePersistenceStorage(enabled = true) {
+        val store = object : FakePersistenceStorage(enabled) {
             override suspend fun pause() { if (savesFail) throw IOException("pause"); super.pause() }
             override suspend fun resume(ready: () -> Boolean): Boolean {
                 if (clearsFail) throw IOException("resume")
@@ -75,8 +79,9 @@ class ManualServiceTest {
                 }
             }, direct,
         )
-        val manual = ManualService(coordinator, ActivationPolicy(store), server, ServerShutdown(direct) { server.value },
-            scope, direct, onPause = {}, onResume = { scheduled++ }, report = {},
+        private val policy = ActivationPolicy(store)
+        val manual = ManualService(coordinator, policy, server, ServerShutdown(direct) { server.value },
+            scope, direct, onPause = {}, onResume = { policy.scheduleIfEnabled { scheduled++ } }, report = {},
             settleUpdateBeforePause = { settleUpdate(it) })
     }
 
@@ -185,5 +190,29 @@ class ManualServiceTest {
         assertTrue(fixture.store.read().paused)
         assertEquals(Phase.STOPPED, fixture.coordinator.state.value.phase)
         assertEquals(0, fixture.scheduled)
+    }
+
+    @Test fun cancellingAfterReadinessKeepsThePauseUntilExplicitRetryWithTheSameServer() = runTest {
+        for (enabled in listOf(false, true)) {
+            val fixture = Fixture(backgroundScope, enabled)
+            fixture.manual.stop(fixture.service)
+            runCurrent()
+            val readyToWrite = CompletableDeferred<Unit>()
+            fixture.beforeResume = { readyToWrite.complete(Unit); awaitCancellation() }
+            val start = async { fixture.manual.start() }
+            readyToWrite.await()
+            assertEquals(Phase.RUNNING, fixture.coordinator.state.value.phase)
+            start.cancelAndJoin()
+            fixture.manual.refresh()
+            assertTrue(fixture.store.read().paused)
+            assertEquals(0, fixture.scheduled)
+            fixture.beforeResume = {}
+            assertTrue(fixture.manual.start())
+            assertSame(fixture.launched, fixture.server.value)
+            assertEquals(1, fixture.launches)
+            assertEquals(enabled, fixture.store.read().enabled)
+            assertFalse(fixture.store.read().paused)
+            assertEquals(if (enabled) 1 else 0, fixture.scheduled)
+        }
     }
 }
