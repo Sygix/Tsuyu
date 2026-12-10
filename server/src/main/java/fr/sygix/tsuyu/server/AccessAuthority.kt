@@ -13,7 +13,11 @@ interface AccessStorage {
     fun read(): List<AccessDecision>
     fun write(decisions: List<AccessDecision>)
 }
-class AccessAuthority(private val resolve: (Int) -> AccessGroup, private val storage: AccessStorage) {
+class AccessAuthority(
+    private val resolve: (Int) -> AccessGroup,
+    private val storage: AccessStorage,
+    private val changed: () -> Unit = {},
+) {
     private var saved: List<AccessDecision>? = null
     @Synchronized fun invalidate() { saved = null }
     @Synchronized fun reload() { saved = null; saved = storage.read() }
@@ -22,16 +26,24 @@ class AccessAuthority(private val resolve: (Int) -> AccessGroup, private val sto
         saved = null
         storage.write(decisions)
         saved = decisions
+        changed()
     }
     @Synchronized private fun decision(uid: Int): AccessDecision? {
         val group = resolve(uid)
         val decisions = read()
-        if (decisions.any { it.group.uid == uid && it.group != group }) {
+        if (hasStaleDecision(group, decisions)) {
             write(decisions.filterNot { it.group.uid == uid })
             return null
         }
         return decisions.singleOrNull { it.group == group }
     }
+    @Synchronized internal fun inspectDecision(group: AccessGroup): AccessDecision? {
+        val decisions = read()
+        return if (hasStaleDecision(group, decisions)) null else decisions.singleOrNull { it.group == group }
+    }
+    private fun hasStaleDecision(group: AccessGroup, decisions: List<AccessDecision>): Boolean =
+        decisions.any { it.group.uid == group.uid && it.group != group }
+
     fun allowed(uid: Int): Boolean = decision(uid)?.allowed == true
     fun rationale(uid: Int): Boolean = decision(uid)?.allowed == false
     @Synchronized fun decide(uid: Int, allowed: Boolean) {

@@ -14,6 +14,7 @@ internal class ClientRevocations(
     private val stopProcesses: (Int) -> Unit,
     private val stopServices: (Int) -> Unit,
     private val stopClient: (String, Int) -> Unit,
+    private val changed: () -> Unit = {},
 ) {
     private val pending = ConcurrentHashMap<Int, AccessGroup>()
     val groups: List<AccessGroup> get() = pending.values.toList()
@@ -22,11 +23,13 @@ internal class ClientRevocations(
     fun revoke(uid: Int) {
         val group = pending[uid] ?: resolve(uid)
         pending[uid] = group
+        changed()
         Cleanup.run(
             listOf({ cancelRequests(uid) }, { access.clear(uid) }, { stopProcesses(uid) }, { stopServices(uid) }) +
                 group.members.keys.map { name -> { stopClient(name, uid / PER_USER_RANGE) } },
         )
         pending.remove(uid, group)
+        changed()
     }
 
     companion object {

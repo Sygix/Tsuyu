@@ -5,6 +5,7 @@
 
 package fr.sygix.tsuyu.server
 
+import android.os.Binder
 import android.os.Bundle
 import android.os.Build
 import java.lang.reflect.Proxy
@@ -17,6 +18,24 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 29, 30, 31, 34])
 class ProviderBridgeTest {
+    @Test
+    @Config(sdk = [34])
+    fun managerHandshakeCarriesTheCurrentObserverFailure() {
+        val client = Binder()
+        val states = mutableListOf<Boolean>()
+        val bridge = ProviderBridge(0, acquire = { _, _ -> Any() }, release = {},
+            invoke = { _, _, method, extras ->
+                assertEquals("sendServer", method)
+                states += extras.getBoolean("processObservationFailed")
+                Bundle().apply { putBinder("client", client) }
+            },
+        )
+        val server = Binder()
+        assertSame(client, bridge.publish(server, "token", "first", processObservationFailed = false))
+        assertSame(client, bridge.publish(server, "token", "second", processObservationFailed = true))
+        assertEquals(listOf(false, true), states)
+    }
+
     @Test fun acquisitionFailureIsDistinctFromProviderAbsence() {
         val failure = SecurityException("Denied")
         val bridge = ProviderBridge(0, acquire = { _, _ -> throw failure },

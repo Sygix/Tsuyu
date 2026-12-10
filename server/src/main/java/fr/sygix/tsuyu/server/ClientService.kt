@@ -16,6 +16,7 @@ import android.os.Parcel
 import android.os.RemoteException
 import android.os.SystemClock
 import android.system.Os
+import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import moe.shizuku.server.*
 import rikka.shizuku.ShizukuApiConstants.*
 import rikka.hidden.compat.ActivityManagerApis
@@ -56,6 +57,7 @@ internal class ClientService(
             }
         }.start()
     },
+    private val diagnosticsChanged: () -> Unit = {},
 ) : IShizukuService.Stub() {
     private val clients = ConcurrentHashMap<Pair<Int, Int>, ClientRecord>()
     private val deaths = ConcurrentHashMap<ClientRecord, IBinder.DeathRecipient>()
@@ -73,6 +75,7 @@ internal class ClientService(
         access, identities::resolve, requests::cancel,
         { processes.stop(it) }, userServices::revoke,
         { name, user -> deadline.call { stopClient(name, user) } },
+        diagnosticsChanged,
     )
 
     fun shutdown() {
@@ -83,7 +86,7 @@ internal class ClientService(
         ))
     }
     private fun detach(record: ClientRecord) {
-        clients.remove(record.uid to record.pid, record)
+        if (clients.remove(record.uid to record.pid, record) && record.attached) diagnosticsChanged()
         deaths.remove(record)?.let { record.callback.asBinder().unlinkToDeath(it, 0) }
         requests.detach(record)
         processes.stop(record.uid, record.pid)
@@ -115,10 +118,10 @@ internal class ClientService(
     override fun attachApplication(application: IShizukuApplication, args: Bundle) {
         val uid = uid()
         val pid = pid()
-        val group = shell { identities.resolve(uid) }
-        require(args.getString(ATTACH_APPLICATION_PACKAGE_NAME) in group.members) { "Package does not belong to caller" }
+        val installation = shell { identities.inspect(uid) }
+        require(args.getString(ATTACH_APPLICATION_PACKAGE_NAME) in installation.access.members) { "Package does not belong to caller" }
         val record = ClientRecord(
-            uid, pid, group, args.getInt(ATTACH_APPLICATION_API_VERSION), application,
+            uid, pid, installation, args.getInt(ATTACH_APPLICATION_API_VERSION), application,
             requireNotNull(args.getString(ATTACH_APPLICATION_PACKAGE_NAME)),
         )
         val key = uid to pid
@@ -139,6 +142,8 @@ internal class ClientService(
                 }
             }
             deadline.call(Deadline.Use.CALLBACK) { application.bindApplication(result) }
+            record.attached = true
+            if (clients[key] === record && application.asBinder().isBinderAlive) diagnosticsChanged()
         } catch (failure: Exception) {
             detach(record)
             throw IllegalStateException("Attachment failed", failure)
@@ -237,9 +242,17 @@ internal class ClientService(
         manager()
         requests.confirm(requestUid, requestPid, requestCode, data)
     }
-    fun accessList(): Bundle {
+    fun accessList(readOnly: Boolean = false): Bundle {
         manager()
-        val decisions = shell { storage.read().filter { it.allowed && hasAccess(it.group.uid) } }
+        val decisions = shell {
+            storage.read().filter { decision ->
+                decision.allowed && if (readOnly) {
+                    val group = decision.group
+                    !revocations.contains(group.uid) && verifiedForRecovery(group) &&
+                        access.inspectDecision(group) == decision
+                } else hasAccess(decision.group.uid)
+            }
+        }
         val pending = revocations.groups
         val refused = shell { access.refused() }.filterNot { group -> pending.any { it.uid == group.uid } }
         val groups = (decisions.map { it.group } + pending + refused).distinctBy { it.uid }
@@ -251,8 +264,26 @@ internal class ClientService(
             groups.forEach { putStringArrayList(it.uid.toString(), ArrayList(it.members.keys)) }
         }
     }
+    private fun verifiedForRecovery(group: AccessGroup): Boolean = try {
+        identities.resolve(group.uid) == group
+    } catch (failure: Exception) {
+        android.util.Log.w("TsuyuServer", "Stored grant could not be verified for access recovery", failure)
+        false
+    }
+
     fun deliveryResult(packageName: String, delivered: Boolean) {
         if (delivered) deliveryFailures.remove(packageName) else deliveryFailures.add(packageName)
+    }
+    fun diagnosticAttachments(): List<ClientRecord> =
+        clients.values.filter { it.attached && it.callback.asBinder().isBinderAlive }
+
+    fun diagnosticConsent(group: AccessGroup): DiagnosticConsent {
+        if (revocations.contains(group.uid)) return DiagnosticConsent.REVOCATION_PENDING
+        return when (access.inspectDecision(group)?.allowed) {
+            true -> DiagnosticConsent.ALLOWED
+            false -> DiagnosticConsent.REFUSED
+            null -> DiagnosticConsent.UNDECIDED
+        }
     }
     fun revoke(uid: Int) {
         manager()
