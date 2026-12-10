@@ -11,7 +11,7 @@
 
 ## 3. TV permission and access UI
 
-- [ ] 3.1 Before UI implementation, update the existing « Tsuyu · Material 3 TV » Penpot file with the two-step consent flow, the three durations, and temporary grant status and revocation in the access list. Show initial and restored D-pad focus, including when a request or focused row expires, and share the board links and exported TV previews.
+- [x] 3.1 Before UI implementation, update the existing « Tsuyu · Material 3 TV » Penpot file with the two-step consent flow, the three durations, and temporary grant status and revocation in the access list. Show initial and restored D-pad focus, including when a request or focused row expires, and share the board links and exported TV previews.
 - [ ] 3.2 Add duration selection and accurate list status in five languages with test tags. Use Compose D-pad tests at `@Config(qualifiers = "w960dp-h540dp-xhdpi")` for refusal focus, both Back paths, three choices and focus fallback when a request or access row expires. Document duration and actual disconnect in the README.
 
 ## 4. Integration
