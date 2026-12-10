@@ -13,6 +13,7 @@ class TsuyuGraph private constructor(context: Context) {
     val consent = fr.sygix.tsuyu.access.ConsentStorage(context)
     val persistence = fr.sygix.tsuyu.persistence.PersistenceStore(context)
     val requestEnded = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 16)
+    val accessRevision = kotlinx.coroutines.flow.MutableStateFlow(0L)
     val compatibility = kotlinx.coroutines.flow.MutableStateFlow(true)
     val broker = ServerBroker(context)
     val settings = AndroidSettings(context)

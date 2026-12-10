@@ -31,7 +31,10 @@ class AccessActivity : LocalizedActivity() {
         model = ViewModelProvider(this, object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
-                return AccessViewModel(applicationContext, { graph.broker.server.value }, token, ended = graph.requestEnded) as T
+                return AccessViewModel(
+                    applicationContext, { graph.broker.server.value }, token,
+                    ended = graph.requestEnded, accessRevisions = graph.accessRevision, serverUpdates = graph.broker.server,
+                ) as T
             }
         })[AccessViewModel::class.java]
         lifecycleScope.launch { model.ui.first { it.finished }; finish() }
@@ -39,7 +42,7 @@ class AccessActivity : LocalizedActivity() {
             val ui = model.ui.collectAsStateWithLifecycle().value
             val back = model::back
             BackHandler { back() }
-            AccessScreen(ui, model::confirm, model::revoke, model::refresh, back, model::reset, model::focused)
+            AccessScreen(ui, model::confirm, model::revoke, model::refresh, back, model::reset, model::focused, model::chooseDuration)
         }
     }
     override fun onResume() {

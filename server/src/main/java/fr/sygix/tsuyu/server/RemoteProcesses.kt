@@ -35,10 +35,12 @@ internal class RemoteProcesses(
 
     val idle: Boolean get() = processes.isEmpty()
 
-    fun stop(uid: Int, pid: Int? = null) {
-        Cleanup.run(processes.entries.filter { it.value.uid == uid && (pid == null || it.value.pid == pid) }
-            .map { entry -> { entry.key.close() } })
-    }
+    fun stop(uid: Int) = stopOwned { it.uid == uid }
+
+    fun stop(owner: ClientRecord) = stopOwned { it === owner }
+
+    private fun stopOwned(matches: (ClientRecord) -> Boolean) =
+        Cleanup.run(processes.entries.filter { matches(it.value) }.map { entry -> { entry.key.close() } })
 
     override fun close() {
         Cleanup.run(processes.keys.toList().map { process -> { process.close() } })

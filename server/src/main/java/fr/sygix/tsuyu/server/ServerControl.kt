@@ -7,6 +7,7 @@ package fr.sygix.tsuyu.server
 
 import android.os.Binder
 import android.system.Os
+import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 
 internal class ServerControl(private val managerUid: Int, private val ready: () -> Boolean, private val stop: () -> Unit, private val caller: () -> Int = Binder::getCallingUid, private val processUid: () -> Int = Os::getuid, private val clients: ClientService? = null, private val persistence: PersistenceControl? = null, private val updates: UpdateInstallation? = null) : ITsuyuServer.Stub() {
@@ -17,6 +18,14 @@ internal class ServerControl(private val managerUid: Int, private val ready: () 
     override fun getClientService(): android.os.IBinder { enforceManager(); return requireNotNull(clients) }
     override fun getRequest(token: String): android.os.Bundle { enforceManager(); return requireNotNull(clients).request(token) }
     override fun confirm(token: String, allowed: Boolean) { enforceManager(); requireNotNull(clients).confirm(token, allowed) }
+    override fun chooseAccess(token: String, choice: Int): Int {
+        enforceManager()
+        return requireNotNull(clients).chooseAccess(token, ConsentChoice.fromWire(choice)).wire
+    }
+    override fun applyAccessAction(uid: Int, token: String, reset: Boolean): Boolean {
+        enforceManager()
+        return requireNotNull(clients).applyAccessAction(uid, token, reset)
+    }
     override fun getAccess(): android.os.Bundle { enforceManager(); return requireNotNull(clients).accessList() }
     override fun revoke(uid: Int) { enforceManager(); requireNotNull(clients).revoke(uid) }
     override fun resetRefusal(uid: Int): Boolean { enforceManager(); return requireNotNull(clients).resetRefusal(uid) }

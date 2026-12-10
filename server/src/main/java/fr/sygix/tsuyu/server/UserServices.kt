@@ -35,7 +35,7 @@ internal class UserServices(
     private val timeout: (((() -> Unit)) -> Unit)? = null,
 ) {
     private class Record(
-        val uid: Int,
+        val group: AccessGroup,
         val key: String,
         val version: Int,
         var daemon: Boolean,
@@ -43,7 +43,9 @@ internal class UserServices(
         var process: java.lang.Process? = null,
         var binder: IBinder? = null,
         val callbacks: MutableMap<IBinder, IShizukuServiceConnection> = mutableMapOf(),
-    )
+    ) {
+        val uid get() = group.uid
+    }
     private val records = mutableMapOf<String, Record>()
     private val events = Executors.newSingleThreadScheduledExecutor()
     private val callbacks = ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS, ArrayBlockingQueue(32))
@@ -125,7 +127,7 @@ internal class UserServices(
                 command += listOf("-Xcompiler-option", "--debuggable", "-XjdwpProvider:adbconnection", "-XjdwpOptions:suspend=n,server=y")
             }
             command += listOf("/system/bin", "--nice-name=${component.packageName}:$suffix", "fr.sygix.tsuyu.server.UserServiceMain")
-            record = Record(uid, key, version, args.getBoolean(USER_SERVICE_ARG_DAEMON, true), UUID.randomUUID().toString())
+            record = Record(group, key, version, args.getBoolean(USER_SERVICE_ARG_DAEMON, true), UUID.randomUUID().toString())
             records[key] = record
             command += listOf(component.packageName, component.className, (uid / 100000).toString(), managerUser.toString(), record.token)
             try {
@@ -158,8 +160,13 @@ internal class UserServices(
         deaths[record to binder] = death
         record.callbacks[binder] = conn
     }
+    @Synchronized fun pendingOwner(token: String): AccessGroup = pending(token).group
+
+    private fun pending(token: String): Record =
+        records.values.singleOrNull { it.token == token && it.binder == null } ?: throw SecurityException("Invalid launch token")
+
     @Synchronized fun attach(binder: IBinder, token: String, pid: Int) {
-        val record = records.values.singleOrNull { it.token == token && it.binder == null } ?: throw SecurityException("Invalid launch token")
+        val record = pending(token)
         val process = requireNotNull(record.process)
         val ownedPid = childPid(process)
         require(ownedPid == pid) { "Child identity mismatch" }

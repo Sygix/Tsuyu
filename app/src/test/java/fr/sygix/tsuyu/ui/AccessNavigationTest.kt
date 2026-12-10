@@ -5,10 +5,12 @@
 
 package fr.sygix.tsuyu.ui
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import fr.sygix.tsuyu.access.*
+import fr.sygix.tsuyu.ipc.ConsentChoice
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -21,19 +23,46 @@ import org.robolectric.annotation.Config
 class AccessNavigationTest {
     @get:Rule val compose = createComposeRule()
     private fun press(tag: String, key: Key) = compose.onNodeWithTag(tag).performKeyInput { keyDown(key); keyUp(key) }
-    @Test fun refusalIsInitialAndOnlyHorizontalDirectionsReachAllow() {
-        val decisions = mutableListOf<Boolean>()
-        compose.setContent { AccessScreen(AccessUi(loading = false, permission = true), decisions::add, {}, {}, {}) }
+    @Test fun refusalIsInitialAndOpeningTheDurationListDoesNotGrantAccess() {
+        val decisions = mutableListOf<ConsentChoice>()
+        val state = mutableStateOf(AccessUi(loading = false, permission = true))
+        compose.setContent {
+            AccessScreen(state.value, { decisions.add(it) }, {}, {}, {}, chooseDuration = {
+                state.value = state.value.copy(step = RequestStep.DURATION)
+            })
+        }
         compose.onNodeWithTag("access-deny").assertIsFocused()
         press("access-deny", Key.DirectionDown)
         compose.onNodeWithTag("access-deny").assertIsFocused()
         press("access-deny", Key.DirectionRight)
-        compose.onNodeWithTag("access-allow").assertIsFocused()
-        press("access-allow", Key.DirectionRight)
-        compose.onNodeWithTag("access-allow").assertIsFocused()
-        press("access-allow", Key.DirectionLeft)
+        compose.onNodeWithTag("access-choose-duration").assertIsFocused()
+        press("access-choose-duration", Key.DirectionRight)
+        compose.onNodeWithTag("access-choose-duration").assertIsFocused()
+        press("access-choose-duration", Key.DirectionCenter)
+        assertTrue(decisions.isEmpty())
+        compose.onNodeWithTag("access-connection").assertIsFocused().assertTextEquals("Jusqu’à la déconnexion")
+        press("access-connection", Key.DirectionUp)
+        press("access-connection", Key.DirectionLeft)
+        compose.onNodeWithTag("access-connection").assertIsFocused()
+        press("access-connection", Key.DirectionDown)
+        compose.onNodeWithTag("access-until-stop").assertIsFocused()
+        press("access-until-stop", Key.DirectionDown)
+        compose.onNodeWithTag("access-permanent").assertIsFocused()
+        press("access-permanent", Key.DirectionDown)
+        compose.onNodeWithTag("access-permanent").assertIsFocused()
+        press("access-permanent", Key.DirectionUp)
+        press("access-until-stop", Key.DirectionCenter)
+        assertEquals(listOf(ConsentChoice.UNTIL_STOP), decisions)
+        compose.runOnIdle { state.value = state.value.copy(step = RequestStep.RETURNED) }
+        compose.onNodeWithTag("access-choose-duration").assertIsFocused()
+        press("access-choose-duration", Key.DirectionLeft)
         press("access-deny", Key.DirectionCenter)
-        assertEquals(listOf(false), decisions)
+        assertEquals(listOf(ConsentChoice.UNTIL_STOP, ConsentChoice.REFUSE), decisions)
+        compose.runOnIdle {
+            state.value = state.value.copy(step = RequestStep.DURATION, error = true, requestFailure = RequestFailure.EXPIRED)
+        }
+        compose.onNodeWithTag("access-close").assertIsFocused()
+        compose.onNodeWithTag("access-permanent").assertDoesNotExist()
     }
     @Test fun emptyListHasReturnAndFallbackNeverTargetsRemovedRow() {
         compose.setContent { AccessScreen(AccessUi(loading = false), {}, {}, {}, {}) }
@@ -41,16 +70,42 @@ class AccessNavigationTest {
         assertEquals(3, AccessViewModel.fallback(2, listOf(3, 4)))
         assertNull(AccessViewModel.fallback(2, emptyList()))
     }
+    @Test fun focusMovesToTheNextActionWhenAConnectionGrantDisappears() {
+        val icon = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+        val rows = listOf(
+            AccessRow(10001, listOf(AccessApp("First", icon))),
+            AccessRow(10002, listOf(AccessApp("Temporary", icon)), duration = ConsentChoice.CONNECTION),
+            AccessRow(10003, listOf(AccessApp("Last", icon)), duration = ConsentChoice.UNTIL_STOP),
+        )
+        val state = mutableStateOf(AccessUi(loading = false, rows = rows))
+        compose.setContent {
+            AccessScreen(state.value, {}, {}, {}, {}, focused = {
+                state.value = state.value.copy(focus = it, returnFocused = it == null)
+            })
+        }
+        press("revoke-10001", Key.DirectionDown)
+        compose.onNodeWithTag("revoke-10002").assertIsFocused()
+        compose.onNodeWithTag("status-revoke-10002").assertTextEquals("Accès jusqu’à la déconnexion")
+        compose.runOnIdle {
+            val remaining = rows.filterNot { it.uid == 10002 }
+            val focus = AccessViewModel.fallback(state.value.focus, remaining.map { it.uid }, rows.map { it.uid })
+            state.value = state.value.copy(rows = remaining, focus = focus)
+        }
+        compose.onNodeWithTag("revoke-10002").assertDoesNotExist()
+        compose.onNodeWithTag("revoke-10003").assertIsFocused()
+        compose.onNodeWithTag("status-revoke-10003").assertTextEquals("Accès jusqu’à l’arrêt de Tsuyu")
+    }
+
     @Test fun refusedRowOffersResetAndListFocusFollowsRowsWithoutWrapping() {
         val icon = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
         val rows = listOf(AccessRow(10001, listOf(AccessApp("Allowed", icon))), AccessRow(10002, listOf(AccessApp("SygixOs", icon)), refused = true))
         val resets = mutableListOf<Int>()
-        val focused = mutableListOf<Int>()
-        compose.setContent { AccessScreen(AccessUi(loading = false, rows = rows), {}, {}, {}, {}, resets::add, focused::add) }
+        val focused = mutableListOf<Int?>()
+        compose.setContent { AccessScreen(AccessUi(loading = false, rows = rows), {}, {}, {}, {}, { resets += it.uid }, focused::add) }
         compose.onNodeWithTag("access-title").assertTextEquals("Accès des applications")
         compose.onNodeWithTag("revoke-10001").assertIsFocused()
         compose.onNodeWithTag("status-reset-10002").assertTextEquals("Accès refusé")
-        compose.onNodeWithTag("status-revoke-10001").assertTextEquals("Autorisée")
+        compose.onNodeWithTag("status-revoke-10001").assertTextEquals("Accès permanent")
         press("revoke-10001", Key.DirectionUp)
         press("revoke-10001", Key.DirectionRight)
         compose.onNodeWithTag("revoke-10001").assertIsFocused()
@@ -84,7 +139,7 @@ class AccessNavigationTest {
         val surface = compose.onNodeWithTag("access-request-surface").getBoundsInRoot()
         assertTrue(surface.left > root.left + (root.right - root.left) * 0.05f)
         assertEquals((root.left + root.right).value / 2, (surface.left + surface.right).value / 2, 2f)
-        compose.onNodeWithTag("access-request-surface").assert(hasAnyDescendant(hasTestTag("access-deny")) and hasAnyDescendant(hasTestTag("access-allow")))
+        compose.onNodeWithTag("access-request-surface").assert(hasAnyDescendant(hasTestTag("access-deny")) and hasAnyDescendant(hasTestTag("access-choose-duration")))
     }
     @Test fun eachRevokeActionIdentifiesItsOwnGroup() {
         val icon = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)

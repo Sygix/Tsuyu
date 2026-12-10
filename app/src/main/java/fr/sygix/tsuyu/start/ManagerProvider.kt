@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
 import fr.sygix.tsuyu.TsuyuGraph
+import kotlinx.coroutines.flow.update
 
 class ManagerProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
@@ -34,6 +35,7 @@ class ManagerProvider : ContentProvider() {
                     Bundle().apply { putBinder("server", server) }
                 }
                 "requestEnded" -> Bundle().apply { check(graph.requestEnded.tryEmit(requireNotNull(extras.getString("request")))) }
+                "accessChanged" -> Bundle().apply { graph.accessRevision.update { it + 1 } }
                 "compatibilityFailure" -> Bundle().apply { graph.compatibility.value = false }
                 "compatibilitySuccess" -> Bundle().apply { graph.compatibility.value = true }
                 else -> throw IllegalArgumentException("Unknown manager operation")

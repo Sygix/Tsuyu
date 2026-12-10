@@ -22,10 +22,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import fr.sygix.tsuyu.R
+import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ui.theme.*
 
 @Composable
-fun AccessScreen(ui: AccessUi, confirm: (Boolean) -> Unit, revoke: (Int) -> Unit, retry: () -> Unit, back: () -> Unit, reset: (Int) -> Unit = {}, focused: (Int) -> Unit = {}) {
+fun AccessScreen(
+    ui: AccessUi,
+    confirm: (ConsentChoice) -> Unit,
+    revoke: (AccessRow) -> Unit,
+    retry: () -> Unit,
+    back: () -> Unit,
+    reset: (AccessRow) -> Unit = {},
+    focused: (Int?) -> Unit = {},
+    chooseDuration: () -> Unit = {},
+) {
     val presentation = ui.presentation
     val ids = presentation.controls.map { it.id }
     val requesters = remember(ids) { ids.associateWith { FocusRequester() } }
@@ -33,14 +43,16 @@ fun AccessScreen(ui: AccessUi, confirm: (Boolean) -> Unit, revoke: (Int) -> Unit
         val row = control.row
         TvAction(stringResource(control.label, control.name), {
             when (control.action) {
-                AccessAction.DENY -> confirm(false)
-                AccessAction.ALLOW -> confirm(true)
+                AccessAction.CONFIRM -> confirm(requireNotNull(control.choice))
+                AccessAction.CHOOSE_DURATION -> chooseDuration()
                 AccessAction.RETRY -> retry()
                 AccessAction.BACK -> back()
-                AccessAction.REVOKE -> revoke(requireNotNull(row).uid)
-                AccessAction.RESET -> reset(requireNotNull(row).uid)
+                AccessAction.REVOKE -> revoke(requireNotNull(row))
+                AccessAction.RESET -> reset(requireNotNull(row))
             }
-        }, modifier.testTag(control.id).onFocusChanged { if (it.isFocused) row?.let { focusedRow -> focused(focusedRow.uid) } }
+        }, modifier.testTag(control.id).onFocusChanged {
+            if (it.isFocused && !ui.permission && (row != null || control.action == AccessAction.BACK)) focused(row?.uid)
+        }
             .focusRequester(requesters.getValue(control.id)).focusProperties {
             up = requesters[control.up] ?: FocusRequester.Cancel
             down = requesters[control.down] ?: FocusRequester.Cancel
@@ -59,15 +71,21 @@ fun AccessScreen(ui: AccessUi, confirm: (Boolean) -> Unit, revoke: (Int) -> Unit
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     Column(
                         Modifier.widthIn(max = 704.dp).clip(RoundedCornerShape(TsuyuSpacing.panelRadius)).background(TsuyuColors.surface)
-                            .padding(32.dp).verticalScroll(rememberScrollState()).testTag("access-request-surface"),
+                            .verticalScroll(rememberScrollState()).padding(32.dp).testTag("access-request-surface"),
                         verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.gap),
                     ) {
                         Text(stringResource(presentation.title), fontSize = TsuyuType.title, lineHeight = TsuyuType.titleLine, color = TsuyuColors.text, modifier = Modifier.testTag("access-title"))
-                        ui.rows.forEach { row -> key(row.uid) { AppNames(row) } }
+                        if (!ui.error) ui.rows.forEach { row -> key(row.uid) { AppNames(row) } }
                         Text(stringResource(presentation.body), fontSize = TsuyuType.body, color = TsuyuColors.secondary, modifier = Modifier.testTag("access-body"))
                         DeliveryFailures(ui)
-                        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                            presentation.controls.forEach { control -> key(control.id) { action(control, Modifier.weight(1f)) } }
+                        if (!ui.error && ui.step == RequestStep.DURATION) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                presentation.controls.forEach { control -> key(control.id) { action(control, Modifier.fillMaxWidth()) } }
+                            }
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                presentation.controls.forEach { control -> key(control.id) { action(control, Modifier.weight(1f)) } }
+                            }
                         }
                     }
                 }
@@ -79,7 +97,9 @@ fun AccessScreen(ui: AccessUi, confirm: (Boolean) -> Unit, revoke: (Int) -> Unit
                     DeliveryFailures(ui)
                     presentation.controls.forEach { control -> key(control.id) {
                         val row = control.row
-                        if (row == null) action(control, Modifier.width(360.dp))
+                        if (row == null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                            action(control, Modifier.padding(end = 16.dp).width(360.dp))
+                        }
                         else Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(TsuyuSpacing.panelRadius)).background(TsuyuColors.surface).padding(16.dp).testTag("group-${control.id}"),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TsuyuSpacing.gap),
@@ -89,6 +109,8 @@ fun AccessScreen(ui: AccessUi, confirm: (Boolean) -> Unit, revoke: (Int) -> Unit
                                 val (status, color) = when {
                                     row.refused -> R.string.access_status_refused to TsuyuColors.error
                                     row.cleanupPending -> R.string.access_status_cleanup to TsuyuColors.error
+                                    row.duration == ConsentChoice.CONNECTION -> R.string.access_status_connection to TsuyuColors.secondary
+                                    row.duration == ConsentChoice.UNTIL_STOP -> R.string.access_status_until_stop to TsuyuColors.secondary
                                     else -> R.string.access_status_allowed to TsuyuColors.secondary
                                 }
                                 Text(stringResource(status), fontSize = TsuyuType.supporting, color = color, modifier = Modifier.testTag("status-${control.id}"))

@@ -60,6 +60,7 @@ The GitHub build reads the public releases of this repository, verifies the down
 
 - **Local startup** — start a shell-uid service through the TV's own ADB daemon, with a one-time system authorization.
 - **Shizuku API** — binder delivery, app permission requests, access management, revocation and refusal reset. A shared-UID group is authorized, revoked or reset as a whole, and revoking access stops its privileged processes immediately.
+  When an app requests access, choose whether to allow it until its last client connection ends, until Tsuyu stops, or permanently. Leaving the app screen can leave it connected in the background. App access shows each grant's duration and lets you revoke it at any time.
 - **Remote-first interface** — service status, setup guidance and permission screens designed for TV navigation.
 - **Boot persistence** — opt-in setup for automatic startup after a reboot, with status and recovery guidance.
 
