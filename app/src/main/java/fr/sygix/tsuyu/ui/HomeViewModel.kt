@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin
 
 enum class Screen { HOME, SETUP, HELP, DETAILS, PERSISTENCE, EXPIRY, UPDATES }
-enum class Action { ENABLE, START, CANCEL, REAUTHORIZE, SETTINGS, HELP, DETAILS, BACK, REFRESH, APPS, PERSISTENCE, EXPIRY, DISABLE_EXPIRY, RENEW, DISABLE_PERSISTENCE, RETURN, UPDATES, UPDATE, CHECK, AUTO, PRERELEASES, LANGUAGE, STOP, KEEP_RUNNING, CONFIRM_STOP, RETRY_RESUME, RESUME_HOME }
+enum class Action { ENABLE, START, CANCEL, REAUTHORIZE, SETTINGS, HELP, DETAILS, BACK, REFRESH, APPS, DIAGNOSTICS, PERSISTENCE, EXPIRY, DISABLE_EXPIRY, RENEW, DISABLE_PERSISTENCE, RETURN, UPDATES, UPDATE, CHECK, AUTO, PRERELEASES, LANGUAGE, STOP, KEEP_RUNNING, CONFIRM_STOP, RETRY_RESUME, RESUME_HOME }
 data class Control(val id: String, val label: Int, val action: Action, val args: List<Any> = emptyList(), val enabled: Boolean = true)
 interface ScreenUi {
     val screen: Screen
@@ -122,7 +122,10 @@ class HomeViewModel(
     }
     fun died() {
         coordinator.died()
-        if (navigation.value.screen == Screen.HOME && navigation.value.returnFocus != "action-language") navigation.value = Navigation()
+        val current = navigation.value
+        if (current.screen == Screen.HOME && current.returnFocus !in listOf("action-language", "action-diagnostics")) {
+            navigation.value = Navigation()
+        }
     }
     fun focusStart() { navigation.value = Navigation(); resume() }
     fun settingsFailed() = coordinator.settingsFailed()
@@ -169,20 +172,26 @@ class HomeViewModel(
             Action.REFRESH -> resume()
             Action.SETTINGS -> Unit
             Action.APPS -> navigation.value = navigation.value.copy(returnFocus = "action-apps")
+            Action.DIAGNOSTICS -> navigation.value = navigation.value.copy(returnFocus = "action-diagnostics")
             Action.PERSISTENCE -> navigation.value = navigation.value.copy(returnFocus = "action-persistence")
             Action.UPDATES -> navigation.value = navigation.value.copy(returnFocus = "action-updates")
             Action.LANGUAGE -> navigation.value = navigation.value.copy(returnFocus = "action-language")
             Action.EXPIRY, Action.DISABLE_EXPIRY, Action.RENEW, Action.DISABLE_PERSISTENCE, Action.RETURN, Action.UPDATE, Action.CHECK, Action.AUTO, Action.PRERELEASES, Action.RESUME_HOME -> Unit
         }
     }
+    fun diagnosticsRecovery() {
+        navigation.value = navigation.value.copy(returnFocus = "action-main")
+    }
+
     private fun start() {
         if (startup?.isActive == true) return
-        navigation.value = navigation.value.copy(returnFocus = "action-main")
+        val starting = navigation.value.copy(returnFocus = "action-main")
+        navigation.value = starting
         startup = viewModelScope.launch {
             val running = manual?.start() ?: run { coordinator.start(); coordinator.state.value.phase == Phase.RUNNING }
             if (running) {
                 recovered()
-                navigation.value = Navigation()
+                navigation.compareAndSet(starting, Navigation())
             }
         }
     }
@@ -275,6 +284,7 @@ class HomeViewModel(
                 if (home) listOfNotNull(
                     stopTarget?.let { Control("action-stop", R.string.stop_tsuyu, Action.STOP) },
                     Control("action-apps", R.string.access_apps, Action.APPS).takeUnless { stopping },
+                    Control("action-diagnostics", R.string.diagnostics_title, Action.DIAGNOSTICS),
                     Control("action-updates", R.string.updates_title, Action.UPDATES).takeIf { updates },
                     Control("action-persistence", R.string.persistence_title, Action.PERSISTENCE),
                     Control("action-help", R.string.help_title, Action.HELP),

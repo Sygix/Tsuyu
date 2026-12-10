@@ -34,6 +34,7 @@ class AccessActivity : LocalizedActivity() {
                 return AccessViewModel(
                     applicationContext, { graph.broker.server.value }, token,
                     ended = graph.requestEnded, accessRevisions = graph.accessRevision, serverUpdates = graph.broker.server,
+                    fromDiagnostics = intent.getBooleanExtra(FROM_DIAGNOSTICS, false),
                 ) as T
             }
         })[AccessViewModel::class.java]
@@ -49,4 +50,6 @@ class AccessActivity : LocalizedActivity() {
         super.onResume()
         model.resumed()
     }
+
+    companion object { internal const val FROM_DIAGNOSTICS = "fromDiagnostics" }
 }

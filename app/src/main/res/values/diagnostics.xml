@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Connection diagnostics</string>
+    <string name="diagnostics_choose">Choose a detected app to check its connection and access.</string>
+    <string name="diagnostics_loading">Looking for apps that request access to Tsuyu…</string>
+    <string name="diagnostics_stopped">Tsuyu must be running to check apps. Go back to Home to start the service.</string>
+    <string name="diagnostics_empty">No apps requesting the Shizuku API were detected in this profile.</string>
+    <string name="diagnostics_unavailable">Tsuyu couldn’t check the current app connections. Try refreshing.</string>
+    <string name="diagnostics_start">Go to service startup</string>
+    <string name="diagnostics_access">Open app access</string>
+    <string name="diagnostics_return_list">Back to the list</string>
+    <string name="diagnostics_delivery">Delivery to the app</string>
+    <string name="diagnostics_attachment">App connection</string>
+    <string name="diagnostics_consent">Access</string>
+    <string name="diagnostics_unknown">Couldn’t verify</string>
+    <string name="diagnostics_observed">Delivery observed</string>
+    <string name="diagnostics_no_provider">App provider unavailable</string>
+    <string name="diagnostics_delivery_failed">Delivery failed</string>
+    <string name="diagnostics_unconfirmed">No confirmed connection</string>
+    <string name="diagnostics_attached">App connection confirmed</string>
+    <string name="diagnostics_group">Shared group connected; this app couldn’t be confirmed</string>
+    <string name="diagnostics_undecided">No decision yet</string>
+    <string name="diagnostics_allowed">Allowed</string>
+    <string name="diagnostics_refused">Refused</string>
+    <string name="diagnostics_revocation_pending">Removal pending</string>
+    <string name="diagnostics_refused_hint">In App access, allow a new request. The app will need to ask you again.</string>
+    <string name="diagnostics_revocation_hint">Open App access from Home to finish removing access.</string>
+    <string name="diagnostics_refresh_hint">Go back to the list and refresh to check again.</string>
+    <string name="diagnostics_delivery_hint">Try reopening the app, then refresh the list.</string>
+    <string name="diagnostics_open_hint">Open the app and use the feature that needs Tsuyu.</string>
+    <string name="diagnostics_known_hint">If a feature still doesn’t work, try it again in the app.</string>
+</resources>

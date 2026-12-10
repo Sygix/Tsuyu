@@ -66,6 +66,7 @@ class AccessViewModel(
     ended: Flow<ConsentEnd> = emptyFlow(),
     accessRevisions: Flow<Long> = emptyFlow(),
     serverUpdates: Flow<ITsuyuServer?> = emptyFlow(),
+    private val fromDiagnostics: Boolean = false,
 ) : ViewModel() {
     private data class Snapshot(
         val rows: List<AccessRow>,
@@ -188,7 +189,11 @@ class AccessViewModel(
 
     private fun load(): Snapshot {
         val service = server() ?: error("Start Tsuyu first")
-        val bundle = if (token == null) service.access else service.getRequest(token)
+        val bundle = when {
+            token != null -> service.getRequest(token)
+            fromDiagnostics -> service.accessForDiagnosticsRecovery
+            else -> service.access
+        }
         if (token != null && bundle.containsKey("outcome")) {
             return Snapshot(emptyList(), emptyList(), emptyList(), failureFor(ConsentOutcome.fromWire(bundle.getInt("outcome"))))
         }

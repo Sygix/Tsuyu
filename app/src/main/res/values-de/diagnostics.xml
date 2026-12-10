@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Verbindungsdiagnose</string>
+    <string name="diagnostics_choose">Wählen Sie eine erkannte App, um ihre Verbindung und ihren Zugriff zu prüfen.</string>
+    <string name="diagnostics_loading">Suche nach Apps, die Zugriff auf Tsuyu anfordern…</string>
+    <string name="diagnostics_stopped">Tsuyu muss laufen, um Apps zu prüfen. Starten Sie den Dienst auf der Startseite.</string>
+    <string name="diagnostics_empty">In diesem Profil wurde keine App erkannt, die die Shizuku-API anfordert.</string>
+    <string name="diagnostics_unavailable">Tsuyu konnte die aktuellen App-Verbindungen nicht prüfen. Versuchen Sie, die Liste zu aktualisieren.</string>
+    <string name="diagnostics_start">Zum Dienststart</string>
+    <string name="diagnostics_access">App-Zugriff öffnen</string>
+    <string name="diagnostics_return_list">Zurück zur Liste</string>
+    <string name="diagnostics_delivery">Übermittlung an die App</string>
+    <string name="diagnostics_attachment">App-Verbindung</string>
+    <string name="diagnostics_consent">Zugriff</string>
+    <string name="diagnostics_unknown">Nicht verifiziert</string>
+    <string name="diagnostics_observed">Übermittlung beobachtet</string>
+    <string name="diagnostics_no_provider">App-Anbieter nicht verfügbar</string>
+    <string name="diagnostics_delivery_failed">Übermittlung fehlgeschlagen</string>
+    <string name="diagnostics_unconfirmed">Keine bestätigte Verbindung</string>
+    <string name="diagnostics_attached">App-Verbindung bestätigt</string>
+    <string name="diagnostics_group">Gemeinsame Gruppe verbunden; App-Verbindung unbestätigt</string>
+    <string name="diagnostics_undecided">Noch keine Entscheidung</string>
+    <string name="diagnostics_allowed">Erlaubt</string>
+    <string name="diagnostics_refused">Abgelehnt</string>
+    <string name="diagnostics_revocation_pending">Entzug ausstehend</string>
+    <string name="diagnostics_refused_hint">Erlauben Sie unter App-Zugriff eine neue Anfrage. Die App muss Sie erneut um Erlaubnis bitten.</string>
+    <string name="diagnostics_revocation_hint">Öffnen Sie App-Zugriff auf der Startseite, um den Entzug abzuschließen.</string>
+    <string name="diagnostics_refresh_hint">Kehren Sie zur Liste zurück und aktualisieren Sie sie, um erneut zu prüfen.</string>
+    <string name="diagnostics_delivery_hint">Öffnen Sie die App erneut und aktualisieren Sie dann die Liste.</string>
+    <string name="diagnostics_open_hint">Öffnen Sie die App und verwenden Sie die Funktion, die Tsuyu benötigt.</string>
+    <string name="diagnostics_known_hint">Wenn eine Funktion weiterhin nicht geht, versuchen Sie es erneut in der App.</string>
+</resources>

@@ -13,6 +13,7 @@
 - **Start on the TV itself** — uses the TV's local ADB service to start Tsuyu with shell-level access. No phone, computer or wireless pairing flow required.
 - **Shizuku API compatibility** — delivers the binder to compatible apps and supports their existing Shizuku API calls.
 - **Consent you control** — review each app's request, allow or refuse it, revoke access later, or let a refused app ask again, from one « Accès des applications » list. A refused app cannot reopen the request until you allow it to ask again.
+- **Connection diagnostics** — see detected apps, whether delivery to their provider was observed, whether the app or its shared group connected, and what access was recorded. Diagnosis runs locally, leaves access unchanged, and cannot confirm that a client's features work.
 - **Designed to survive reboots and updates** — prepare automatic startup so Tsuyu resumes after the TV restarts or after one of its own updates.
 - **Updates from the TV** — in the GitHub build, check the published releases, install a verified update in one press, or turn on silent automatic updates (off by default). Store builds are updated by their store.
 - **No account or telemetry** — Tsuyu runs locally on your TV. Its only network request, in the GitHub build, is the update check against this repository's public releases.
