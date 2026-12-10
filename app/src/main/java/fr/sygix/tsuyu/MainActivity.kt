@@ -13,6 +13,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import fr.sygix.tsuyu.discovery.DiscoveryActivity
 import fr.sygix.tsuyu.ui.*
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
@@ -81,6 +82,11 @@ class MainActivity : LocalizedActivity() {
         if (action == Action.APPS) {
             model.act(action)
             startActivity(Intent(this, fr.sygix.tsuyu.access.AccessActivity::class.java))
+            return
+        }
+        if (action == Action.DISCOVERY) {
+            model.act(action)
+            startActivity(Intent(this, DiscoveryActivity::class.java))
             return
         }
         if (action == Action.SETTINGS) {

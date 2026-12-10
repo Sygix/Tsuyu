@@ -43,6 +43,9 @@
             android:name=".language.LanguageActivity"
             android:exported="false" />
         <activity
+            android:name=".discovery.DiscoveryActivity"
+            android:exported="false" />
+        <activity
             android:name=".persistence.PersistenceActivity"
             android:exported="false" />
         <activity

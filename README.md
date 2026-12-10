@@ -15,7 +15,8 @@
 - **Consent you control** — review each app's request, allow or refuse it, revoke access later, or let a refused app ask again, from one « Accès des applications » list. A refused app cannot reopen the request until you allow it to ask again.
 - **Designed to survive reboots and updates** — prepare automatic startup so Tsuyu resumes after the TV restarts or after one of its own updates.
 - **Updates from the TV** — in the GitHub build, check the published releases, install a verified update in one press, or turn on silent automatic updates (off by default). Store builds are updated by their store.
-- **No account or telemetry** — Tsuyu runs locally on your TV. Its only network request, in the GitHub build, is the update check against this repository's public releases.
+- **Compatible apps** — browse official and community lists, keep them offline, and open an app's page on the TV or scan its QR code.
+- **No account or telemetry** — in both builds, Compatible apps requests public lists from GitHub when needed. The GitHub build also checks this repository's public releases for updates.
 
 ## Getting started
 
@@ -42,6 +43,12 @@ Tsuyu follows the TV's system languages by default, using the first supported la
 ## Opening Tsuyu from another app
 
 An app can open Tsuyu to help the user set it up. Launch `fr.sygix.tsuyu.MainActivity` explicitly, without `FLAG_ACTIVITY_NEW_TASK`. On Android 14 and later, pass `ActivityOptions.makeBasic().setShareIdentityEnabled(true)`: once the service runs and the restart preparation has a result, Tsuyu shows « Revenir à <app> » to return to it. Without a shared identity, or on Android 9–13, the user returns with normal Back navigation; Tsuyu does not infer a caller name from extras or the referrer.
+
+## Find compatible apps
+
+Open **Compatible apps** from Home, even if the Tsuyu service is stopped. The [official catalog](https://github.com/Sygix/Tsuyu-compatible-apps) lists apps verified with Tsuyu. Under **Manage sources**, you can add or remove other public lists; each entry shows its publisher and destination domain. Select an entry to open its official page or bring up its QR code without launching an external app.
+
+Tsuyu requests `apps.json` through GitHub's public API only for a new or uncached source, or when you refresh it. The request names the repository and does not include installed apps or access decisions. Tsuyu keeps the last valid list and its date for each source so you can browse offline.
 
 ## Builds and stores
 

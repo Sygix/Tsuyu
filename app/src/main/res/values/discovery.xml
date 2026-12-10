@@ -1,0 +1,36 @@
+<resources>
+    <string name="discovery_title">Compatible apps</string>
+    <string name="discovery_official">Official · %1$s</string>
+    <string name="discovery_community">Community · %1$s</string>
+    <string name="discovery_community_note">Compatibility is reported by the list’s publisher.</string>
+    <string name="discovery_domain">Destination: %1$s</string>
+    <string name="discovery_sources">Manage sources</string>
+    <string name="discovery_sources_body">Refresh lists individually, or add or remove a community list.</string>
+    <string name="discovery_add">Add a GitHub repository</string>
+    <string name="discovery_repo_hint">owner/repository</string>
+    <string name="discovery_add_body">Enter a public GitHub repository as owner/repository or paste its GitHub URL.</string>
+    <string name="discovery_confirm">Check and add</string>
+    <string name="discovery_remove">Remove this source</string>
+    <string name="discovery_refresh">Refresh the official list</string>
+    <string name="discovery_loading">Loading the list…</string>
+    <string name="discovery_empty">This source has no apps yet.</string>
+    <string name="discovery_last_refresh">Last successful refresh: %1$s</string>
+    <string name="discovery_cached">Saved copy</string>
+    <string name="discovery_unavailable">Refresh failed · Showing the saved copy</string>
+    <string name="discovery_invalid">Enter a repository like owner/repository, without extra path or options.</string>
+    <string name="discovery_duplicate">This repository is already in your sources.</string>
+    <string name="discovery_limit">Remove a community source before adding another.</string>
+    <string name="discovery_not_public">The public list could not be found. Check the repository and its apps.json file.</string>
+    <string name="discovery_response">GitHub did not return a readable list. Check the repository and try again.</string>
+    <string name="discovery_feed">This repository contains an invalid list. Correct apps.json or choose another repository.</string>
+    <string name="discovery_timeout">The request took too long. Try refreshing again.</string>
+    <string name="discovery_rate_limit">GitHub has limited requests. Try again later.</string>
+    <string name="discovery_network">GitHub is unreachable. Check your connection and try again.</string>
+    <string name="discovery_storage">The lists could not be read or saved. Try again and check the TV’s storage if the problem persists.</string>
+    <string name="discovery_open">Open the official page</string>
+    <string name="discovery_qr">Show QR code</string>
+    <string name="discovery_qr_body">Scan with a phone or tablet to open the page.</string>
+    <string name="discovery_qr_error">The QR code could not be displayed. Go back and open the page on the TV.</string>
+    <string name="discovery_open_error">The page could not be opened on this TV. Use the QR code instead.</string>
+    <string name="discovery_back">Back</string>
+</resources>
