@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package fr.sygix.tsuyu.update
+package fr.sygix.tsuyu.ui
 
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -12,8 +12,8 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 
 object QrCode {
-    fun bitmap(text: String, size: Int): Bitmap {
-        val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, mapOf(EncodeHintType.MARGIN to 2))
+    fun bitmap(text: String, size: Int, margin: Int = 2): Bitmap {
+        val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, mapOf(EncodeHintType.MARGIN to margin))
         val pixels = IntArray(size * size) { index -> if (matrix[index % size, index / size]) DARK else LIGHT }
         return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
     }

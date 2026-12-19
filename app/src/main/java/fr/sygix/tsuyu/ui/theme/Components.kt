@@ -18,9 +18,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -51,23 +55,31 @@ fun BrandHeader(home: Boolean, modifier: Modifier = Modifier) {
 
 @Composable
 fun TvAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, selected: Boolean = false, destructive: Boolean = false) {
+    TvAction(onClick, modifier, enabled, destructive) {
+        Text(label, fontSize = TsuyuType.action, modifier = Modifier.weight(1f))
+        if (selected) Text("✓", fontSize = TsuyuType.action, modifier = Modifier.testTag("language-check"))
+    }
+}
+
+@Composable
+fun TvAction(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, destructive: Boolean = false, content: @Composable RowScope.() -> Unit) {
+    var focused by remember { mutableStateOf(false) }
     val container = if (destructive) TsuyuColors.errorContainer else TsuyuColors.surface
-    val content = if (destructive) TsuyuColors.error else TsuyuColors.text
+    val textColor = if (destructive) TsuyuColors.error else TsuyuColors.text
     val focusedContainer = if (destructive) TsuyuColors.error else TsuyuColors.primary
     val focusedContent = if (destructive) TsuyuColors.errorContainer else TsuyuColors.onPrimary
     Button(
-        onClick = onClick, enabled = enabled, modifier = modifier,
+        onClick = onClick, enabled = enabled, modifier = modifier.onFocusChanged { focused = it.isFocused },
         colors = ButtonDefaults.colors(
-            containerColor = container, contentColor = content,
+            containerColor = if (focused) focusedContainer else container,
+            contentColor = if (focused) focusedContent else textColor,
             focusedContainerColor = focusedContainer, focusedContentColor = focusedContent,
             pressedContainerColor = focusedContainer, pressedContentColor = focusedContent,
             disabledContainerColor = TsuyuColors.surface.copy(alpha = 0.5f), disabledContentColor = TsuyuColors.secondary.copy(alpha = 0.6f),
         ),
         scale = ButtonDefaults.scale(focusedScale = 1.03f),
-    ) {
-        Text(label, fontSize = TsuyuType.action, modifier = Modifier.weight(1f))
-        if (selected) Text("✓", fontSize = TsuyuType.action, modifier = Modifier.testTag("language-check"))
-    }
+        content = content,
+    )
 }
 
 @Composable

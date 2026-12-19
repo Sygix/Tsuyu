@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin
 
 enum class Screen { HOME, SETUP, HELP, DETAILS, PERSISTENCE, EXPIRY, UPDATES }
-enum class Action { ENABLE, START, CANCEL, REAUTHORIZE, SETTINGS, HELP, DETAILS, BACK, REFRESH, APPS, DIAGNOSTICS, PERSISTENCE, EXPIRY, DISABLE_EXPIRY, RENEW, DISABLE_PERSISTENCE, RETURN, UPDATES, UPDATE, CHECK, AUTO, PRERELEASES, LANGUAGE, STOP, KEEP_RUNNING, CONFIRM_STOP, RETRY_RESUME, RESUME_HOME }
+enum class Action { ENABLE, START, CANCEL, REAUTHORIZE, SETTINGS, HELP, DETAILS, BACK, REFRESH, APPS, DIAGNOSTICS, DISCOVERY, PERSISTENCE, EXPIRY, DISABLE_EXPIRY, RENEW, DISABLE_PERSISTENCE, RETURN, UPDATES, UPDATE, CHECK, AUTO, PRERELEASES, LANGUAGE, STOP, KEEP_RUNNING, CONFIRM_STOP, RETRY_RESUME, RESUME_HOME }
 data class Control(val id: String, val label: Int, val action: Action, val args: List<Any> = emptyList(), val enabled: Boolean = true)
 interface ScreenUi {
     val screen: Screen
@@ -123,7 +123,7 @@ class HomeViewModel(
     fun died() {
         coordinator.died()
         val current = navigation.value
-        if (current.screen == Screen.HOME && current.returnFocus !in listOf("action-language", "action-diagnostics")) {
+        if (current.screen == Screen.HOME && current.returnFocus !in listOf("action-language", "action-diagnostics", "action-discovery")) {
             navigation.value = Navigation()
         }
     }
@@ -173,6 +173,7 @@ class HomeViewModel(
             Action.SETTINGS -> Unit
             Action.APPS -> navigation.value = navigation.value.copy(returnFocus = "action-apps")
             Action.DIAGNOSTICS -> navigation.value = navigation.value.copy(returnFocus = "action-diagnostics")
+            Action.DISCOVERY -> navigation.value = navigation.value.copy(returnFocus = "action-discovery")
             Action.PERSISTENCE -> navigation.value = navigation.value.copy(returnFocus = "action-persistence")
             Action.UPDATES -> navigation.value = navigation.value.copy(returnFocus = "action-updates")
             Action.LANGUAGE -> navigation.value = navigation.value.copy(returnFocus = "action-language")
@@ -285,6 +286,7 @@ class HomeViewModel(
                     stopTarget?.let { Control("action-stop", R.string.stop_tsuyu, Action.STOP) },
                     Control("action-apps", R.string.access_apps, Action.APPS).takeUnless { stopping },
                     Control("action-diagnostics", R.string.diagnostics_title, Action.DIAGNOSTICS),
+                    Control("action-discovery", R.string.discovery_title, Action.DISCOVERY),
                     Control("action-updates", R.string.updates_title, Action.UPDATES).takeIf { updates },
                     Control("action-persistence", R.string.persistence_title, Action.PERSISTENCE),
                     Control("action-help", R.string.help_title, Action.HELP),
