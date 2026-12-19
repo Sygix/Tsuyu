@@ -14,6 +14,7 @@
 
 - [x] 3.1 Before UI implementation, update the existing « Tsuyu · Material 3 TV » Penpot file with the discovery list, app details, official and community source management, and separate link and QR actions. Show offline and invalid-source states, the QR fallback and D-pad focus on entry and return, and share the board links and exported TV previews.
 - [x] 3.2 Add Home discovery, entry details, source form and link/QR actions, with five-language resources and test tags. Test focus restoration, Back, removal/offline, invalid input, QR with a handler available (no external launch) and the missing-handler fallback with Compose at `@Config(qualifiers = "w960dp-h540dp-xhdpi")`. Update the README and any user-facing network disclosure to include discovery requests on both builds.
+- [x] 3.3 Update the Discovery mockups with category labels. Test that the category appears in the list and details in the current app language and that a fetched list without a supported category leaves any valid saved copy intact.
 
 ## 4. Integration
 

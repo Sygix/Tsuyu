@@ -72,10 +72,25 @@ internal class GitHubCatalogTest {
             empty.replace("1", "2"), empty.replace("1", "\"1\""), empty + "{}",
             feed().replace("org.example.app", "invalid-package"), feed().replace("Example", " "),
             feed().replace("Example", "\\u202Eexample"), feed().replace("Example", "x".repeat(81)),
-            feed().replace("Example", "x\\nnext"), feed().replace("Used through Tsuyu", "x".repeat(261)),
+            feed().replace("Example", "x\\nnext"), feed().replace("An app for Android TV", "x".repeat(261)),
             """{"schemaVersion":1,"apps":[${List(201) { "{}" }.joinToString(",")}]}""",
             """{"schemaVersion":1,"apps":[$record,$record]}""",
         )) assertProblem(CatalogProblem.FEED, response(200, envelope(invalid)))
+    }
+
+    @Test fun readsKnownCategoriesAndRejectsUnsupportedFeeds() = runBlocking {
+        val other = record.replace("org.example.app", "org.example.other").replace("\"tools\"", "\"personalization\"")
+        val text = """{"schemaVersion":1,"apps":[$record,$other]}"""
+        val fetched = response(200, envelope(text)).fetch(source)
+        assertEquals(listOf(CatalogCategory.TOOLS, CatalogCategory.PERSONALIZATION), fetched.apps.map { it.category })
+        assertEquals(fetched.apps, CatalogFeed.parse(fetched.text))
+        val missing = other.replace(",\"category\":\"personalization\"", "")
+        val invalidEntries = listOf(missing) + listOf("\"games\"", "[]", "true", "null").map {
+            other.replace("\"personalization\"", it)
+        }
+        for (invalid in invalidEntries) {
+            assertProblem(CatalogProblem.FEED, response(200, envelope("""{"schemaVersion":1,"apps":[$record,$invalid]}""")))
+        }
     }
 
     private suspend fun assertProblem(expected: CatalogProblem, reader: GitHubCatalog) {
@@ -103,6 +118,6 @@ internal class GitHubCatalogTest {
 
     private companion object {
         const val empty = """{"schemaVersion":1,"apps":[]}"""
-        const val record = """{"packageName":"org.example.app","name":"Example","summary":"Used through Tsuyu","url":"https://example.org/project"}"""
+        const val record = """{"packageName":"org.example.app","name":"Example","summary":"An app for Android TV","url":"https://example.org/project","category":"tools"}"""
     }
 }

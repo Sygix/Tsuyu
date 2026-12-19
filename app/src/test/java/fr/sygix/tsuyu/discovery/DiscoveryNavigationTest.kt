@@ -98,6 +98,25 @@ internal class DiscoveryNavigationTest {
         assertTrue(model.ui.value.page is DiscoveryPage.Details)
     }
 
+    @Test
+    @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
+    fun showsLocalizedCategoriesWithoutAddingAFocusStop() {
+        show { error("Unexpected external navigation") }
+        val first = "discovery-entry-${official.id}/org.example.one"
+        val second = "discovery-entry-${official.id}/org.example.two"
+        compose.onNodeWithTag(first).assertIsFocused().assertTextContains("App one").assertTextContains("· Personnalisation")
+        press(first, Key.DirectionCenter)
+        compose.onNodeWithTag("discovery-category", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("Personnalisation")
+        compose.onNodeWithTag("discovery-open").assertIsFocused()
+        back()
+        compose.onNodeWithTag(first).assertIsFocused()
+        press(first, Key.DirectionDown)
+        compose.onNodeWithTag(second).assertIsFocused().assertTextContains("App two").assertTextContains("· Outils")
+        press(second, Key.DirectionCenter)
+        compose.onNodeWithTag("discovery-category", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("Outils")
+        compose.onNodeWithTag("discovery-open").assertIsFocused()
+    }
+
     @Test fun invalidAddStaysEditableAndRemovalPreservesOfflineOfficialRows() {
         show { error("Unexpected external navigation") }
         val first = "discovery-entry-${official.id}/org.example.one"
@@ -130,11 +149,12 @@ internal class DiscoveryNavigationTest {
 
     @Test fun showsCommunityDestinationBeforeActivationWithLargeTextAndLongContent() {
         val host = List(3) { "a".repeat(62) }.joinToString(".") + ".example.org"
-        val record = """{"packageName":"org.example.longapp","name":"${"Title ".repeat(13)}","summary":"${"Long summary ".repeat(20)}","url":"https://$host/project"}"""
+        val record = """{"packageName":"org.example.longapp","name":"${"Title ".repeat(13)}","summary":"${"Long summary ".repeat(20)}","url":"https://$host/project","category":"tools"}"""
         val text = """{"schemaVersion":1,"apps":[$record]}"""
         val longer = CatalogDocument(text, CatalogFeed.parse(text))
         val launches = mutableListOf<Intent>()
         show(community = longer, official = document(), fontScale = 1.4f, launch = launches::add)
+        compose.onNodeWithText("· Tools", useUnmergedTree = true).assertIsDisplayed()
         press("discovery-entry-${repo.id}/org.example.longapp", Key.DirectionCenter)
         compose.onNodeWithTag("discovery-identity").assertIsDisplayed()
         compose.onNodeWithTag("discovery-domain", useUnmergedTree = true).assertIsDisplayed()
@@ -186,7 +206,8 @@ internal class DiscoveryNavigationTest {
 
     private fun document(vararg ids: String): CatalogDocument {
         val records = ids.joinToString(",") {
-            """{"packageName":"org.example.$it","name":"App $it","summary":"Uses Tsuyu.","url":"https://example.org/$it"}"""
+            val category = if (it == "one") "personalization" else "tools"
+            """{"packageName":"org.example.$it","name":"App $it","summary":"An app for Android TV.","url":"https://example.org/$it","category":"$category"}"""
         }
         val text = """{"schemaVersion":1,"apps":[$records]}"""
         return CatalogDocument(text, CatalogFeed.parse(text))

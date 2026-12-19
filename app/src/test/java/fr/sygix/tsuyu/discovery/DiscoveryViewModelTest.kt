@@ -47,14 +47,22 @@ internal class DiscoveryViewModelTest {
         val requested = mutableListOf<CatalogRepository>()
         val model = DiscoveryViewModel(CatalogStore(data), { repo ->
             requested += repo
-            problem?.let { throw CatalogException(it) }
-            empty
+            when (val failure = problem) {
+                CatalogProblem.FEED -> {
+                    val invalid = first.text.replace("\"tools\"", "\"games\"")
+                    CatalogDocument(invalid, CatalogFeed.parse(invalid))
+                }
+                null -> empty
+                else -> throw CatalogException(failure)
+            }
         }, clock = { 300 })
         try {
             val ui = model.ui
             ui.first { !it.reading }
             assertTrue(requested.isEmpty())
             assertEquals(first.apps, ui.value.sources.first().snapshot?.apps)
+            assertEquals(CatalogCategory.TOOLS, ui.value.sources.first().snapshot?.apps?.single()?.category)
+            assertEquals(CatalogCategory.PERSONALIZATION, ui.value.sources.last().snapshot?.apps?.single()?.category)
 
             model.refresh(official)
             runCurrent()
@@ -257,7 +265,8 @@ internal class DiscoveryViewModelTest {
 
     private fun document(vararg ids: String): CatalogDocument {
         val records = ids.joinToString(",") {
-            """{"packageName":"org.example.$it","name":"App $it","summary":"Uses Tsuyu.","url":"https://example.org/$it"}"""
+            val category = if (it == "two") "personalization" else "tools"
+            """{"packageName":"org.example.$it","name":"App $it","summary":"An app for Android TV.","url":"https://example.org/$it","category":"$category"}"""
         }
         val text = """{"schemaVersion":1,"apps":[$records]}"""
         return CatalogDocument(text, CatalogFeed.parse(text))

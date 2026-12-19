@@ -50,7 +50,7 @@ An app can open Tsuyu to help the user set it up. Launch `fr.sygix.tsuyu.MainAct
 
 ## Find compatible apps
 
-Open **Compatible apps** from Home, even if the Tsuyu service is stopped. The [official catalog](https://github.com/Sygix/Tsuyu-compatible-apps) lists apps verified with Tsuyu. Under **Manage sources**, you can add or remove other public lists; each entry shows its publisher and destination domain. Select an entry to open its official page or bring up its QR code without launching an external app.
+Open **Compatible apps** from Home, even if the Tsuyu service is stopped. The [official catalog](https://github.com/Sygix/Tsuyu-compatible-apps) lists apps verified with Tsuyu. Under **Manage sources**, you can add or remove other public lists. Each entry describes what the app does and shows its primary category, publisher and destination domain. Select an entry to open its official page or bring up its QR code without launching an external app.
 
 Tsuyu requests `apps.json` through GitHub's public API only for a new or uncached source, or when you refresh it. The request names the repository and does not include installed apps or access decisions. Tsuyu keeps the last valid list and its date for each source so you can browse offline.
 

@@ -32,7 +32,18 @@ internal value class CatalogRepository private constructor(val id: String) {
     }
 }
 
-internal data class CatalogApp(val packageName: String, val name: String, val summary: String, val page: URI) {
+internal enum class CatalogCategory(val id: String) {
+    TOOLS("tools"),
+    PERSONALIZATION("personalization"),
+}
+
+internal data class CatalogApp(
+    val packageName: String,
+    val name: String,
+    val summary: String,
+    val page: URI,
+    val category: CatalogCategory,
+) {
     val domain: String get() = page.rawAuthority
 }
 
@@ -67,7 +78,15 @@ internal object CatalogFeed {
             val record = item as? JsonObject ?: invalid()
             val id = record.field("packageName", 255)
             if (!packageName.matches(id) || !seen.add(id)) invalid()
-            CatalogApp(id, record.field("name", 80), record.field("summary", 260), page(record.field("url", 1024)))
+            val categoryId = record.field("category", 80)
+            val category = CatalogCategory.entries.firstOrNull { it.id == categoryId } ?: invalid()
+            CatalogApp(
+                id,
+                record.field("name", 80),
+                record.field("summary", 260),
+                page(record.field("url", 1024)),
+                category,
+            )
         }
     }
 

@@ -142,7 +142,13 @@ private fun EntryRow(entry: CatalogEntry, modifier: Modifier, open: () -> Unit) 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(3f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(entry.app.name, fontSize = TsuyuType.action, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        entry.app.name, modifier = Modifier.weight(1f, fill = false),
+                        fontSize = TsuyuType.action, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                    Text("· ${categoryLabel(entry.app.category)}", fontSize = TsuyuType.supporting)
+                }
                 Text(entry.app.summary, fontSize = TsuyuType.supporting, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Column(Modifier.weight(2f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -291,6 +297,10 @@ private fun EntryDetails(
                 up = focus.getValue(identity)
                 right = focus.getValue(open)
             }.actionFocus(description, focus)) {
+                Text(
+                    categoryLabel(entry.app.category), fontSize = TsuyuType.supporting,
+                    color = TsuyuColors.secondary, modifier = Modifier.testTag("discovery-category"),
+                )
                 DiscoveryText(entry.app.summary)
                 if (entry.repository != CatalogRepository.official) DiscoveryText(stringResource(R.string.discovery_community_note))
             }
@@ -403,6 +413,12 @@ private fun DiscoveryHeading(title: String) {
 @Composable
 private fun DiscoveryText(text: String, strong: Boolean = false) =
     Text(text, fontSize = TsuyuType.body, color = if (strong) TsuyuColors.text else TsuyuColors.secondary)
+
+@Composable
+private fun categoryLabel(category: CatalogCategory) = stringResource(when (category) {
+    CatalogCategory.TOOLS -> R.string.discovery_category_tools
+    CatalogCategory.PERSONALIZATION -> R.string.discovery_category_personalization
+})
 
 @Composable
 private fun sourceLabel(repository: CatalogRepository) = stringResource(

@@ -5,11 +5,11 @@ Help TV users find apps that use Tsuyu or the Shizuku API and work with a TV rem
 ## ADDED Requirements
 
 ### Requirement: Official and user-added discovery sources
-Tsuyu SHALL offer a discovery screen from Home in both builds independently of service state. A dedicated public GitHub repository SHALL provide the official list. Users SHALL be able to explicitly add and remove other public GitHub repositories with the same format. Every entry SHALL identify its source, and third-party claims SHALL be distinguished from Tsuyu's official list.
+Tsuyu SHALL offer a discovery screen from Home in both builds independently of service state. A dedicated public GitHub repository SHALL provide the official list. Users SHALL be able to explicitly add and remove other public GitHub repositories with the same format. Every entry SHALL identify its source and include one supported primary category (`tools` or `personalization`). Third-party claims SHALL be distinguished from Tsuyu's official list.
 
 #### Scenario: Official list and criteria
 - **WHEN** the user opens the discovery screen
-- **THEN** the built-in official source is available without user configuration; its published entries identify a TV-usable app, how it uses Tsuyu or the Shizuku API, and an official destination, with documented verification against Tsuyu on a TV before inclusion
+- **THEN** the built-in official source is available without user configuration; its published entries describe what each TV-usable app does, give it one primary category and link to an official destination, with documented verification against Tsuyu on an Android TV device or emulator before inclusion
 
 #### Scenario: Add and remove a community repository
 - **WHEN** the user confirms a new public repository that publishes a valid list or explicitly removes a configured community source
@@ -38,12 +38,16 @@ Tsuyu SHALL retain each source's last valid list and allow explicit refresh. It 
 - **WHEN** the network is unavailable, the endpoint fails, returns invalid content or exceeds the deadline
 - **THEN** a previously valid list remains readable with its last successful refresh and unavailable status, while a source without cached data shows an actionable unavailable state; working sources remain usable
 
+#### Scenario: An entry omits its category or uses an unsupported one
+- **WHEN** a fetched list includes an entry with no supported primary category
+- **THEN** Tsuyu rejects the list as invalid and does not replace any saved copy
+
 #### Scenario: Empty or offline after reboot
 - **WHEN** a repository validly lists no apps, or the TV is reopened offline after a reboot
 - **THEN** a successful empty list is distinguishable from unavailable data; only the last valid cached data is shown where available
 
 ### Requirement: External official pages and remote navigation
-Each entry SHALL identify the app, its stated use and the destination domain. Tsuyu SHALL offer separate actions to open the official HTTPS page and show its QR code, including when a TV handler is available. It SHALL neither download an APK nor install an app or authorize access. Screen actions SHALL follow `tv-navigation`.
+Each entry SHALL identify the app, what it does and the destination domain. Its primary category SHALL appear in the list and details using the current app language. Tsuyu SHALL offer separate actions to open the official HTTPS page and show its QR code, including when a TV handler is available. It SHALL neither download an APK nor install an app or authorize access. Screen actions SHALL follow `tv-navigation`.
 
 #### Scenario: Open a destination
 - **WHEN** the user selects an app and chooses to open its official page

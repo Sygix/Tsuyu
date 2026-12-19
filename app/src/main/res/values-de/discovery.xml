@@ -1,5 +1,7 @@
 <resources>
     <string name="discovery_title">Kompatible Apps</string>
+    <string name="discovery_category_tools">Tools</string>
+    <string name="discovery_category_personalization">Personalisierung</string>
     <string name="discovery_official">Offiziell · %1$s</string>
     <string name="discovery_community">Community · %1$s</string>
     <string name="discovery_community_note">Die Angabe zur Kompatibilität stammt vom Herausgeber der Liste.</string>

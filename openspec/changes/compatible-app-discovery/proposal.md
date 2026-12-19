@@ -7,7 +7,7 @@ Users setting up Tsuyu need a short, TV-usable list of things they can do with i
 ## What Changes
 
 - Add a discovery screen with one official source in a dedicated public GitHub repository and optional user-added public GitHub repositories.
-- List TV-usable Tsuyu or Shizuku clients with their source and compatibility claim. Retain the last valid list from each source for offline use.
+- List TV-usable Tsuyu or Shizuku clients with an app summary, one primary category and the source of the compatibility claim. Retain the last valid list from each source for offline use.
 - Offer distinct actions to open the official page on the TV or show its QR code. Discovery does not install apps or give them access.
 
 ## Capabilities
