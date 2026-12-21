@@ -1,0 +1,32 @@
+## MODIFIED Requirements
+
+### Requirement: Update screen navigation
+In standalone builds, Home and « Paramètres » SHALL offer a « Mises à jour » tile. The update screen SHALL show the installed version, status, progress, last result with cause, « Dernière vérification » and a non-focusable « Notes de version » QR code, then an action grid: « Mettre à jour vers X » when offered, « Rechercher les mises à jour », « Mises à jour automatiques » and « Inclure les préversions ». It SHALL follow the Remote focus contract.
+
+#### Scenario: Initial focus
+- **WHEN** the screen opens
+- **THEN** « Mettre à jour vers X » holds focus when present, otherwise « Rechercher les mises à jour »
+
+#### Scenario: Edges and Back
+- **WHEN** the user presses a direction at the grid edges or Back
+- **THEN** focus does not wrap, Left at the content edge enters the rail, and Back returns to the initiating « Mises à jour » tile on Home or in « Paramètres »
+
+#### Scenario: Release notes and last check
+- **WHEN** the screen shows a current or offered version and a check has completed at least once
+- **THEN** the QR code encodes that version's release-notes page and « Dernière vérification » shows the date and time of the last completed check; neither takes focus
+
+#### Scenario: Toggles and running operation
+- **WHEN** the user activates a toggle tile or a check/download is running
+- **THEN** the tile keeps focus with its new state as text; during work, unavailable tiles are not focusable and Back stays available
+
+#### Scenario: Return from preparation
+- **WHEN** the user returns from the persistence explanation or Android settings
+- **THEN** focus returns to the initiating action when present, otherwise to the current main action
+
+#### Scenario: Focused action disappears
+- **WHEN** an offer disappears, or a check or an update starts while the focused action becomes unavailable
+- **THEN** focus moves to « Rechercher les mises à jour » when it is available, otherwise to the first available tile, otherwise to the active rail entry under the Remote focus contract
+
+#### Scenario: State after reboot
+- **WHEN** the screen opens after a TV reboot
+- **THEN** the tile and screen show the stored last result and « Dernière vérification », and no download in progress is claimed
