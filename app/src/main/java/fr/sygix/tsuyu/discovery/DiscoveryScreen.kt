@@ -430,7 +430,7 @@ private fun sourceLabel(repository: CatalogRepository) = stringResource(
 private fun SourceStatus(source: CatalogSource, reading: Boolean) {
     if (source.loading || reading) LoadingList()
     source.snapshot?.let {
-        val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+        val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ROOT
         val date = remember(locale, it.updatedAt) {
             DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(it.updatedAt))
         }
