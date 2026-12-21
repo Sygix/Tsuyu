@@ -8,6 +8,12 @@ updates:
       prefix: chore(deps)
     cooldown:
       default-days: 7
+    ignore:
+      # CodeQL does not support Kotlin 2.5 yet
+      - dependency-name: "org.jetbrains.kotlin:*"
+        versions: [">= 2.5.0"]
+      - dependency-name: "org.jetbrains.kotlin.*"
+        versions: [">= 2.5.0"]
     groups:
       gradle:
         patterns: ["*"]
