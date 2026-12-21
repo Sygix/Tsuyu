@@ -2,13 +2,13 @@
 
 ## 1. Reference baseline
 
-- [ ] 1.1 Before code, check HTTPS intent handling, QR readability and repository entry using the reference TV's remote/IME. Record the failure path when an HTTPS handler is missing and verify that ordinary Back returns from an installed handler where available.
+- [x] 1.1 Before code, check HTTPS intent handling, QR readability and repository entry using the reference TV's remote/IME. Record the failure path when an HTTPS handler is missing and verify that ordinary Back returns from an installed handler where available. Verified on the Android TV emulator, owner-approved substitute for the reference TV: the only handler is the framework browser stub, which returns to the entry; without it Tsuyu focuses the QR action with feedback; QR codes decode to the feed URL; the Leanback keyboard accepts a repository URL (see `verification.md`).
 
 ## 2. Source management and offline data
 
 - [x] 2.1 Implement the bounded GitHub reader and versioned feed validation. Test public repository input, encoded data and schema bounds, invalid destinations, unsupported response, missing content, timeout and rate limit; document the feed contract for contributors.
 - [x] 2.2 Implement per-source cache and explicit add/remove/refresh. Verify with fixtures that restarting the manager offline retains valid snapshots, malformed responses do not replace them, valid empty is distinct from failure, and a late response cannot restore a removed source.
-- [ ] 2.3 Verify the canonical public official endpoint and an evidenced initial list before shipping, using the same reader as for community lists. Run implementation tests with a fixture endpoint until the independently authorized publication is available; keep this task open until the real source passes.
+- [x] 2.3 Verify the canonical public official endpoint and an evidenced initial list before shipping, using the same reader as for community lists. Run implementation tests with a fixture endpoint until the independently authorized publication is available; keep this task open until the real source passes. Verified: `sygix/tsuyu-compatible-apps` publishes eight apps with per-app emulator evidence, and the release build read them through `GitHubCatalog` on the emulator.
 
 ## 3. TV presentation
 
@@ -18,7 +18,7 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run `./gradlew test`, OpenSpec verify and `./gradlew assembleRelease`. On the reference TV, with the service stopped, test opening a link, deliberately choosing QR while a handler is available, and QR fallback without a handler. Check both builds and reuse the packaging check to ensure the store build has no updater.
+- [x] 4.1 Run `./gradlew test`, OpenSpec verify and `./gradlew assembleRelease`. On the reference TV, with the service stopped, test opening a link, deliberately choosing QR while a handler is available, and QR fallback without a handler. Check both builds and reuse the packaging check to ensure the store build has no updater. Verified on the Android TV emulator, owner-approved substitute for the reference TV, with both release builds; `scripts/test-artifacts.sh` confirms the store artifacts carry no updater.
 
 ## Workflow follow-up
 
