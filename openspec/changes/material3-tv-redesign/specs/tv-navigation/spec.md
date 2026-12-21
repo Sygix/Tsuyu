@@ -367,7 +367,7 @@ Before the first verified start, « Configurer » SHALL open a numbered assistan
 
 #### Scenario: Help before the Android dialog
 - **WHEN** the assistant reaches authorization and Tsuyu has never recorded a successful authentication with its key
-- **THEN** a help screen shows the mascot and a diagram of the Android dialog with « Toujours autoriser » ticked and « Autoriser » highlighted at its position in that dialog; « J'ai compris » holds focus, and only its activation starts the authentication that shows the dialog
+- **THEN** a help screen shows the mascot and a diagram of the Android dialog with « Toujours autoriser » ticked and « Autoriser » highlighted at its position in that dialog; the text names « Autoriser » without stating where it is; « J'ai compris » holds focus, and only its activation starts the authentication that shows the dialog
 
 #### Scenario: Steps already satisfied
 - **WHEN** developer options or USB debugging are already on, or the key already authenticated once
