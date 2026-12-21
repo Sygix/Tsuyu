@@ -6,7 +6,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 0. Prerequisites
 
-- [ ] 0.1 The code refactor change is merged on main. Done when its PR is merged and `./gradlew test` passes on main.
+- [ ] 0.1 The `code-refactor` change (PR #60) is merged on main. Done when its PR is merged and `./gradlew test` passes on main.
 - [ ] 0.2 Before any UI code, open the Android « Autoriser le débogage USB ? » dialog on the TCL Google TV running Android 14 with an unknown key. Record, as text with no personal data, the position of « Toujours autoriser » and « Autoriser » and which control has initial focus. Done when the result is in the PR description and the help-screen diagram follows it.
 - [ ] 0.3 Refresh every board code cited in proposal.md, design.md and the specs against the finished mockup. Done when each cited code names an existing board with the described content, or the documents are updated in the same PR.
 

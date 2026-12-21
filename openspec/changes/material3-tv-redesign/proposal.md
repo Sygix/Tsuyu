@@ -42,7 +42,7 @@ None.
 
 ## Dependencies
 
-- **The code refactor change lands first.** It is a separate, behavior-preserving OpenSpec change in its own PR that prepares the code (typed per-screen state, shared components) without visible change. Implementation of this change starts once it is merged.
+- **The `code-refactor` change (PR #60) lands first.** It is a separate, behavior-preserving OpenSpec change in its own PR that prepares the code (typed per-screen state, shared components) without visible change. Implementation of this change starts once it is merged.
 - Builds on the current specs on main and on four open changes. It restyles their screens and refers to their behavior instead of redefining it:
   - `manual-service-stop`: the stop, pause and resume semantics are unchanged; this change only moves the entry points and renames the paused action « Reprendre ».
   - `temporary-client-access`: the two temporary lifetimes are unchanged; this change replaces its duration step with the four-choice grid and modifies the requirements it last wrote.

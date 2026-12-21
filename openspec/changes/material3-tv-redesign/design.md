@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for motivation. Baseline: main at `12c2bc1` (v0.8.0), with the four open changes partly implemented, plus the code refactor change, which lands first.
+See proposal.md for motivation. Baseline: main at `12c2bc1` (v0.8.0), with the four open changes partly implemented, plus the `code-refactor` change (PR #60), which lands first.
 
 Observed implementation before the refactor:
 
@@ -119,7 +119,7 @@ The position of « Autoriser » in the Android debugging dialog was seen on an e
 
 No data migration.
 
-1. The code refactor change is merged first.
+1. The `code-refactor` change (PR #60) is merged first.
 2. This change adds tokens and components, then the scaffold, host and `Navigator`, then sections, first launch, the Home hub and consent. Each step keeps not-yet-migrated screens working through the host, as tasks.md states.
 3. The final task removes the five section activities (persistence, diagnostics, discovery, language, update) with their manifest entries, the old presentation types, unused strings and the old layout tests. It also updates `scripts/check-artifacts.sh` to detect the standalone updater from its dex marker instead of the update activity's manifest entry.
 
