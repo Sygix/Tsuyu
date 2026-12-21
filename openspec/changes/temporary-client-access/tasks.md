@@ -2,7 +2,7 @@
 
 ## 1. Reference baseline
 
-- [ ] 1.1 Before code, use the Shizuku API demo on the reference TV to verify process observation independently of callback death: compare authenticated attaching UID/PID, app backgrounding, process death and later reattachment. Record the evidence that distinguishes process instances and whether the supported observation path can be relied on; include a daemon UserService and distinguish going Home from actual disconnect.
+- [x] 1.1 Before code, use the Shizuku API demo on the reference TV to verify process observation independently of callback death: compare authenticated attaching UID/PID, app backgrounding, process death and later reattachment. Record the evidence that distinguishes process instances and whether the supported observation path can be relied on; include a daemon UserService and distinguish going Home from actual disconnect. Verified on the Android TV emulator, owner-approved substitute for the reference TV: each demo process instance attached with its own PID; going Home kept the process, its connection and the grant; killing one of two demo processes kept the connection grant and the daemon UserService; killing the last process expired the grant and stopped the daemon (see `verification.md`).
 
 ## 2. Server authorization
 
@@ -16,7 +16,7 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run `./gradlew test`, OpenSpec verify and `./gradlew assembleRelease`. On the reference TV, use the upstream demo to check both lifetimes through real `requestPermission`, attachment/death and process/UserService operations. Verify that a daemon survives ordinary disconnect with a still-effective grant but is stopped on the last connection's expiry, and that reboot and compatible update preserve only durable decisions.
+- [x] 4.1 Run `./gradlew test`, OpenSpec verify and `./gradlew assembleRelease`. On the reference TV, use the upstream demo to check both lifetimes through real `requestPermission`, attachment/death and process/UserService operations. Verify that a daemon survives ordinary disconnect with a still-effective grant but is stopped on the last connection's expiry, and that reboot and compatible update preserve only durable decisions. Verified on the Android TV emulator, owner-approved substitute for the reference TV with the upstream demo: both durations through a real `requestPermission`, process and UserService operations, daemon survival on ordinary disconnect and stop on last-connection expiry, and only the permanent decision kept across reboot and compatible update (see `verification.md`).
 
 ## Workflow follow-up
 

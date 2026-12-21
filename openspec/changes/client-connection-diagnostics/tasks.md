@@ -2,7 +2,7 @@
 
 ## 1. Reference baseline
 
-- [ ] 1.1 Before code, check installed candidate enumeration and delivery/attachment signals on the reference TV with the upstream demo and a fixture that requests the API but does not attach. Record available metadata and distinguish a successful provider call from a completed client attachment.
+- [x] 1.1 Before code, check installed candidate enumeration and delivery/attachment signals on the reference TV with the upstream demo and a fixture that requests the API but does not attach. Record available metadata and distinguish a successful provider call from a completed client attachment. Verified on the Android TV emulator, owner-approved substitute for the reference TV with the upstream demo and a fixture whose provider accepts `sendBinder` without attaching: installed candidates are listed before any contact, and a provider call shows delivery without a confirmed connection while the demo shows both (see `verification.md`).
 
 ## 2. Local snapshot
 
@@ -16,7 +16,7 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run `./gradlew test` and OpenSpec verify. Build with `./gradlew assembleRelease` and verify on the reference TV with the Shizuku API demo: first detection, attachment, refusal, stopped service, reconnect with a fresh binder and focus restoration.
+- [x] 4.1 Run `./gradlew test` and OpenSpec verify. Build with `./gradlew assembleRelease` and verify on the reference TV with the Shizuku API demo: first detection, attachment, refusal, stopped service, reconnect with a fresh binder and focus restoration. Verified on the Android TV emulator, owner-approved substitute for the reference TV: first detection, attachment, refusal with access-management recovery, stopped service, reconnect after a fresh binder and focus restoration pass (see `verification.md`).
 
 ## Workflow follow-up
 

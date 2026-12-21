@@ -2,7 +2,7 @@
 
 ## 1. Reference baseline
 
-- [ ] 1.1 Before code, exercise the existing authenticated exit and cleanup on the reference TV using the Shizuku API demo: capture binder death, owned process and UserService exit, and verify that normal startup recovers without changing debugging. Document any discrepancy before relying on the hook.
+- [x] 1.1 Before code, exercise the existing authenticated exit and cleanup on the reference TV using the Shizuku API demo: capture binder death, owned process and UserService exit, and verify that normal startup recovers without changing debugging. Document any discrepancy before relying on the hook. Verified on the Android TV emulator, owner-approved substitute for the reference TV: confirmed shutdown ended the server, the demo's daemon and non-daemon UserServices and its `newProcess` child; the demo observed binder death with `pingBinder()` false; explicit start recovered without a new key prompt and `adb_enabled` stayed unchanged (see `verification.md`).
 
 ## 2. Lifecycle and persistence
 
@@ -17,7 +17,7 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run `./gradlew test` and the OpenSpec verify workflow. Build with `./gradlew assembleRelease` and validate on the reference TV: stop, demo process/UserService cleanup and binder death, reboot while paused, a standalone update completing after PackageInstaller commit and manual pause, compatible store replacement while paused, and explicit resume with new binder and durable access.
+- [ ] 4.1 Run `./gradlew test` and the OpenSpec verify workflow. Build with `./gradlew assembleRelease` and validate on the reference TV: stop, demo process/UserService cleanup and binder death, reboot while paused, a standalone update completing after PackageInstaller commit and manual pause, compatible store replacement while paused, and explicit resume with new binder and durable access. `./gradlew test` and `assembleRelease` pass. Verified on the Android TV emulator, owner-approved substitute for the reference TV: stop, process/UserService cleanup and binder death, two reboots while paused, store and standalone replacement while paused, and explicit resume with a new binder and durable access pass. Still open: the in-app standalone update whose PackageInstaller commit precedes a manual pause needs a release signed with the installed key and the real TV (see `verification.md`).
 
 ## Workflow follow-up
 
