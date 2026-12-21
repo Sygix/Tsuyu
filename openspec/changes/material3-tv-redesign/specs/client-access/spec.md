@@ -28,15 +28,19 @@ Tsuyu SHALL manage access independently of Android permission grants, authentica
 - **THEN** persisted matching client decisions survive and `checkSelfPermission()` after new-binder attachment reflects only the preserved grant or denial
 
 ### Requirement: Remote permission confirmation
-The request screen SHALL open over the requesting app, identify it with verified name/icon, explain the effect of access and follow `tv-navigation`. It SHALL offer four equal choices in one step: « Toujours autoriser », initially focused, « Jusqu'à la déconnexion », « Jusqu'à l'arrêt de Tsuyu » and « Refuser ». No access SHALL be granted until one granting choice is activated. Back SHALL refuse. Completing the request SHALL return to the requesting app.
+The request screen SHALL open over the requesting app, identify it with verified name/icon, explain the effect of access and follow `tv-navigation`. It SHALL offer four equal choices in one step: « Toujours autoriser », initially focused, « Jusqu'à la déconnexion », « Jusqu'à l'arrêt de Tsuyu » and « Refuser ». No access SHALL be granted until a granting choice is activated on the visible screen. Back SHALL refuse. Completing the request SHALL return to the requesting app.
 
 #### Scenario: Request screen navigation
 - **WHEN** a live request opens and the user moves between the choices
-- **THEN** « Toujours autoriser » holds focus first, directions follow the visible grid without wrapping, focus cannot leave the four choices, and center activates only the focused choice
+- **THEN** « Toujours autoriser » holds focus first, directions follow the visible grid without wrapping, focus cannot leave the four choices or reach the dimmed rail, and center activates only the focused choice
 
 #### Scenario: Each choice
 - **WHEN** the user activates « Toujours autoriser », « Jusqu'à la déconnexion », « Jusqu'à l'arrêt de Tsuyu » or « Refuser »
 - **THEN** Tsuyu records a permanent grant, a grant until the last connection ends, a grant until the service instance ends, or a durable refusal respectively, under "Two temporary grant lifetimes", and the listener receives the matching result
+
+#### Scenario: Key pressed before the screen appeared
+- **WHEN** the center key went down before the request screen was shown and is released while « Toujours autoriser » has focus
+- **THEN** nothing is granted or refused; only a press whose key-down happens while the choices are shown can activate one
 
 #### Scenario: Back and caller return
 - **WHEN** the user presses Back or completes a choice
@@ -51,42 +55,46 @@ The request screen SHALL open over the requesting app, identify it with verified
 - **THEN** no choice made on a pre-reboot screen can grant access, and the client must call `Shizuku.requestPermission` again
 
 ### Requirement: Authorized apps and effective revocation
-The « Applications » section SHALL list each installed group with a permanent grant, temporary grant, refusal or pending cleanup, under « Autorisées » and « Refusées » tabs with counts, each row showing name/icon and textual status and opening a detail page. The detail page SHALL offer the applicable revoke, reset or cleanup retry. Revocation SHALL deny calls immediately, terminate owned processes/UserServices and clear consent, following `tv-navigation`.
+« Applications » SHALL show one row per access group (the apps sharing one Android UID), under chips « Autorisées », « Refusées » and « Autres » with counts. « Autres » SHALL list detected apps that never asked, as `client-connection-diagnostics` defines. Each row SHALL show identities and a textual status and open the group's detail page, which offers the applicable revoke, reset or cleanup retry. Revocation SHALL deny calls at once, end owned processes/UserServices and clear consent.
 
 #### Scenario: Successful revoke
-- **WHEN** the user activates « Retirer l'accès » in an authorized app's detail page, including a temporary grant
-- **THEN** it leaves the list, its later `checkSelfPermission()` observes denial after any required reattachment, its privileged calls fail and its owned processes/services cease
+- **WHEN** the user moves to and activates « Retirer l'accès » in an authorized group's detail page, including a temporary grant
+- **THEN** the detail page closes to the list, the group leaves it, its later `checkSelfPermission()` observes denial after any required reattachment, its privileged calls fail and its owned processes/services cease
 
 #### Scenario: Refused group is listed
 - **WHEN** an installed client whose request was refused is present
-- **THEN** its group appears under « Refusées » with status « Accès refusé », and its detail page offers « Autoriser à nouveau » with the note that the app must ask again
+- **THEN** its group appears under « Refusées » with status « Accès refusé », and its detail page focuses « Permettre une nouvelle demande », with the note that the app must ask again
 
 #### Scenario: Detail page actions and focus
-- **WHEN** the detail page of an authorized app opens
-- **THEN** it shows the identity, every member of a shared group, the access status, the « Connexion » card of `client-connection-diagnostics`, « Actualiser l'état » with initial focus and « Retirer l'accès » with the note that removal also stops the app; « Retirer l'accès » never holds initial or fallback focus
+- **WHEN** the detail page of an authorized group opens
+- **THEN** it shows every member, the access status, the « Connexion » card of `client-connection-diagnostics`, « Actualiser l'état » with initial focus and « Retirer l'accès » with the note that removal also stops the app; « Retirer l'accès » never holds initial or fallback focus; a group under « Autres » shows only the « Connexion » card and « Actualiser l'état »
+
+#### Scenario: Row notices
+- **WHEN** binder delivery to a group failed, or its temporary grant ended because its connection could not be verified
+- **THEN** its row shows « Accès non transmis » or « Accès temporaire terminé » as text with the error role on that line only, and its detail page explains what to do
 
 #### Scenario: User leaves without revoking
 - **WHEN** the user presses Back in a detail page or the list before activating an action
-- **THEN** existing decisions remain; Back from the detail page restores focus to its row, and Back from the list returns Home to the « Applications autorisées » block
+- **THEN** existing decisions remain; the detail page returns to its opener, the list row or the Home card, with that control focused, and Back from the list returns Home to the « Applications autorisées » block
 
 #### Scenario: Missing app or server
 - **WHEN** the app is uninstalled or the server is unavailable
-- **THEN** stale entries are reconciled or an actionable state appears, such as « Service arrêté » with « Aller au démarrage du service »; Tsuyu does not falsely report a completed live revoke or reset
+- **THEN** stale entries are reconciled or an actionable state appears, such as « Service arrêté » with « Aller au démarrage du service » that opens Home with its start action focused; Tsuyu does not falsely report a completed live revoke or reset
 
 #### Scenario: Revocation timeout
 - **WHEN** revocation cannot complete within its deadline
-- **THEN** Tsuyu distinguishes effective denial from unfinished process cleanup, keeps the row with status « Retrait incomplet » and offers « Terminer le retrait » in its detail page rather than displaying full success
+- **THEN** Tsuyu distinguishes effective denial from unfinished process cleanup, keeps the row with status « Retrait incomplet », and its detail page focuses « Terminer le retrait » with only the unfinished line in the error role
 
 #### Scenario: Navigation and disappearing row
-- **WHEN** the list opens, the user navigates at its edges or switches tab, or a focused revoked, expired, reset or uninstalled row disappears
-- **THEN** focus begins on the first row of the shown tab; up from the first row reaches the tabs, where left/right moves between them and center shows that tab; nothing wraps; a removed row moves focus to the next row, previous row or active rail entry in that order
+- **WHEN** the list opens, the user navigates at its edges or between chips, or a focused revoked, expired, reset or uninstalled row disappears
+- **THEN** focus begins on the first row of « Autorisées », otherwise the first non-empty chip's first row, otherwise the active rail entry; up from the first row reaches the chips, where left/right moves between them and center shows that chip; nothing wraps; a removed row moves focus to the next row, previous row, active chip or rail entry in that order
 
 #### Scenario: Revocation survives reboot
 - **WHEN** a revoked client reconnects after reboot
 - **THEN** it has no inherited grant and must request access again through the live server
 
 ### Requirement: Refusal reset to undecided
-Activating « Autoriser à nouveau » in a refused app's detail page SHALL clear the recorded refusal of that identity group through a manager-only server operation with a bounded deadline. It SHALL NOT grant access, terminate processes or reuse revocation wording. The client's next `Shizuku.requestPermission` SHALL open the normal confirmation with « Toujours autoriser » initially focused.
+Activating « Permettre une nouvelle demande » in a refused group's detail page SHALL clear the recorded refusal of that identity group through a manager-only server operation with a bounded deadline. It SHALL NOT grant access, terminate processes or reuse revocation wording. The client's next `Shizuku.requestPermission` SHALL open the normal confirmation with « Toujours autoriser » initially focused.
 
 #### Scenario: Reset then new request
 - **WHEN** the user resets a refused group and the client later calls `Shizuku.requestPermission(requestCode)` after reattachment
@@ -102,7 +110,7 @@ Activating « Autoriser à nouveau » in a refused app's detail page SHALL clear
 
 #### Scenario: Reset storage failure or timeout
 - **WHEN** the server cannot persist the reset or the deadline expires
-- **THEN** the group keeps status « Accès refusé », an error names the cause and « Autoriser à nouveau » remains focused for retry; no partial grant exists
+- **THEN** the group keeps status « Accès refusé », an error names the cause and « Permettre une nouvelle demande » remains focused for retry; no partial grant exists
 
 #### Scenario: Reset after reboot
 - **WHEN** the TV reboots after a successful reset

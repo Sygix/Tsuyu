@@ -21,7 +21,11 @@ Each entry SHALL identify the app, what it does and the destination domain. Its 
 
 #### Scenario: List, sources and disappearing focus
 - **WHEN** « Découvrir » opens, the user navigates at an edge, an entry disappears on refresh, or the user returns from « Gérer les sources » or an external app
-- **THEN** the first entry is initially focused, otherwise « Gérer les sources »; details focus « Ouvrir la page officielle »; « Gérer les sources » focuses its first non-destructive action and refresh lives there per source; movement follows visible order without wrapping, Left at the content edge enters the rail, and return restores the initiating control or the next entry, previous entry or current main action in that order
+- **THEN** the first entry is initially focused, otherwise « Réessayer » when the list is empty or unavailable, otherwise « Gérer les sources »; details focus « Ouvrir la page officielle »; « Gérer les sources » focuses its first non-destructive action and refreshes each source; movement follows visible order without wrapping, Left at the content edge enters the rail, and Back returns to the opener with the initiating control focused, or the next entry, previous entry or current main action in that order
+
+#### Scenario: Retry on an empty or unavailable list
+- **WHEN** « Découvrir » shows no entry because every source is empty, unavailable or timed out
+- **THEN** the screen states which case applies and offers « Réessayer », which makes the bounded refresh of the owning requirement, alongside « Gérer les sources »
 
 #### Scenario: Summaries in the feed language
 - **WHEN** an entry's summary is shown in any app language

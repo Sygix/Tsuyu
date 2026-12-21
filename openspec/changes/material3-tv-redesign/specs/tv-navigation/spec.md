@@ -1,27 +1,31 @@
 ## MODIFIED Requirements
 
 ### Requirement: Remote focus contract
-Every Tsuyu screen SHALL define initial focus on its main action. A destructive action that runs without confirmation SHALL never hold initial focus. D-pad moves SHALL follow visible spatial order without edge wrap-around. Back SHALL go from a detail to its section, from a section to Home, and exit only from Home. The Back key SHALL replace on-screen « Retour » actions. Return navigation SHALL restore the initiating control, or the current main action if it disappeared.
+Every Tsuyu screen SHALL give initial focus to its main action, never to a destructive action that runs without confirmation. D-pad moves SHALL follow visible spatial order without wrap-around. Back SHALL return to the screen that opened the current one; choosing a rail entry SHALL reset the path to Home → that section; Back on Home SHALL leave the app; on consent Back SHALL refuse. Returning SHALL restore the initiating control, or the current main action if it is gone.
 
 #### Scenario: Home and guided setup
-- **WHEN** Home, a first-launch step, an error or a help page opens
-- **THEN** focus is on the hero's contextual action (start, configure, resume, retry, repair or caller return) when Home shows one, otherwise on the first authorized-app card, otherwise on the « Découvrir plus d'applications » banner; a step, error or help page focuses its step action, fix action or first entry respectively
+- **WHEN** Home, a first-launch step, a section screen, a detail page or a help page opens
+- **THEN** focus follows "Home hub" on Home, and elsewhere lands on the step action, the screen's main action or its first entry as the owning requirement defines
 
 #### Scenario: Navigation at edges
 - **WHEN** the user presses a direction at the first or last available control
-- **THEN** focus stays within the visible controls without wrapping or escaping to off-screen content; Left at the content's left edge of a sub-screen enters the navigation rail as "Section navigation rail" defines
+- **THEN** focus stays within the visible controls without wrapping or escaping to off-screen content; Left at the content's left edge enters the navigation rail when "Section navigation rail" allows it
 
 #### Scenario: Back and return from settings
-- **WHEN** the user presses Back in a detail, a first-launch step or help, or returns from Android settings or another app
-- **THEN** the previous screen appears with focus restored to its initiating control, or its main action when the control no longer exists
+- **WHEN** the user presses Back on any screen other than Home and consent, or returns from Android settings or another app
+- **THEN** the screen that opened the current one appears, whether a Home block, a section screen or a list, with focus restored to the control that opened it, or to its main action when that control no longer exists
 
-#### Scenario: Back from a section
-- **WHEN** the user presses Back on the top screen of « Applications », « Découvrir », « Paramètres » or « Aide »
-- **THEN** Home appears with focus on the block that maps to that section, and Tsuyu does not exit
+#### Scenario: Opener decides the Back destination
+- **WHEN** the user opens an app's detail page from a Home card, or a « Paramètres » screen from a Home tile, then presses Back
+- **THEN** Home appears with focus on that card or tile, not the section's list or overview
 
-#### Scenario: Return action replaced by the Back key
-- **WHEN** a requirement of any capability names a « Retour » action or a return action on a screen of this redesign
-- **THEN** the remote's Back key performs that return, and the hint bar names its destination; a screen shows no separate « Retour » button
+#### Scenario: Rail entry resets the path
+- **WHEN** the user chooses a section in the rail, then presses Back on that section's top screen
+- **THEN** Home appears with focus on the block that maps to the section, whatever screens were open before
+
+#### Scenario: Back key replaces return buttons
+- **WHEN** a screen of this redesign needs a way back
+- **THEN** the remote's Back key provides it, the hint bar names its destination, and the screen shows no separate « Retour » button
 
 #### Scenario: Destructive action never focused by default
 - **WHEN** a screen offers an action that removes access, removes a source, disables a setting or deletes a delay without a confirmation step
@@ -32,12 +36,12 @@ Every Tsuyu screen SHALL define initial focus on its main action. A destructive 
 - **THEN** focus moves to the new main action or the first remaining visible control without requiring touch
 
 #### Scenario: Nothing focusable in the content
-- **WHEN** a sub-screen shows only a loading or empty state with no focusable control
-- **THEN** focus rests on the active rail entry with the rail expanded; Back returns to Home, and when content controls appear focus moves to the screen's main action and the rail collapses
+- **WHEN** a screen with a usable rail shows only a loading or empty state with no focusable control
+- **THEN** focus rests on the active rail entry with the rail expanded; when content controls appear, focus moves to the screen's main action and the rail collapses
 
 #### Scenario: Home exit
-- **WHEN** the user presses Back on Home
-- **THEN** Tsuyu exits to the previous application or TV launcher
+- **WHEN** the user presses Back on Home, including when Home was reached through a rail entry or a caller launch
+- **THEN** Tsuyu leaves and the previous application or the TV launcher appears, following "Return to the opening application" on every Android version
 
 ### Requirement: Couch-readable localized presentation
 Tsuyu SHALL use localized resource strings in its five supported languages (English, French, German, Spanish and Italian), a dark Material 3 Expressive TV interface built from the design-system roles, safe-area padding and body text of at least 16 sp. Primary text SHALL be short and non-technical. Focus SHALL be visible without resizing; state SHALL be expressed in text, not colour alone. Idle screens SHALL not animate or poll; transitions SHALL respect animation scale.
@@ -58,12 +62,16 @@ Tsuyu SHALL use localized resource strings in its five supported languages (Engl
 - **WHEN** the user moves between Home, first launch, consent, « Applications », « Découvrir », « Paramètres » and « Aide »
 - **THEN** the same design-system colour roles, Figtree typography roles, Expressive shapes, radii and focus treatment apply throughout
 
+#### Scenario: Measurable legibility
+- **WHEN** any text is rendered at the reference viewport
+- **THEN** body text is at least 16 sp, no text is smaller than the minimum of its typography role, and text reaches a contrast of at least 4.5:1 against the surface it sits on
+
 #### Scenario: Plain wording
 - **WHEN** a title, body text, status or action label is shown outside « Détails » or an explicitly labelled technical detail
 - **THEN** it names effects in everyday words without protocol names, numeric identifiers or internal component names, and each string exists in all five languages
 
 ### Requirement: Shared visual roles and action states
-Tsuyu SHALL present consistent resting, focused, unavailable and destructive action states. Only the focused element SHALL carry focus: a white outline outside its shape plus a soft shadow, without changing its size or colour. Error colour SHALL mark only the failing line, icon or badge, never a whole card or hero; text and icons on an error container SHALL be `#FFDAD6`. Appearance SHALL NOT imply success the owning capability has not verified.
+Tsuyu SHALL present consistent resting, focused, unavailable and destructive action states. Only the focused element SHALL carry focus: an outline in the focus role outside its shape plus a soft shadow, without changing its size or colour. The error role SHALL mark only the failing line, icon or badge, never a whole card or hero; text and icons on an error container SHALL use the on-error-container role. Appearance SHALL NOT imply success the owning capability has not verified.
 
 #### Scenario: Focused action
 - **WHEN** D-pad navigation moves between actions, rows, tiles, chips or rail entries
@@ -75,7 +83,7 @@ Tsuyu SHALL present consistent resting, focused, unavailable and destructive act
 
 #### Scenario: Error shown without a red card
 - **WHEN** a status, step, row or hero reports a failure
-- **THEN** only the failing line, its icon or a badge uses the error colour, the surrounding card keeps its normal surface, and any text placed on an error container uses `#FFDAD6`
+- **THEN** only the failing line, its icon or a badge uses the error role, the surrounding card keeps its normal surface, and any text placed on an error container uses the on-error-container role
 
 #### Scenario: Section colour families
 - **WHEN** « Au démarrage », « Mises à jour », « Langue » or « Pause » is shown as a tile or section header
@@ -83,10 +91,10 @@ Tsuyu SHALL present consistent resting, focused, unavailable and destructive act
 
 #### Scenario: Action disappears
 - **WHEN** availability or a completed operation removes the focused control
-- **THEN** the Remote focus contract selects the current main action, with the authorized-list fallback governed by `client-access`
+- **THEN** the Remote focus contract selects the current main action, with the « Applications » fallback governed by `client-access`
 
 ### Requirement: Information and action composition
-Every screen SHALL keep text, controls and the focus outline inside a five-percent safe area; on sub-screens the content SHALL start right of the collapsed rail. A screen with one or two actions SHALL show them as buttons after its information; three or more SHALL use the action grid. Content SHALL wrap or scroll accessibly rather than shrink below the body-text minimum or overlap actions, the rail or the hint bar.
+Every screen SHALL keep text, controls and the focus outline inside a five-percent safe area; on screens with a rail the content SHALL start right of the collapsed rail. A screen SHALL show one or two actions as buttons after its information and three or more choices of the same kind as the action grid. Content SHALL wrap or scroll accessibly rather than shrink below the text minimum or overlap actions, the rail or the hint bar.
 
 #### Scenario: State-screen layout
 - **WHEN** a first-launch step, a « Paramètres » screen, an error or a help page opens
@@ -105,7 +113,7 @@ Every screen SHALL keep text, controls and the focus outline inside a five-perce
 - **THEN** identities, warnings and focused controls remain readable and reachable with D-pad scrolling inside the safe area, without truncating essential consent information
 
 ### Requirement: Centered permission surface and grouped access rows
-Permission requests SHALL use a centered distinct surface with the verified identity, the access explanation and an action grid of four equal choices in this order: « Toujours autoriser », « Jusqu'à la déconnexion », « Jusqu'à l'arrêt de Tsuyu », « Refuser ». « Applications » SHALL group each identity set and its textual status in one row that opens the app's detail page. These SHALL preserve `client-access` semantics and the Remote focus contract.
+Permission requests SHALL use a centered distinct surface with the verified identity, the access explanation and an action grid of four equal choices in this order: « Toujours autoriser », « Jusqu'à la déconnexion », « Jusqu'à l'arrêt de Tsuyu », « Refuser ». « Applications » SHALL show each access group, its identities and its textual status in one row that opens the group's detail page. These SHALL preserve `client-access` semantics and the Remote focus contract.
 
 #### Scenario: Live request succeeds
 - **WHEN** a live client calls `Shizuku.requestPermission(requestCode)` and the user chooses one of the three granting choices
@@ -132,12 +140,12 @@ Permission requests SHALL use a centered distinct surface with the verified iden
 - **THEN** no old permission surface can confirm a pre-reboot request and `checkSelfPermission()` reflects only the persisted matching decision after reattachment
 
 #### Scenario: List navigation and revocation
-- **WHEN** the « Applications » list opens, the user returns from an app's detail page after revoking or resetting its group, or the focused row disappears
-- **THEN** the first row initially holds focus, up/down follows visible rows without wrapping, Left at the list edge enters the rail, Back returns Home to the « Applications autorisées » block, and removal selects next row, previous row or the active rail entry in that order; revoked clients observe denial and reset clients stay denied until a new request under `client-access`
+- **WHEN** the « Applications » list opens, the user returns from a detail page after revoking or resetting a group, or the focused row disappears
+- **THEN** focus, edges and fallback follow "Authorized apps and effective revocation" in `client-access`; revoked clients observe denial and reset clients stay denied until a new request
 
 #### Scenario: Empty loading or incomplete list operation
 - **WHEN** the list is empty, loading, unavailable or holds a group with an incomplete revoke
-- **THEN** a readable state replaces any misleading success, a retry action is shown when the list is unavailable, and an incomplete revoke stays visible with « Terminer le retrait » in its detail page rather than a simple refresh
+- **THEN** a readable state replaces any misleading success, and the retry and « Terminer le retrait » actions are those `client-access` defines
 
 ### Requirement: Operation-bound feedback and supporting information
 Pending operations SHALL have a visible textual loading state and indeterminate progress without fabricated percentages. Service liveness, boot preparation and attention messages SHALL be visually distinct. Supporting panels SHALL retain mandatory warnings and current verified information without initiating an operation when merely displayed.
@@ -156,7 +164,7 @@ Pending operations SHALL have a visible textual loading state and indeterminate 
 
 #### Scenario: Operation deadline
 - **WHEN** the owning operation reaches its bounded deadline
-- **THEN** loading ends and actionable error or unverified-outcome text appears, with only the failing line marked in the error colour; a possibly completed global-policy write is reconciled before retry under `boot-persistence`
+- **THEN** loading ends and actionable error or unverified-outcome text appears, with only the failing line marked in the error role; a possibly completed global-policy write is reconciled before retry under `boot-persistence`
 
 #### Scenario: Feedback after reboot
 - **WHEN** Tsuyu opens after reboot
@@ -164,7 +172,7 @@ Pending operations SHALL have a visible textual loading state and indeterminate 
 
 #### Scenario: Optional policy navigation
 - **WHEN** the expiry explanation opens, the user navigates, leaves or returns
-- **THEN** « Garder le réglage actuel » initially holds focus, directions follow the visible actions without edge wrapping, Left at the content edge enters the rail, « Supprimer le délai » never holds default focus, Back preserves policy and restores the initiating action, and a removed control falls back under the Remote focus contract
+- **THEN** « Garder le réglage actuel » initially holds focus, directions follow the visible actions without edge wrapping, Left at the content edge enters the rail, « Supprimer le délai » never holds default focus, Back preserves policy and returns to « Au démarrage » with its expiry entry focused, and a removed control falls back under the Remote focus contract
 
 #### Scenario: Required warnings and technical details
 - **WHEN** setup, access, persistence, expiry or help presents explanatory content
@@ -174,7 +182,7 @@ Pending operations SHALL have a visible textual loading state and indeterminate 
 Tsuyu SHALL show its original mascot large in the home hero, on an Expressive cookie shape that appears nowhere else; at the top of the rail without a shape, adding « Tsuyu 梅雨 » when expanded; and centred in empty states and confirmations. The artwork SHALL keep its aspect ratio and colours. Brand decoration SHALL be non-interactive and SHALL NOT replace client identity, consent information or recovery actions.
 
 #### Scenario: Home and secondary branding
-- **WHEN** Home or a sub-screen is shown
+- **WHEN** Home or a screen with a rail is shown
 - **THEN** the mascot appears in the hero or at the top of the rail inside the safe area without taking focus or hiding the screen's main message
 
 #### Scenario: Permission identity remains distinct
@@ -186,7 +194,7 @@ Tsuyu SHALL show its original mascot large in the home hero, on an Expressive co
 - **THEN** only transparent outer padding can be removed from the art, it is not distorted, cropped, recoloured or used as a button, and the identity remains distinct without reducing essential copy below the text minimum
 
 #### Scenario: Paused state
-- **WHEN** the service is paused under `manual-service-stop`
+- **WHEN** the service is paused under "Explicit service shutdown and resume" in `local-start`
 - **THEN** the home hero uses the night family with the mascot dimmed, and the pause is also stated in text
 
 ### Requirement: Language selection across supported Android versions
@@ -202,7 +210,7 @@ Tsuyu SHALL offer system language plus English, French, German, Spanish and Ital
 
 #### Scenario: User leaves without a selection
 - **WHEN** the user presses Back without selecting a different language
-- **THEN** the current choice remains and focus returns to the initiating « Langue » tile on Home or in « Paramètres »
+- **THEN** the current choice remains and focus returns to the « Langue » tile that opened the screen, on Home or in « Paramètres »
 
 #### Scenario: Platform locale facility unavailable
 - **WHEN** the device runs Android 9–12 without the newer per-app locale facility
@@ -222,32 +230,64 @@ Tsuyu SHALL offer system language plus English, French, German, Spanish and Ital
 
 #### Scenario: Language remote navigation
 - **WHEN** the language screen opens or the user navigates its choices
-- **THEN** the selected choice has initial focus, up/down follows visible order without wrapping, Left enters the rail, Back returns to the initiating tile, and a disappearing focused control falls back under the Remote focus contract
+- **THEN** the selected choice has initial focus, up/down follows the vertical list without wrapping, Left enters the rail, Back returns to the opener under the Remote focus contract, and a disappearing focused control falls back under that contract
 
 ## ADDED Requirements
 
 ### Requirement: Home hub
-Home SHALL show, without rail or hint bar: a status hero with at most one contextual action, a help button, an « Applications autorisées » block with up to three authorized groups and their real access status, a « Découvrir plus d'applications » banner, and quick tiles « Au démarrage », « Mises à jour », « Langue » and « Pause ». Each block SHALL open the rail section with the same icon and name. Tiles SHALL show state as text, never as a toggle.
+Home SHALL show, without rail or hint bar: a status hero, a help button, an « Applications autorisées » block, a « Découvrir plus d'applications » banner and the quick tiles « Au démarrage », « Mises à jour », « Langue » and « Pause ». The hero SHALL show the single main action the owning capability defines for the current state; a second action SHALL appear only while the Android dialog is awaited. Tiles SHALL show state as text, never as a switch.
 
 #### Scenario: Running service
-- **WHEN** Home opens with the service verified running and no attention state
-- **THEN** the hero states that Tsuyu watches over the TV with no action, and focus starts on the first authorized-app card, or on the banner when no group is authorized
+- **WHEN** Home opens with the service verified running and no attention state or caller return
+- **THEN** the hero states that Tsuyu watches over the TV and has no action, and focus starts on the first app card, otherwise on « Tout voir »
 
-#### Scenario: Hero action by state
-- **WHEN** Home opens before setup, stopped, paused, after a failed start or restart, or opened by a caller under "Return to the opening application"
-- **THEN** the hero shows one filled action, « Configurer », « Démarrer », « Reprendre », « Réessayer », « Réparer » or « Revenir à <label> », and that action holds initial focus
+#### Scenario: Before the first verified start
+- **WHEN** Tsuyu has never verified a running server since installation
+- **THEN** the hero shows « Configurer » with focus, and activating it opens the first-launch assistant; first setup counts as done once a start is verified
+
+#### Scenario: Start, stop and recovery states after setup
+- **WHEN** first setup is done and the service is stopped, paused, checking, starting, stopping, or a start or restart failed
+- **THEN** the hero states the state in text and shows its one action with focus: « Démarrer », « Reprendre », « Actualiser », « Annuler », none while stopping, « Réessayer » or « Réparer »; « Réparer » opens « Au démarrage »; these flows stay on Home and its screens, never in the assistant
+
+#### Scenario: Waiting for the Android dialog
+- **WHEN** a start from the hero waits for the Android debugging dialog
+- **THEN** the hero shows « Redemander l'autorisation » with focus and « Annuler » next to it, and Back cancels the wait as « Annuler » does
+
+#### Scenario: Stop not verified or pause not saved
+- **WHEN** the stop cannot be verified, the pause cannot be saved, or the service runs but its pause could not be lifted
+- **THEN** the hero explains which of the three happened, with « Vérifier l'état » focused for an unverified stop and « Réessayer » otherwise, following `local-start` and `boot-persistence`, and never starts a second server
+
+#### Scenario: Settings cannot be opened
+- **WHEN** a hero action needs Android settings and they cannot be opened
+- **THEN** the hero explains how to open them by hand and keeps « Réessayer » focused, as "Guided debugging setup" in `local-start` defines
+
+#### Scenario: Authorization required
+- **WHEN** the last authorization refresh reported that the TV must confirm Tsuyu again
+- **THEN** the hero says so with « Renouveler l'autorisation » focused, which opens « Au démarrage » with its renewal action focused under `boot-persistence`
+
+#### Scenario: Notices
+- **WHEN** Tsuyu was updated, an automatic update is blocked, or an app could not connect
+- **THEN** the hero body or the matching tile shows « Mis à jour vers X » once, « Bloquée » on « Mises à jour », or a sentence asking to reopen the app; a notice never replaces the hero's main action or takes focus
+
+#### Scenario: Caller return
+- **WHEN** another app opened Tsuyu and "Return to the opening application" offers « Revenir à <label> »
+- **THEN** it is the hero's single action and holds initial focus
+
+#### Scenario: Apps block contents
+- **WHEN** the service runs and the access list loads
+- **THEN** the block shows up to three authorized groups, each with its real status « Toujours autorisée », « Accès jusqu'à la déconnexion » or « Accès jusqu'à l'arrêt de Tsuyu », and never claims an app is connected
+
+#### Scenario: Apps block without data
+- **WHEN** no group is authorized, the service is stopped or paused, or the list lookup times out
+- **THEN** the block states « Aucune application pour l'instant », that Tsuyu must run to show them, or that the list is unavailable, shows no stale card, and keeps « Tout voir »
 
 #### Scenario: Blocks map to sections
-- **WHEN** the user activates an app card, the « Applications autorisées » title, the banner, a quick tile or the help button
-- **THEN** the app's detail page, « Applications », « Découvrir », the matching « Paramètres » screen or « Aide » opens respectively; « Pause » opens the stop confirmation of `manual-service-stop`
-
-#### Scenario: Access labels
-- **WHEN** an authorized group is shown on Home
-- **THEN** its status is one of « Toujours autorisée », « Accès jusqu'à la déconnexion » or « Accès jusqu'à l'arrêt de Tsuyu » from `client-access`; Home never claims an app is connected
+- **WHEN** the user activates an app card, « Tout voir », the banner, a tile or the help button
+- **THEN** the group's detail page, « Applications », « Découvrir », « Paramètres » › « Au démarrage », › « Mises à jour » or › « Langue », or « Aide » opens; « Pause » follows "Explicit service shutdown and resume" in `local-start`
 
 #### Scenario: Home navigation
 - **WHEN** the user moves with the D-pad on Home
-- **THEN** focus moves spatially between the help button, hero action, app cards, banner and tiles without wrapping, and returning from a section restores focus to the block that opened it
+- **THEN** focus moves spatially between the help button, hero actions, app cards, « Tout voir », banner and tiles without wrapping, and returning from a screen restores focus to the block that opened it
 
 #### Scenario: Store build tiles
 - **WHEN** Home runs in a store build
@@ -255,10 +295,10 @@ Home SHALL show, without rail or hint bar: a status hero with at most one contex
 
 #### Scenario: Home state after reboot
 - **WHEN** Home opens after a TV reboot
-- **THEN** the hero, cards and tiles show the current observed service, persistence and access state, not a cached pre-reboot state
+- **THEN** the hero, block and tiles show the current observed service, persistence and access state, not a cached pre-reboot state
 
 ### Requirement: Section navigation rail
-Every screen except Home SHALL show a navigation rail with « Accueil », « Applications », « Découvrir », « Paramètres » and « Aide », each with the icon of its home block, the active section marked. The rail SHALL stay collapsed to icons while focus is in the content and expand with labels over a 60 % scrim while it has focus. In the first-launch assistant and on consent, its entries SHALL be dimmed and SHALL NOT take focus.
+Every screen except Home SHALL show a rail with « Accueil », « Applications », « Découvrir », « Paramètres » and « Aide », each with the icon of its home block, the active section marked. It SHALL stay collapsed to icons while focus is in the content and expand with labels over a 60 % scrim while it has focus. On consent and in the first-launch assistant it SHALL be dimmed and SHALL NOT take focus, so focus cannot leave the request or the assistant.
 
 #### Scenario: Enter the rail
 - **WHEN** focus is on a control at the content's left edge and the user presses Left
@@ -266,7 +306,7 @@ Every screen except Home SHALL show a navigation rail with « Accueil », « App
 
 #### Scenario: Move and choose in the rail
 - **WHEN** the rail is expanded and the user presses up, down or center
-- **THEN** up/down moves between the five entries without wrapping or changing section; center opens the chosen section's top screen with its initial focus, or Home for « Accueil », and the rail collapses
+- **THEN** up/down moves between the five entries without wrapping or changing section; center opens the chosen section's top screen with its initial focus, or Home for « Accueil », resets the path under the Remote focus contract and collapses the rail
 
 #### Scenario: Leave the rail
 - **WHEN** the rail is expanded and the user presses Right or Back
@@ -280,34 +320,30 @@ Every screen except Home SHALL show a navigation rail with « Accueil », « App
 - **WHEN** a first-launch step or a permission request is shown
 - **THEN** the rail is visible but dimmed, Left at the content edge does nothing, and the hint bar does not offer « Menu »
 
-#### Scenario: Rail after recreation or reboot
-- **WHEN** the activity is recreated or Tsuyu reopens after a reboot on a sub-screen
-- **THEN** the rail starts collapsed with the current section marked and focus on the restored content control
-
 ### Requirement: Remote hint bar
-Every screen except Home SHALL show a non-focusable hint bar at the bottom that names the remote keys acting on the current focus: « Menu » for Left when the rail can open, « Parcourir » for the directions, the center key's effect and the Back key's destination. It SHALL update when focus moves between content and rail and use the selected language.
+Every screen except Home SHALL show a non-focusable hint bar at the bottom naming the remote keys that act on the current focus: « Menu » for Left when the rail can open, « Parcourir » for the directions, the center key's effect and the destination of Back. It SHALL update when focus moves between content and rail and use the selected language.
 
 #### Scenario: Focus in the content
-- **WHEN** focus is on a list row of a section top screen
+- **WHEN** focus is on a row of a section's top screen
 - **THEN** the hint bar shows « Menu », « Parcourir », « Ouvrir » and « Retour à l'accueil »
 
 #### Scenario: Focus in the rail
 - **WHEN** the rail is expanded
-- **THEN** the hint bar shows « Changer de section », « Ouvrir » and « Revenir à la liste »
+- **THEN** the hint bar shows « Changer de section », « Ouvrir » and « Fermer le menu »
 
-#### Scenario: Back destination named
-- **WHEN** focus is in a detail page, a « Paramètres » screen or a « Dépannage » page
-- **THEN** the Back entry names its real destination, such as « Retour à la liste », « Retour aux paramètres » or « Retour au dépannage »
+#### Scenario: Back destination follows the opener
+- **WHEN** focus is in a detail page, a « Paramètres » screen, a « Dépannage » page, a first-launch step or consent
+- **THEN** the Back entry names where Back really goes: « Retour à la liste », « Retour aux paramètres » or « Retour à l'accueil » depending on the opener, « Retour au dépannage », « Étape précédente », or « Refuser »
 
 #### Scenario: Keys that do nothing are not shown
 - **WHEN** the rail is dimmed or the screen has a single action
 - **THEN** « Menu » or « Parcourir » is left out, and the hint bar never takes focus
 
 ### Requirement: Action grid
-A screen with three or more actions of the same level SHALL present them as equal compact tiles in a grid, each with an icon in an Expressive shape and a label, in reading order. No choice SHALL be placed at a lower level than the others. Tiles SHALL keep the focus contract: initial focus on the screen's main action, spatial moves without wrapping, and no default focus on an unconfirmed destructive action.
+A screen with three or more choices of the same kind SHALL present them as equal compact tiles in a grid, each with an icon in an Expressive shape and a label, in reading order, with no choice placed at a lower level than the others. Lists, language choices and Home tiles SHALL NOT use it. Initial and fallback focus SHALL go to the screen's main action and never to a destructive tile.
 
 #### Scenario: Grid layout
-- **WHEN** consent, « Paramètres », « Au démarrage », « Mises à jour » or an app detail page shows three or more actions
+- **WHEN** consent, the « Paramètres » overview, « Au démarrage », « Mises à jour » or an app detail page shows three or more choices of the same kind
 - **THEN** they appear as tiles of equal size and level, with any state shown as text under the label
 
 #### Scenario: Grid navigation
@@ -316,66 +352,78 @@ A screen with three or more actions of the same level SHALL present them as equa
 
 #### Scenario: Tile becomes unavailable
 - **WHEN** an operation makes the focused tile unavailable or removes it
-- **THEN** it can no longer take focus or activate and focus moves to the screen's main action, otherwise the first available tile
+- **THEN** it can no longer take focus or activate and focus moves to the screen's main action, otherwise the first available non-destructive tile
 
 #### Scenario: Toggle tile
 - **WHEN** the user activates a tile that switches a setting
-- **THEN** the tile keeps focus and its text shows the new state; no separate toggle control is drawn
+- **THEN** the tile keeps focus and its text shows the new state; no separate switch control is drawn
 
 ### Requirement: First-launch assistant
-Before setup, Home SHALL offer « Configurer », which opens a numbered assistant: welcome, developer options, USB debugging, a help screen before the Android dialog, waiting for that dialog, Tsuyu starting, Tsuyu ready with the optional restart-at-boot step, and a final confirmation. Steps SHALL follow `local-start` and `boot-persistence`. First launch SHALL NOT use the word « restaurer ».
+Before the first verified start, « Configurer » SHALL open a numbered assistant: welcome, developer options, USB debugging, a help screen before the Android dialog, the wait for that dialog, Tsuyu starting, Tsuyu ready with the optional restart-at-boot step, and a final confirmation. Steps SHALL follow `local-start` and `boot-persistence`, and the counter SHALL count only the steps shown. First-launch strings SHALL NOT use the word « restaurer » in any language.
 
 #### Scenario: Steps in order
 - **WHEN** the user goes through the assistant on a TV where debugging is off
-- **THEN** « Bienvenue » leads to « Étape 1 sur 4 » developer options, « Étape 2 sur 4 » USB debugging, « Étape 3 sur 4 » the help screen and the wait for the Android dialog, and « Étape 4 sur 4 » Tsuyu starting then ready, each step detecting its own completion
+- **THEN** « Bienvenue » leads to developer options, USB debugging, the help screen and the wait for the Android dialog, then Tsuyu starting and ready, each step detecting its own completion and showing « Étape n sur m » where m counts only the steps that will be shown
 
 #### Scenario: Help before the Android dialog
-- **WHEN** the assistant reaches authorization
+- **WHEN** the assistant reaches authorization and Tsuyu has never recorded a successful authentication with its key
 - **THEN** a help screen shows the mascot and a diagram of the Android dialog with « Toujours autoriser » ticked and « Autoriser » highlighted at its position in that dialog; « J'ai compris » holds focus, and only its activation starts the authentication that shows the dialog
 
 #### Scenario: Steps already satisfied
-- **WHEN** developer options or USB debugging are already on, or the key is already authorized
-- **THEN** the assistant skips those steps without showing them as done by Tsuyu
+- **WHEN** developer options or USB debugging are already on, or the key already authenticated once
+- **THEN** the assistant skips those steps and the help screen without showing them as done by Tsuyu, and Back skips them too
 
 #### Scenario: User refuses or cancels
-- **WHEN** the user refuses the Android dialog, presses « Annuler » while waiting, or leaves a settings step without enabling it
-- **THEN** the step stays incomplete with « Redemander l'autorisation » or « Ouvrir les paramètres » focused, and no later step runs
+- **WHEN** the user refuses the Android dialog, presses « Annuler » or Back while waiting, or leaves a settings step without enabling it
+- **THEN** the wait stops, the step stays incomplete with « Redemander l'autorisation » or « Ouvrir les paramètres » focused, and no later step runs
 
 #### Scenario: Setting missing or unknown
 - **WHEN** developer settings cannot be opened or debugging state cannot be read
-- **THEN** the step explains how to check it manually with « Ouvrir les paramètres » focused, as `local-start` defines
+- **THEN** the step explains how to check it by hand with « Ouvrir les paramètres » focused, as `local-start` defines
 
 #### Scenario: Step deadline
 - **WHEN** a settings check, the Android dialog wait or the start exceeds its deadline
 - **THEN** the step stops waiting, names the cause and offers retry with focus
 
 #### Scenario: Back in the assistant
-- **WHEN** the user presses Back on a step
-- **THEN** the previous step opens with its action focused; Back on « Bienvenue » returns Home with « Configurer » focused; no setting is changed by going back
+- **WHEN** the user presses Back on a step before the service runs
+- **THEN** the previous shown step opens with its action focused, Back on « Bienvenue » returns Home with « Configurer » focused, and going back changes no setting
+
+#### Scenario: Back once the service runs
+- **WHEN** the user presses Back on « Tsuyu est prêt », the optional restart-at-boot step or the final confirmation
+- **THEN** Home opens in its running state; persistence stays as last verified and no mutation starts
+
+#### Scenario: Preparation in progress
+- **WHEN** the optional step's preparation runs
+- **THEN** the screen shows progress with no focusable control, Back is held until the bounded operation ends, and focus then goes to the result step's main action
+
+#### Scenario: Final step
+- **WHEN** the user enabled restart at boot and preparation succeeded, or chose « Plus tard »
+- **THEN** « Tout est prêt » offers « Aller à l'accueil », or « Revenir à <label> » when "Return to the opening application" applies, with focus; « Plus tard » goes straight to Home, where the same caller return is the hero action
 
 #### Scenario: Reboot during setup
-- **WHEN** the TV reboots before the assistant finished
-- **THEN** Home shows the « Configurer » state again and the assistant resumes at the first step whose condition is not met
+- **WHEN** the TV reboots before the first verified start
+- **THEN** Home shows « Configurer » again and the assistant resumes at the first step whose condition is not met
 
 ### Requirement: Help and troubleshooting
-« Aide » SHALL explain how Tsuyu works in four short numbered points and open « Dépannage », a list of the existing startup and connection problems, each opening a page with the existing explanation and fix action. « Dépannage » is new navigation over existing recovery content and SHALL NOT add a recovery operation.
+« Aide » SHALL explain how Tsuyu works in four short numbered points and open « Dépannage », a list of eight existing startup and connection problems. Each problem page SHALL explain the cause in plain words and link to the screen that owns its fix; it SHALL run no recovery operation itself. « Dépannage » is new navigation over existing recovery content.
 
 #### Scenario: Help navigation
 - **WHEN** « Aide » opens from the rail or the home help button
-- **THEN** « Dépannage » holds focus, Left enters the rail and Back returns to the initiating control
+- **THEN** « Dépannage » holds focus, Left enters the rail and Back returns to the opener
 
 #### Scenario: Problem list
 - **WHEN** « Dépannage » opens
-- **THEN** the first problem holds focus, up/down follows the list without wrapping, center opens the problem page and Back returns to « Aide » with « Dépannage » focused
+- **THEN** it lists « Impossible d'ouvrir les paramètres », « Débogage USB introuvable », « Autorisation endommagée », « La connexion a échoué », « La TV n'a pas répondu à temps », « Vérification déjà en cours », « Démarrage non confirmé » and « Une application n'a pas pu se connecter »; the first holds focus, up/down does not wrap, Back returns to « Aide » with « Dépannage » focused
 
-#### Scenario: Problem page
+#### Scenario: Problem page links to the owner
 - **WHEN** a problem page opens
-- **THEN** it shows the cause in plain words and the fix action that the matching recovery screen already offers, focused; Back returns to the list with that problem focused
+- **THEN** its single focused link opens Android settings for the first two problems, Home for the five startup problems, where the hero holds the fix, or « Applications » for the last; Back returns to the list with that problem focused
 
-#### Scenario: Fix leaves the app or fails
-- **WHEN** the fix opens Android settings, another section or fails
-- **THEN** returning restores focus to the fix action, and a failure shows its cause from the owning capability with retry
+#### Scenario: Link target unavailable
+- **WHEN** Android settings cannot be opened from a problem page
+- **THEN** the page explains how to open them by hand and keeps the link focused; nothing is changed on the TV
 
 #### Scenario: Current failure
 - **WHEN** Home shows a startup failure and the user opens « Aide »
-- **THEN** the list is unchanged; the Home hero keeps the direct fix for the current failure
+- **THEN** the list is unchanged, and the Home hero keeps the direct fix for the current failure

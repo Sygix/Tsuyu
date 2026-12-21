@@ -9,7 +9,7 @@ Store builds SHALL omit the « Mises à jour » tile from Home and « Paramètre
 
 #### Scenario: Return from a sub-screen
 - **WHEN** the user returns from « Applications », « Langue », « Au démarrage » or system settings
-- **THEN** the initiating control receives focus when present, otherwise the current main action does; Back on Home exits normally
+- **THEN** the opener appears with the initiating control focused when present, otherwise its current main action; Back on Home exits normally
 
 #### Scenario: Restored update focus disappears
 - **WHEN** activity state from a standalone installation refers to an update control after migration to store

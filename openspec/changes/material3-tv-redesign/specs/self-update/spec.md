@@ -9,11 +9,11 @@ In standalone builds, Home and « Paramètres » SHALL offer a « Mises à jour 
 
 #### Scenario: Edges and Back
 - **WHEN** the user presses a direction at the grid edges or Back
-- **THEN** focus does not wrap, Left at the content edge enters the rail, and Back returns to the initiating « Mises à jour » tile on Home or in « Paramètres »
+- **THEN** focus does not wrap, Left at the content edge enters the rail, and Back returns to the opener, Home or « Paramètres », with its « Mises à jour » tile focused
 
 #### Scenario: Release notes and last check
-- **WHEN** the screen shows a current or offered version and a check has completed at least once
-- **THEN** the QR code encodes that version's release-notes page and « Dernière vérification » shows the date and time of the last completed check; neither takes focus
+- **WHEN** the screen opens after at least one completed check
+- **THEN** the QR code encodes the release-notes page of the offered version, or of the installed version when none is offered, and « Dernière vérification » shows the date and time of the last completed check; neither takes focus
 
 #### Scenario: Toggles and running operation
 - **WHEN** the user activates a toggle tile or a check/download is running

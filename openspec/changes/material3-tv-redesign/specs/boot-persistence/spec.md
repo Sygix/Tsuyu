@@ -29,7 +29,7 @@ Tsuyu SHALL explain persistence mutations before applying them and display verif
 
 #### Scenario: Optional step navigation
 - **WHEN** the optional step opens
-- **THEN** « Activer » holds initial focus, left/right moves to « Plus tard » without wrapping, the rail is dimmed, and Back returns to the previous step without any mutation
+- **THEN** « Activer » holds initial focus, left/right moves to « Plus tard » without wrapping, the rail is dimmed, and Back opens Home in its running state without any mutation
 
 ### Requirement: Persistence status and recovery navigation
 Home's hero and « Au démarrage » tile SHALL show boot-preparation status and actionable startup errors; « Paramètres » › « Au démarrage » SHALL show completed access effects, repair and the optional expiry setting, in localized resources. These screens SHALL follow `tv-navigation`, preserve current service and client-access states and avoid changing settings merely by viewing status.
@@ -40,11 +40,15 @@ Home's hero and « Au démarrage » tile SHALL show boot-preparation status and 
 
 #### Scenario: Failed boot recovery
 - **WHEN** a background failure is present and the user opens Tsuyu
-- **THEN** the home hero states the failure with « Réparer » or « Réessayer » holding initial focus, and retry/repair can proceed without a phone or computer
+- **THEN** the home hero states the failure with « Réparer » holding initial focus; it opens « Au démarrage », where « Réparer le démarrage » or « Renouveler l'autorisation » proceeds without a phone or computer
 
 #### Scenario: User leaves repair
 - **WHEN** the user presses Back in « Au démarrage », its expiry screen or « Détails »
-- **THEN** focus returns to the initiating tile or action and no new persistence mutation occurs
+- **THEN** the opener appears with focus on the initiating tile, hero action or entry, and no new persistence mutation occurs
+
+#### Scenario: Focus in « Au démarrage »
+- **WHEN** « Au démarrage » opens
+- **THEN** « Renouveler l'autorisation » holds focus when "Renew debugging authorization while running" offers it, « Activer » holds it while restart at boot is off, and otherwise the « Expiration des autorisations » entry does; « Désactiver » never holds it
 
 #### Scenario: Missing access or status deadline
 - **WHEN** access has been removed or a status lookup times out
@@ -71,7 +75,7 @@ While automatic startup is enabled, « Au démarrage » SHALL offer « Désactiv
 
 #### Scenario: User keeps automatic startup
 - **WHEN** the user leaves « Au démarrage » with Back without activating the action
-- **THEN** automatic startup stays enabled and focus returns to the initiating « Au démarrage » tile
+- **THEN** automatic startup stays enabled and the opener appears with its « Au démarrage » tile focused
 
 #### Scenario: Storage unavailable or timeout
 - **WHEN** the disabled state cannot be written within its deadline
