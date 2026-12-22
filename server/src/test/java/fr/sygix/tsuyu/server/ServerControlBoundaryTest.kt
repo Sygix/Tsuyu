@@ -271,6 +271,17 @@ class ServerControlBoundaryTest {
         assertEquals(1, notifications)
     }
 
+    @Test fun refusedLegacyInstallClosesTheReceivedFile() = assertRefusalCloses("installUpdate")
+    @Test fun refusedInstallClosesTheReceivedFile() = assertRefusalCloses("installVerifiedUpdate")
+    private fun assertRefusalCloses(name: String) {
+        callAs(MANAGER_UID + 1)
+        val descriptor = openApk()
+        val refusal = assertThrows(SecurityException::class.java) { call(operations.single { it.name == name }, descriptor) }
+        assertEquals("Manager identity required", refusal.message)
+        assertEquals(emptyList<String>(), trace)
+        assertThrows(IllegalStateException::class.java) { descriptor.fd }
+    }
+
     @Test fun legacyInstallIsUnsupportedAndClosesTheReceivedFile() {
         val descriptor = openApk()
         val result = server.installUpdate(descriptor, 1, "0".repeat(64))

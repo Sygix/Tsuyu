@@ -20,6 +20,7 @@ import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.IUpdateCommitGate
 import fr.sygix.tsuyu.ipc.ManagerContract.Key
 import fr.sygix.tsuyu.ipc.PersistenceWire
+import java.io.FileInputStream
 
 internal class ServerControl(
     private val managerUid: Int,
@@ -72,13 +73,11 @@ internal class ServerControl(
     override fun watchClientDiagnostics(observer: ITsuyuDiagnosticsObserver, watch: Boolean) =
         asManager { diagnosticsChanges.watch(observer, watch) }
 
-    override fun installUpdate(apk: ParcelFileDescriptor, size: Long, sha256: String): Bundle = asManager {
-        apk.close()
-        installationResult(InstallOutcome(InstallStatus.UNSUPPORTED))
-    }
+    override fun installUpdate(apk: ParcelFileDescriptor, size: Long, sha256: String): Bundle =
+        apk.use { asManager { installationResult(InstallOutcome(InstallStatus.UNSUPPORTED)) } }
     override fun installVerifiedUpdate(apk: ParcelFileDescriptor, size: Long, sha256: String, status: IntentSender, gate: IUpdateCommitGate): Bundle =
-        asManagerCleared {
-            installationResult(ParcelFileDescriptor.AutoCloseInputStream(apk).use { updates.install(it, size, sha256, status, gate) })
+        apk.use {
+            asManagerCleared { installationResult(updates.install(FileInputStream(apk.fileDescriptor), size, sha256, status, gate)) }
         }
     override fun reconcileUpdateSession(sessionId: Int): Boolean = asManagerCleared { updates.reconcile(sessionId) }
     override fun settleUpdateCommit(sessionId: Int): Int = asManagerCleared { updates.settleCommit(sessionId) }
