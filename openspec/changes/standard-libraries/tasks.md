@@ -38,9 +38,9 @@ All boxes are implementation work, not work done by the specification PR. One gr
 
 ## 5. Shared utilities
 
-- [ ] 5.1 Add `transact` and `emptyOnCorruption` and use them at the sites of design.md §5. Done when no store assigns an outer `var` inside `edit`, a test shows that `transact` returns the block's value and writes nothing when the block throws, one corruption handler remains, and the store tests pass with only the handler's name changed.
-- [ ] 5.2 Read boot count and update time through `RestartEvents` in `BootReceiver` and `AndroidUpdateHost`. Done when `grep -rn 'BOOT_COUNT\|lastUpdateTime' app/src/main app/src/standalone` finds `RestartEvents.kt` only, and a test shows that a missing boot count gives 0 to the update host and still fails for the restart events.
-- [ ] 5.3 In `:server` and `:ipc`, use `toHexString()` in `UpdateInstaller`, named arguments for `PersistenceWire` in `ServerControl`, and a separate object for `INSTALL_STATUS` and `DIAGNOSTICS_TOTAL`; move the `AccessAuthority.allowed` test helper out of `AccessAuthorityTest.kt` into a shared fixture file. Done when `grep -rn '%02x' app/src/main app/src/standalone server/src/main` is empty, `ManagerContractTest` pins the unchanged values, the server tests pass with their assertions unchanged, and the group gate passes.
+- [x] 5.1 Add `transact` and `emptyOnCorruption` and use them at the sites of design.md §5. Done when no store assigns an outer `var` inside `edit`, a test shows that `transact` returns the block's value and writes nothing when the block throws, one corruption handler remains, and the store tests pass with only the handler's name changed.
+- [x] 5.2 Read boot count and update time through `RestartEvents` in `BootReceiver` and `AndroidUpdateHost`. Done when `grep -rn 'BOOT_COUNT\|lastUpdateTime' app/src/main app/src/standalone` finds `RestartEvents.kt` only, and a test shows that a missing boot count gives 0 to the update host and still fails for the restart events.
+- [x] 5.3 In `:server` and `:ipc`, use `toHexString()` in `UpdateInstaller`, named arguments for `PersistenceWire` in `ServerControl`, and a separate object for `INSTALL_STATUS` and `DIAGNOSTICS_TOTAL`; move the `AccessAuthority.allowed` test helper out of `AccessAuthorityTest.kt` into a shared fixture file. Done when `grep -rn '%02x' app/src/main app/src/standalone server/src/main` is empty, `ManagerContractTest` pins the unchanged values, the server tests pass with their assertions unchanged, and the group gate passes.
 
 ## 6. Server connection recovery
 
