@@ -512,6 +512,40 @@ class UpdateControllerTest {
         assertEquals(3, transport.sent.size)
     }
 
+    @Test fun aLimitedAutomaticCheckSendsNothingMoreAndKeepsTheOffer() = runTest {
+        for (retryAt in listOf(now, now + hour)) {
+            storage.saved = UpdateSaved(auto = true, releases = listOf(release))
+            fetched = Fetch.Limited(retryAt)
+            fetches = 0
+            controller.automatic()
+            assertEquals(1, fetches)
+            assertEquals(retryAt, storage.saved.retryAt)
+            assertEquals("LIMITED", controller.state.value.result)
+            assertEquals(release, controller.state.value.offer)
+        }
+    }
+
+    @Test fun aLimitOnTheReadBeforeAnAutomaticDownloadBlocksTheNextOneButNotAManualUpdate() = runTest {
+        val retryAt = now + 2 * hour
+        storage.saved = UpdateSaved(auto = true, releases = listOf(release), checkedAt = now)
+        fetched = Fetch.Limited(retryAt)
+        controller.automatic()
+        assertEquals(1, fetches)
+        assertEquals(retryAt, storage.saved.retryAt)
+        assertEquals("LIMITED", controller.state.value.result)
+        assertEquals(release, controller.state.value.offer)
+        now = retryAt - 1
+        controller.automatic()
+        assertEquals(1, fetches)
+        assertEquals(UpdateCause.LIMITED, controller.update())
+        assertEquals(2, fetches)
+        now = retryAt
+        fetched = Fetch.Found(listOf(release))
+        controller.automatic()
+        assertEquals(3, fetches)
+        assertEquals(listOf(release), host.installs)
+    }
+
     @Test fun aStoredRetryTimeMoreThanADayAwayDoesNotBlockAutomaticChecks() {
         val day = UpdateController.DAY_MS
         assertFalse(UpdateController.due(UpdateSaved(retryAt = now + day), now))

@@ -164,9 +164,9 @@ class UpdateController(
             }
             drop(File(pending.path))
         }
-        checkLocked(false)
+        val refused = checkLocked(false)
         saved = storage.read()
-        if (!saved.auto) return@withLock
+        if (!saved.auto || refused || limited(saved, clock())) return@withLock
         val offer = Releases.offer(saved.releases, host.installed, saved.prereleases) ?: return@withLock
         preconditions()?.let { record(it); return@withLock }
         when (val prepared = prepare(offer, automatic = true)) {
@@ -283,7 +283,10 @@ class UpdateController(
                 publish(saved, UpdatePhase.IDLE)
                 return Prepared.Failed(UpdateCause.WITHDRAWN)
             }
-        } else return Prepared.Failed(if (fresh is Fetch.Failed) fresh.cause else UpdateCause.LIMITED)
+        } else {
+            if (fresh is Fetch.Limited) storage.update { it.copy(retryAt = fresh.retryAt) }
+            return Prepared.Failed(if (fresh is Fetch.Failed) fresh.cause else UpdateCause.LIMITED)
+        }
         val file = attempt { io.call(RECORD_TIMEOUT_MS) { files.file(offer) } }.getOrElse {
             Log.e("Tsuyu", "Update staging file unavailable", it)
             return Prepared.Failed(UpdateCause.STORAGE)
@@ -358,13 +361,14 @@ class UpdateController(
         return cause
     }
 
-    private suspend fun checkLocked(manual: Boolean) {
+    private suspend fun checkLocked(manual: Boolean): Boolean {
         val ready = manual || startupReady()
         val saved = storage.read()
         val now = clock()
-        if (!manual && (!ready || !due(saved, now) || !host.online())) { publish(saved, UpdatePhase.IDLE); return }
+        if (!manual && (!ready || !due(saved, now) || !host.online())) { publish(saved, UpdatePhase.IDLE); return false }
         mutable.value = mutable.value.copy(phase = UpdatePhase.CHECKING)
-        val next = when (val fetched = fetch()) {
+        val fetched = fetch()
+        val next = when (fetched) {
             is Fetch.Found -> storage.update {
                 val offer = Releases.offer(fetched.releases, host.installed, it.prereleases)
                 it.copy(releases = fetched.releases, checkedAt = now, result = if (offer == null) UP_TO_DATE else AVAILABLE)
@@ -373,6 +377,7 @@ class UpdateController(
             is Fetch.Failed -> storage.update { it.copy(checkedAt = now, result = fetched.cause.name) }
         }
         publish(next, UpdatePhase.IDLE)
+        return fetched is Fetch.Limited
     }
 
     private suspend fun fetch(): Fetch = attempt { io.call(FETCH_TIMEOUT_MS) { source.fetch() } }.getOrElse { failure ->
@@ -409,7 +414,9 @@ class UpdateController(
 
         fun due(saved: UpdateSaved, now: Long): Boolean {
             val checked = saved.checkedAt
-            return (checked == null || checked > now || now - checked >= DAY_MS) && (now >= saved.retryAt || saved.retryAt - now > DAY_MS)
+            return (checked == null || checked > now || now - checked >= DAY_MS) && !limited(saved, now)
         }
+
+        private fun limited(saved: UpdateSaved, now: Long) = saved.retryAt > now && saved.retryAt - now <= DAY_MS
     }
 }
