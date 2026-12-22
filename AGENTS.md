@@ -138,13 +138,18 @@ Any other assumption about the device must be checked on the TV before it is spe
 - **Target:** Android TV 9+ installation baseline (minSdk 28, compileSdk 37.1). A usable local ADB endpoint and boot delivery remain firmware-dependent; an SDK minimum is not physical-device validation.
 
 ## CI and release
-- **`test`:** runs `scripts/run-checks.sh` on every PR and on main: `./gradlew test assembleRelease bundleStoreRelease`, then `scripts/check-artifacts.sh` with its negative checks (`scripts/test-artifacts.sh`). It is the required check for merging. When a PR changes only documentation or `openspec/`, as decided by `scripts/check-scope.sh` against the default branch, the job skips Gradle and still succeeds.
+- **`test`:** the required check for merging. `scripts/check-scope.sh` compares a PR with the default branch and picks what `scripts/run-checks.sh` runs:
+  - `docs` (only documentation or `openspec/`): no Gradle, and the job still succeeds;
+  - `code` (only files in `src/main`, `src/standalone`, `src/test`, `src/testStandalone` or `src/testStore`, manifests excluded): `./gradlew test`;
+  - `full` (anything else: Gradle files, keep rules, manifests, store sources, scripts, workflows, version): `./gradlew test assembleRelease bundleStoreRelease`, then `scripts/check-artifacts.sh` with its negative checks (`scripts/test-artifacts.sh`).
+
+  Every push to main is `full`, so R8, release lint and artifact failures that a `code` PR cannot show appear there. Check main after each merge.
 - **Variants:** a `distribution` flavor dimension with `standalone` (GitHub build with the self-updater) and `store` (Google Play and F-Droid, no updater code). Tasks are named per variant, for example `assembleStandaloneDebug`, `testStoreDebugUnitTest`, `lintStandaloneDebug`; `./gradlew test` and `./gradlew lint` cover all of them.
 - **`codeql`:** runs only while the repository is public, because code scanning is unavailable on a private repository.
 - **`release`:**
   - the version lives in `version.properties` (`versionName`, `versionCode`); Gradle fails when the code does not match the formula in `app/build.gradle.kts`. A release is a commit bumping that file, then a signed tag `v<versionName>` on it;
   - the tag builds `tsuyu-X.Y.Z-standalone.apk` (also published as `tsuyu.apk` for older updaters) and `tsuyu-X.Y.Z-store.apk` signed with the release key, verifies their contents and signer against `.github/signing/release-certificate.sha256`, and publishes the GitHub release with `SHA256SUMS`;
-  - nothing is published unless `scripts/run-checks.sh` also passes on the tag, in a separate job without the signing key;
+  - nothing is published unless `scripts/run-checks.sh full` also passes on the tag, in a separate job without the signing key;
   - the independent `Play bundle` workflow builds `tsuyu-X.Y.Z-store.aab` on release tags when the repository variable `TSUYU_UPLOAD_CERT_SHA256` is set, or on manual request for an existing tag. It verifies the bundle and the separate upload signer, and delivers the AAB as a workflow artifact. Runbook: `docs/release.md`;
   - without `TSUYU_STORE_FILE`, release builds are unsigned (`tsuyu-X.Y.Z-<variant>-release-unsigned.apk`), never debug-signed;
   - tags and releases belong to Sygix, never to an agent.

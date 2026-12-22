@@ -41,7 +41,7 @@ jobs:
 
       - name: Run checks
         timeout-minutes: 20
-        run: bash scripts/run-checks.sh
+        run: bash scripts/run-checks.sh full
 
   build:
     name: Build signed artifacts

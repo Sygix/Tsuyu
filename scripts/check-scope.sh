@@ -6,6 +6,8 @@ scope_of() {
   while IFS= read -r -d '' path; do
     case "$path" in
       docs/* | openspec/* | .github/ISSUE_TEMPLATE/* | .github/assets/* | .github/pull_request_template.md) ;;
+      */AndroidManifest.xml) scope=full ;;
+      */src/main/* | */src/standalone/* | */src/test/* | */src/testStandalone/* | */src/testStore/*) [ "$scope" = full ] || scope=code ;;
       */*) scope=full ;;
       *.md) ;;
       *) scope=full ;;

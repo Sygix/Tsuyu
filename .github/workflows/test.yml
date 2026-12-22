@@ -46,7 +46,9 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
       - if: steps.scope.outputs.scope != 'docs'
         name: Run checks
-        run: bash scripts/run-checks.sh
+        env:
+          SCOPE: ${{ steps.scope.outputs.scope }}
+        run: bash scripts/run-checks.sh "$SCOPE"
       - name: Test results in PR
         if: github.event_name == 'pull_request' && steps.scope.outputs.scope != 'docs'
         continue-on-error: true
