@@ -52,13 +52,18 @@ internal class ServerGraph(args: ServerArgs, managerUid: Int, context: Context, 
             intent.data?.schemeSpecificPart?.let(diagnosticDelivery::forget)
         }
         diagnosticsChanges.changed()
-    }).also { observe -> observe() }
-    private val updates = updateInstallation(context, args.userId, managerUid).also { updates ->
+    })
+    private val updates: UpdateInstallation
+
+    init {
+        observePackages()
+        updates = updateInstallation(context, args.userId, managerUid)
         Runtime.getRuntime().addShutdownHook(Thread {
             ready.set(false)
             Cleanup.run(listOf(clients::shutdown, updates::shutdown))
         })
     }
+
     val binder = ServerControl(
         managerUid, ready::get, { exitProcess(0) }, clients = clients,
         persistence = PersistenceControl(AndroidPersistenceCommands(), args.userId, managerUid, Build.VERSION.SDK_INT),
