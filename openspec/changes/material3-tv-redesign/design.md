@@ -157,10 +157,10 @@ Alternatives considered: keeping the notice until the user opens the matching se
 
 ## Risks / Trade-offs
 
-- [The notice cannot know what the damaged file held] → a user who never added a source may read that added sources were lost. Accepted: knowing it would need a second copy of the data.
+- [The notice cannot know what the damaged file held] → a user who never added a source may read that added sources were lost. Sygix accepted this: knowing it would need a second copy of the data.
 - [Motion makes a low-end TV drop frames] → only alpha, offset and colour are animated, with no blur; task 9.5 checks it on the reference TV, and durations are changed in one place.
 
-- [Larger visual change than earlier rounds, in one release] → each task group leaves a working app and is tested before the next one starts. Main is not published in between, so an urgent fix would start from the last release tag.
+- [Larger visual change than earlier rounds, in one release] → each task group leaves a working app and is tested before the next one starts. Main is not published in between; an urgent fix starts from the last released tag.
 - [Back-stack regressions] → the `TsuyuBackStack` rules (open, back with focus restore, rail reset, exit from Home) are covered by a pure `TsuyuBackStackTest`, and `FocusPolicy.neighbour` by its own unit test.
 - [Default focus on « Toujours autoriser » makes granting faster than before] → Sygix decided it explicitly; the verified identity, shared-group note and access explanation stay visible before any choice, Back still refuses, and an early key press cannot grant.
 - [Text raised to 16 sp takes more room than on the boards] → blocks grow and scroll as the specs require; sizes are judged on the reference TV from the first migrated screens.

@@ -319,7 +319,7 @@ Home SHALL show, without rail or hint bar: a status hero, a help button, an « A
 
 #### Scenario: Running service
 - **WHEN** Home opens with the service verified running and no attention state or caller return
-- **THEN** the hero states that Tsuyu watches over the TV and has no action, and focus starts on the first app card, otherwise on « Tout voir »
+- **THEN** the hero states that Tsuyu watches over the TV and has no action, and focus starts on the first app card, or on the « Découvrir plus d'applications » banner when no app card is shown
 
 #### Scenario: Before the first verified start
 - **WHEN** Tsuyu has never verified a running server since installation

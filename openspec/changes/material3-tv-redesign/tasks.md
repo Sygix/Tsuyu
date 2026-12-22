@@ -1,6 +1,6 @@
 # Tasks
 
-All boxes are implementation work, not work done by the specification PR. Each group ends with a working app. The redesign ships in one release, after the last group: no version is published from main in between. Compose tests run at `@Config(qualifiers = "w960dp-h540dp-xhdpi")`. Board codes refer to the Penpot file « Tsuyu · Material 3 TV ».
+All boxes are implementation work, not work done by the specification PR. Each group ends with a working app. The redesign ships in one release, after the last group: no version is published from main in between, and an urgent fix starts from the last released tag. Compose tests run at `@Config(qualifiers = "w960dp-h540dp-xhdpi")`. Board codes refer to the Penpot file « Tsuyu · Material 3 TV ».
 
 **Bridge until the Home hub lands (group 7):** the current Home keeps its action column, and each of its entries opens the matching host destination as soon as that destination exists. Screens not yet migrated keep their current look and behavior.
 
@@ -118,6 +118,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - « Android asks again » with and without an earlier authorization or start;
   - each lost setting and several at once;
   - the authorization-required focus;
+  - with the service running and no hero action, initial focus on the first app card, or on the « Découvrir plus d'applications » banner when no app card is shown, with and without a lost-setting notice;
   - the apps block with zero groups, stopped or paused service and lookup timeout;
   - caller return on Android 14+ and its absence on Android 9–13.
 

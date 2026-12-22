@@ -78,7 +78,7 @@ None.
 
 ## Release
 
-Sygix decided that the redesign ships in one release. The task groups are merged one after the other and each leaves a working app, but no version is published from main between the first group and the last.
+Sygix decided that the redesign ships in one release. The task groups are merged one after the other and each leaves a working app, but no version is published from main between the first group and the last. An urgent fix during that time starts from the last released tag.
 
 ## Impact
 
