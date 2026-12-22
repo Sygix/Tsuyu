@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
+apply(from = rootProject.file("gradle/robolectric.gradle.kts"))
 
 fun versionCodeOf(version: String): Int {
     val match = requireNotNull(

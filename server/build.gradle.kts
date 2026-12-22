@@ -4,6 +4,7 @@
  */
 
 plugins { alias(libs.plugins.android.library) }
+apply(from = rootProject.file("gradle/robolectric.gradle.kts"))
 android {
     buildToolsVersion = "37.0.0"
     namespace = "fr.sygix.tsuyu.server"
