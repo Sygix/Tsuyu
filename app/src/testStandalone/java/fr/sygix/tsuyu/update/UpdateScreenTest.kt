@@ -11,18 +11,32 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.ui.Action
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "fr-w960dp-h540dp-xhdpi")
 class UpdateScreenTest {
     @get:Rule val compose = createComposeRule()
     private fun press(tag: String, key: Key) = compose.onNodeWithTag(tag).performKeyInput { keyDown(key); keyUp(key) }
+    private fun holdEncoding(): CountDownLatch {
+        val release = CountDownLatch(1)
+        val workers = maxOf(2, Runtime.getRuntime().availableProcessors())
+        val held = CountDownLatch(workers)
+        repeat(workers) { CoroutineScope(Dispatchers.Default).launch { held.countDown(); release.await(30, TimeUnit.SECONDS) } }
+        assertTrue(held.await(10, TimeUnit.SECONDS))
+        return release
+    }
+    private fun awaitQrCode() = compose.waitUntil(10_000) { compose.onAllNodesWithTag("update-qr").fetchSemanticsNodes().isNotEmpty() }
     private val offer = Release("v0.3.0", "0.3.0", 300099, false, "https://example.org/a.apk", 4, "c".repeat(64), "https://example.org/v0.3.0")
     private val available = UpdateUi(installed = "0.2.0", offer = offer, checkedAt = 1, result = UpdateController.AVAILABLE)
 
@@ -43,6 +57,27 @@ class UpdateScreenTest {
         compose.onNodeWithTag("update-back").assertIsFocused()
         press("update-back", Key.DirectionCenter)
         assertEquals(listOf(Action.BACK), actions)
+    }
+
+    @Test fun theQrCodeAppearsAfterEncodingWithoutMovingFocusOrLayoutAndNeverOutlivesItsPage() {
+        val state = mutableStateOf(UpdateViewModel.present(available, true, null))
+        val first = holdEncoding()
+        compose.setContent { UpdateScreen(state.value) {} }
+        compose.onNodeWithTag("update-install").assertIsFocused()
+        compose.onNodeWithTag("update-qr").assertDoesNotExist()
+        val reserved = compose.onNodeWithTag("update-notes").getUnclippedBoundsInRoot()
+        first.countDown()
+        awaitQrCode()
+        assertEquals(reserved, compose.onNodeWithTag("update-notes").getUnclippedBoundsInRoot())
+        compose.onNodeWithTag("update-install").assertIsFocused()
+        compose.onNodeWithTag("update-notes").assert(isNotFocusable())
+        compose.onAllNodes(hasAnyAncestor(hasTestTag("update-notes")) and isFocusable()).assertCountEquals(0)
+        val second = holdEncoding()
+        compose.runOnIdle { state.value = UpdateViewModel.present(available.copy(offer = offer.copy(page = "https://example.org/v0.3.1")), true, null) }
+        compose.onNodeWithTag("update-qr").assertDoesNotExist()
+        second.countDown()
+        awaitQrCode()
+        compose.onNodeWithTag("update-install").assertIsFocused()
     }
 
     @Test fun runningWorkKeepsUnavailableActionsOutOfFocusAndDisappearingOfferFallsBackToCheck() {

@@ -5,7 +5,7 @@
 
 package fr.sygix.tsuyu.update
 
-import fr.sygix.tsuyu.ui.QrCode
+import fr.sygix.tsuyu.ui.rememberQrBitmap
 
 import android.content.Intent
 import android.os.Bundle
@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -73,9 +72,11 @@ fun UpdateScreen(ui: UpdateScreenUi, onAction: (Action) -> Unit) {
             StatusSurface(stringResource(R.string.update_checked_at, time), if (ui.attention) StatusKind.ATTENTION else StatusKind.NEUTRAL, Modifier.testTag("update-checked"))
         }
         ui.notes?.let { page ->
-            val code = remember(page) { QrCode.bitmap(page, 200).asImageBitmap() }
+            val code = rememberQrBitmap(page, 200)
             Row(Modifier.testTag("update-notes"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Image(code, contentDescription = null, modifier = Modifier.size(100.dp))
+                Box(Modifier.size(100.dp)) {
+                    if (code != null) Image(code, contentDescription = null, modifier = Modifier.fillMaxSize().testTag("update-qr"))
+                }
                 Text(stringResource(R.string.update_notes), fontSize = TsuyuType.supporting, color = TsuyuColors.secondary)
             }
         }

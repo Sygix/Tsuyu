@@ -7,9 +7,17 @@ package fr.sygix.tsuyu.ui
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 object QrCode {
     fun bitmap(text: String, size: Int, margin: Int = 2): Bitmap {
@@ -20,4 +28,12 @@ object QrCode {
 
     private const val DARK = Color.BLACK
     private val LIGHT = Color.rgb(0xE6, 0xED, 0xF5)
+}
+
+@Composable
+fun rememberQrBitmap(content: String, size: Int): ImageBitmap? = key(content, size) {
+    val bitmap by produceState<ImageBitmap?>(null) {
+        value = withContext(Dispatchers.Default) { QrCode.bitmap(content, size).asImageBitmap() }
+    }
+    bitmap
 }

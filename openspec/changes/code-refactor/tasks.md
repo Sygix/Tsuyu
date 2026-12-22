@@ -48,7 +48,7 @@ All boxes are implementation work, not work done by the specification PR. No tas
 
 - [x] 7.1 Add a Robolectric test that counts coordinator and persistence refreshes for a `MainActivity` cold start, a later server change, a later persistence change and a later resume. Done when it records today's counts (three at cold start) on the current code.
 - [x] 7.2 Change the server, persistence and settings collectors to skip their current value per design.md §7. Done when the test from 7.1 shows one refresh of each at cold start and exactly one more for each later event, and `HomeViewModelTest` and `NavigationTest` pass unchanged.
-- [ ] 7.3 Add `rememberQrBitmap(content, size)` to `ui/QrCode.kt` and use it in `UpdateActivity`. Done when no `QrCode.bitmap` call remains in a composable body, and a test shows the update QR appears after encoding while focus stays on the main action and the QR area is never focusable.
+- [x] 7.3 Add `rememberQrBitmap(content, size)` to `ui/QrCode.kt` and use it in `UpdateActivity`. Done when no `QrCode.bitmap` call remains in a composable body, and a test shows the update QR appears after encoding while focus stays on the main action and the QR area is never focusable.
 - [ ] 7.4 On the Android TV emulator: cold start, return from Android settings with debugging toggled, return from each sub-screen, reboot then open the app, and open the update screen with release notes. Done when the shown state is current each time, the QR code appears, recorded in the PR, and the group gate passes.
 
 ## 8. S1 – Manager contract
