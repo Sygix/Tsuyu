@@ -21,7 +21,7 @@ Each access group's detail page in « Applications » SHALL show a « Connexion 
 
 #### Scenario: Existing explicit refusal
 - **WHEN** a detected app's group is refused
-- **THEN** the card reports refusal separately from connection status, shows a live attachment as « L'application a contacté Tsuyu » in neutral colours so that nothing reads as granted, and the same detail page offers « Permettre une nouvelle demande » under `client-access`, where only explicit reset allows another request
+- **THEN** the card reports refusal separately from connection status, shows a live attachment as « L'application a contacté Tsuyu » in neutral colours so that nothing reads as granted, leaves out the delivery step that this attachment implies, and the same detail page offers « Permettre une nouvelle demande » under `client-access`, where only explicit reset allows another request
 
 #### Scenario: Provider, observer or package unavailable
 - **WHEN** an app has a missing provider, a delivery failure is reported, the observation facility is unavailable or the app is uninstalled
