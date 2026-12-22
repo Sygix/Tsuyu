@@ -138,7 +138,7 @@ Any other assumption about the device must be checked on the TV before it is spe
 - **Target:** Android TV 9+ installation baseline (minSdk 28, compileSdk 37.1). A usable local ADB endpoint and boot delivery remain firmware-dependent; an SDK minimum is not physical-device validation.
 
 ## CI and release
-- **`test`:** runs `scripts/run-checks.sh` on every PR and on main: `./gradlew test assembleRelease bundleStoreRelease`, then `scripts/check-artifacts.sh` with its negative checks (`scripts/test-artifacts.sh`). It is the required check for merging.
+- **`test`:** runs `scripts/run-checks.sh` on every PR and on main: `./gradlew test assembleRelease bundleStoreRelease`, then `scripts/check-artifacts.sh` with its negative checks (`scripts/test-artifacts.sh`). It is the required check for merging. When a PR changes only documentation or `openspec/`, as decided by `scripts/check-scope.sh` against the default branch, the job skips Gradle and still succeeds.
 - **Variants:** a `distribution` flavor dimension with `standalone` (GitHub build with the self-updater) and `store` (Google Play and F-Droid, no updater code). Tasks are named per variant, for example `assembleStandaloneDebug`, `testStoreDebugUnitTest`, `lintStandaloneDebug`; `./gradlew test` and `./gradlew lint` cover all of them.
 - **`codeql`:** runs only while the repository is public, because code scanning is unavailable on a private repository.
 - **`release`:**
