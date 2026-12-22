@@ -19,8 +19,8 @@ All boxes are implementation work, not work done by the specification PR. One gr
 
 ## 3. Generated JSON serializers
 
-- [ ] 3.1 Copy the v0.8.0 encoder and decoder of `UpdateStore` and `Releases` into the test sources and add the set of states and the captured GitHub answer of design.md §3. Done when, before any production change, both directions and the `parse(encode(parse(x)))` test pass, and the captured answer holds no personal data.
-- [ ] 3.2 Add the serialization compiler plugin at the Kotlin version and replace `org.json` in `UpdateStore` and `Releases`. Done when:
+- [x] 3.1 Copy the v0.8.0 encoder and decoder of `UpdateStore` and `Releases` into the test sources and add the set of states and the captured GitHub answer of design.md §3. Done when, before any production change, both directions and the `parse(encode(parse(x)))` test pass, and the captured answer holds no personal data.
+- [x] 3.2 Add the serialization compiler plugin at the Kotlin version and replace `org.json` in `UpdateStore` and `Releases`. Done when:
   - the tests of 3.1 pass unchanged;
   - tests show that each field listed in design.md §3 can be missing, one at a time, with today's result;
   - tests cover an unknown field, an unknown `result`, a body that is not JSON, and one value per row of the accepted differences;
