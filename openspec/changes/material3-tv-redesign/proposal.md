@@ -8,7 +8,7 @@ The Penpot file « Tsuyu · Material 3 TV » now holds a reviewed redesign: a Ma
 
 ## What Changes
 
-- **Home hub without rail.** A full-width status hero with the mascot and the single main action of the current state, a block of up to three authorized apps with « Tout voir », a « Découvrir plus d'applications » banner, quick tiles (« Au démarrage », « Mises à jour », « Langue », « Pause ») and a help button. Every home block maps to a rail entry with the same icon and name.
+- **Home hub without rail.** A full-width status hero with the mascot and the single main action of the current state, a block of up to three authorized apps with « Tout voir », a « Découvrir plus d'applications » banner, quick tiles (« Au démarrage », « Mises à jour », « Langue », « Pause ») with « Tous les paramètres » opening the « Paramètres » overview, and a help button. Every home block maps to a rail entry with the same icon and name.
 - **Navigation rail on every other screen**, consent and first launch included, with five entries: « Accueil », « Applications », « Découvrir », « Paramètres », « Aide ». It is collapsed while focus is in the content and expands over a 60 % scrim when the user presses Left at the content edge. On consent and in the first-launch assistant it is dimmed and cannot take focus.
 - **Remote hint bar** at the bottom of every screen except Home, naming the keys that act on the current focus and where Back goes.
 - **One Back rule:** Back returns to the screen that opened the current one; choosing a rail entry resets the path to Home → that section; Back on Home leaves the app; on consent Back refuses.

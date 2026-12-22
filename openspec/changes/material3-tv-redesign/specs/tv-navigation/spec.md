@@ -94,11 +94,15 @@ Tsuyu SHALL present consistent resting, focused, unavailable and destructive act
 - **THEN** the Remote focus contract selects the current main action, with the « Applications » fallback governed by `client-access`
 
 ### Requirement: Information and action composition
-Every screen SHALL keep text, controls and the focus outline inside a five-percent safe area; on screens with a rail the content SHALL start right of the collapsed rail. A screen SHALL show one or two actions as buttons after its information and three or more choices of the same kind as the action grid. Content SHALL wrap or scroll accessibly rather than shrink below the text minimum or overlap actions, the rail or the hint bar.
+Every screen SHALL keep text, controls and the focus outline inside a five-percent safe area; on screens with a rail the content SHALL start right of the collapsed rail. A screen SHALL show one or two actions as buttons after its information and three or more choices of the same kind as the action grid. Content SHALL wrap or scroll accessibly rather than shrink below the text minimum or overlap other text, actions, the rail or the hint bar.
 
 #### Scenario: State-screen layout
 - **WHEN** a first-launch step, a « Paramètres » screen, an error or a help page opens
 - **THEN** its title and status content come first in reading order and its actions follow as buttons or an action grid, without overlapping the rail or the hint bar
+
+#### Scenario: Content taller than the screen
+- **WHEN** wrapped text, a longer translation or a long list makes the content taller than the space above the hint bar
+- **THEN** each block grows with its text and pushes the next one down, the content scrolls as focus moves or, with nothing further to focus, on up and down, a partly visible block shows that more follows, and the rail and hint bar stay in place
 
 #### Scenario: Remote action column
 - **WHEN** a screen with one or two actions opens or its user presses a directional key or Back
@@ -254,7 +258,7 @@ Focus moves, state changes and screen changes SHALL use short transitions that n
 - **THEN** the mascot makes one short gesture from time to time, with still pauses much longer than the gesture; it makes none while the screen is not visible or while Tsuyu is paused, and the gesture never moves focus or layout
 
 ### Requirement: Home hub
-Home SHALL show, without rail or hint bar: a status hero, a help button, an « Applications autorisées » block, a « Découvrir plus d'applications » banner and the quick tiles « Au démarrage », « Mises à jour », « Langue » and « Pause ». The hero SHALL show the single main action the owning capability defines for the current state; a second action SHALL appear only while the Android dialog is awaited. Tiles SHALL show state as text, never as a switch.
+Home SHALL show, without rail or hint bar: a status hero, a help button, an « Applications autorisées » block, a « Découvrir plus d'applications » banner, the quick tiles « Au démarrage », « Mises à jour », « Langue » and « Pause », and « Tous les paramètres » in the tiles' header. The hero SHALL show the single main action the owning capability defines for the current state; a second action SHALL appear only while the Android dialog is awaited. Tiles SHALL show state as text, never as a switch.
 
 #### Scenario: Running service
 - **WHEN** Home opens with the service verified running and no attention state or caller return
@@ -301,12 +305,12 @@ Home SHALL show, without rail or hint bar: a status hero, a help button, an « A
 - **THEN** the block states « Aucune application pour l'instant », that Tsuyu must run to show them, or that the list is unavailable, shows no stale card, and keeps « Tout voir »
 
 #### Scenario: Blocks map to sections
-- **WHEN** the user activates an app card, « Tout voir », the banner, a tile or the help button
-- **THEN** the group's detail page, « Applications », « Découvrir », « Paramètres » › « Au démarrage », › « Mises à jour » or › « Langue », or « Aide » opens; « Pause » follows "Explicit service shutdown and resume" in `local-start`
+- **WHEN** the user activates an app card, « Tout voir », the banner, a tile, « Tous les paramètres » or the help button
+- **THEN** the group's detail page, « Applications », « Découvrir », « Paramètres » › « Au démarrage », › « Mises à jour » or › « Langue », the « Paramètres » overview, or « Aide » opens; « Pause » follows "Explicit service shutdown and resume" in `local-start`
 
 #### Scenario: Home navigation
 - **WHEN** the user moves with the D-pad on Home
-- **THEN** focus moves spatially between the help button, hero actions, app cards, « Tout voir », banner and tiles without wrapping, and returning from a screen restores focus to the block that opened it
+- **THEN** focus moves spatially between the help button, hero actions, app cards, « Tout voir », banner, « Tous les paramètres » and tiles without wrapping, and returning from a screen restores focus to the block that opened it
 
 #### Scenario: Store build tiles
 - **WHEN** Home runs in a store build

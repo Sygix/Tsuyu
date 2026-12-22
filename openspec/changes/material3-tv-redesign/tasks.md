@@ -37,6 +37,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - Right and Back closing the rail with content focus restored;
   - dimmed chrome refusing focus and hiding « Menu »;
   - hint-bar contents for content, rail and dimmed modes;
+  - content taller than the screen, with the longest translation: blocks grow without overlap, scroll with the remote, and the rail and hint bar stay in place;
   - focus on the active rail entry when the content has nothing focusable.
 - [ ] 2.2 Implement the host activity and the `Navigator` (push with the opener's focus key, back with restore, rail reset to Home → section, finish on Home). Done when:
   - a pure `NavigatorTest` covers each rule, including a detail opened from a Home card returning to that card;
@@ -96,7 +97,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - the apps block with zero groups, stopped or paused service and lookup timeout;
   - caller return on Android 14+ and its absence on Android 9–13.
 
-  `HomeScreenTest` covers spatial navigation without wrap, focus restoration per block, « Tout voir », the store build without « Mises à jour » and Back leaving the app.
+  `HomeScreenTest` covers spatial navigation without wrap, focus restoration per block, « Tout voir », « Tous les paramètres », the store build without « Mises à jour » and Back leaving the app.
 - [ ] 6.2 Animate the hero mascot per design.md §9. Done when tests with a controlled clock show one reaction per pause, resume and verified start, a gesture only after the idle delay, no frame requested between gestures, and no gesture while Home is not resumed, while Tsuyu is paused or when the animator scale is 0.
 - [ ] 6.3 Add the Home strings in five languages. Done when the resource test passes and README describes the new Home.
 
