@@ -6,6 +6,7 @@
 package fr.sygix.tsuyu.start
 
 import fr.sygix.tsuyu.ipc.ITsuyuServer
+import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import fr.sygix.tsuyu.persistence.ActivationPolicy
 import fr.sygix.tsuyu.persistence.ManualPause
 import android.os.DeadObjectException
@@ -51,7 +52,7 @@ class ManualService(
                     mutable.value = ManualServiceStatus.IDLE
                     return@launch
                 }
-                ready = io.call(5_000) { target.uid == 2000 && target.isReady }
+                ready = io.call(5_000) { target.uid == SHELL_UID && target.isReady }
                 if (!ready) error("Server readiness unavailable")
                 if (server.value?.asBinder() != binder || !binder.isBinderAlive) {
                     coordinator.refresh()
@@ -94,7 +95,7 @@ class ManualService(
             if (saved?.paused != false) {
                 val target = server.value
                 val binder = target?.asBinder()
-                if (target == null || !io.call(5_000) { target.uid == 2000 && target.isReady } ||
+                if (target == null || !io.call(5_000) { target.uid == SHELL_UID && target.isReady } ||
                     policy.resume { binder?.isBinderAlive == true && server.value?.asBinder() == binder } == null) {
                     coordinator.refresh(clearStartFailure = true)
                     return false

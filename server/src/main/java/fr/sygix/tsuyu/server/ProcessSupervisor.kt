@@ -9,6 +9,7 @@ import android.net.LocalSocket
 import android.system.Os
 import android.system.OsConstants
 import android.util.Log
+import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -21,13 +22,13 @@ object ProcessSupervisor {
     @JvmStatic
     fun main(args: Array<String>) {
         try {
-            check(Os.getuid() == 2000)
+            check(Os.getuid() == SHELL_UID)
             HiddenApiAccess.enable()
             require(args.size == 1 && args[0].matches(SOCKET_NAME))
             Os.setsid()
             LocalSocket().use { socket ->
                 Deadline().use { LocalSocketConnection.connect(socket, args[0], it) }
-                check(socket.peerCredentials.uid == 2000)
+                check(socket.peerCredentials.uid == SHELL_UID)
                 socket.soTimeout = ProcessProtocol.DEADLINE_MS
                 val input = DataInputStream(socket.inputStream)
                 val output = DataOutputStream(socket.outputStream)

@@ -8,6 +8,7 @@ package fr.sygix.tsuyu.server
 import android.net.LocalServerSocket
 import android.net.LocalSocket
 import android.util.Log
+import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -58,7 +59,6 @@ internal class ServerHandoff(private val args: ServerArgs, private val deadline:
     }
 
     private companion object {
-        const val SHELL_UID = 2000
         const val PEER_TIMEOUT_MS = 5000
     }
 }

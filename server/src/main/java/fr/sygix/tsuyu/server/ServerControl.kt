@@ -18,6 +18,7 @@ import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsSnapshot
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.IUpdateCommitGate
+import fr.sygix.tsuyu.ipc.ManagerContract.Key
 import fr.sygix.tsuyu.ipc.PersistenceWire
 
 internal class ServerControl(
@@ -82,7 +83,7 @@ internal class ServerControl(
     override fun reconcileUpdateSession(sessionId: Int): Boolean = asManagerCleared { updates.reconcile(sessionId) }
     override fun settleUpdateCommit(sessionId: Int): Int = asManagerCleared { updates.settleCommit(sessionId) }
     private fun installationResult(outcome: InstallOutcome) =
-        Bundle().apply { putString("status", outcome.status.name); putString("detail", outcome.detail) }
+        Bundle().apply { putString(Key.INSTALL_STATUS, outcome.status.name); putString("detail", outcome.detail) }
 
     override fun getPersistence(): Bundle = asManagerCleared { persistenceResult(persistence.status()) }
     override fun preparePersistence(): Bundle = asManagerCleared { persistenceResult(persistence.prepare()) }

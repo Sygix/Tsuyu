@@ -11,6 +11,7 @@ import android.os.Looper
 import android.os.Process
 import android.system.Os
 import android.util.Log
+import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 import rikka.hidden.compat.PackageManagerApis
@@ -30,7 +31,7 @@ object ServerMain {
         return "$PACKAGE.server.$userId." + digest.toHexString().take(32)
     }
     private fun run(arguments: Array<String>) {
-        check(Os.getuid() == 2000) { "Shell uid required" }
+        check(Os.getuid() == SHELL_UID) { "Shell uid required" }
         val args = ServerArgs.parse(arguments)
         HiddenApiAccess.enable()
         val deadline = Deadline()

@@ -6,6 +6,7 @@
 package fr.sygix.tsuyu.server
 
 import android.util.Log
+import fr.sygix.tsuyu.ipc.ManagerContract.userIdOf
 import java.util.concurrent.ConcurrentHashMap
 
 internal class ClientRevocations(
@@ -46,16 +47,12 @@ internal class ClientRevocations(
                     null
                 }
                 if (current == group) {
-                    Cleanup.run(group.members.keys.map { name -> { stopClient(name, uid / PER_USER_RANGE) } })
+                    Cleanup.run(group.members.keys.map { name -> { stopClient(name, userIdOf(uid)) } })
                 }
             },
         ) else emptyList()
         Cleanup.run(listOf({ cancelRequests(uid) }) + owned + explicit)
         pending.remove(uid, cleanup)
         changed()
-    }
-
-    companion object {
-        private const val PER_USER_RANGE = 100_000
     }
 }

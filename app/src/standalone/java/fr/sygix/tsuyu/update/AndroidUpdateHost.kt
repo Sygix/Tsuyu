@@ -23,6 +23,8 @@ import androidx.work.*
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.IUpdateCommit
 import fr.sygix.tsuyu.ipc.IUpdateCommitGate
+import fr.sygix.tsuyu.ipc.ManagerContract.Key
+import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import fr.sygix.tsuyu.ipc.PersistenceWire
 import fr.sygix.tsuyu.persistence.ActivationPolicy
 import fr.sygix.tsuyu.start.BoundedIo
@@ -116,7 +118,7 @@ class AndroidUpdateHost(
             try {
                 val gate = object : IUpdateCommitGate.Stub() {
                     private fun authenticate() {
-                        check(Binder.getCallingUid() == 2000)
+                        check(Binder.getCallingUid() == SHELL_UID)
                         authenticateServer(Binder.getCallingPid())
                     }
 
@@ -137,7 +139,7 @@ class AndroidUpdateHost(
                     override fun commit(operation: IUpdateCommit): Boolean {
                         authenticate()
                         return runBlocking {
-                            if (!io.call(5_000) { target.uid == 2000 && target.isReady }) return@runBlocking false
+                            if (!io.call(5_000) { target.uid == SHELL_UID && target.isReady }) return@runBlocking false
                             if (!io.call(16_000) { PersistenceWire.fromBundle(target.persistence).schedulable }) {
                                 rejected.set(UpdateCause.PREPARATION)
                                 return@runBlocking false
@@ -169,7 +171,7 @@ class AndroidUpdateHost(
                     }
                     null
                 }
-                val operation = submission.operation ?: return when (result?.getString("status")) {
+                val operation = submission.operation ?: return when (result?.getString(Key.INSTALL_STATUS)) {
                     "BLOCKED" -> rejected.get()
                     "DIGEST" -> UpdateCause.DIGEST
                     "TIMEOUT" -> UpdateCause.TIMEOUT

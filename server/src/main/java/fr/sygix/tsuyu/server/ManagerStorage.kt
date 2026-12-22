@@ -6,16 +6,19 @@
 package fr.sygix.tsuyu.server
 
 import android.os.Bundle
+import fr.sygix.tsuyu.ipc.ManagerContract.AUTHORITY
+import fr.sygix.tsuyu.ipc.ManagerContract.Key
+import fr.sygix.tsuyu.ipc.ManagerContract.Method
 import org.json.JSONArray
 import org.json.JSONObject
 
 internal class ManagerStorage(private val request: (String, Bundle) -> Bundle?) : AccessStorage {
     constructor(bridge: ProviderBridge, deadline: Deadline) : this({ method, data ->
-        deadline.call(Deadline.Use.STORAGE) { bridge.call("fr.sygix.tsuyu.manager", method, data) }
+        deadline.call(Deadline.Use.STORAGE) { bridge.call(AUTHORITY, method, data) }
     })
     override fun read(): List<AccessDecision> {
-        val result = request("readAccess", Bundle())
-        val array = JSONArray(requireNotNull(result?.getString("access")))
+        val result = request(Method.READ_ACCESS, Bundle())
+        val array = JSONArray(requireNotNull(result?.getString(Key.ACCESS)))
         return (0 until array.length()).map { index ->
             val item = array.getJSONObject(index)
             val members = item.getJSONObject("members")
@@ -25,6 +28,6 @@ internal class ManagerStorage(private val request: (String, Bundle) -> Bundle?) 
     override fun write(decisions: List<AccessDecision>) {
         val array = JSONArray()
         decisions.forEach { array.put(JSONObject().put("uid", it.group.uid).put("members", JSONObject(it.group.members)).put("allowed", it.allowed)) }
-        check(request("writeAccess", Bundle().apply { putString("access", array.toString()) })?.getBoolean("saved") == true)
+        check(request(Method.WRITE_ACCESS, Bundle().apply { putString(Key.ACCESS, array.toString()) })?.getBoolean(Key.SAVED) == true)
     }
 }

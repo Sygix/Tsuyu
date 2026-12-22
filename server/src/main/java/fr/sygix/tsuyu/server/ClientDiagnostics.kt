@@ -15,6 +15,7 @@ import fr.sygix.tsuyu.ipc.DiagnosticAttachment
 import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsSnapshot
+import fr.sygix.tsuyu.ipc.ManagerContract.Key
 
 internal class ClientDiagnostics(
     private val deadline: Deadline,
@@ -77,7 +78,7 @@ internal class DiagnosticsSnapshot(
         require(offset in 0..rows.size)
         val count = minOf(rows.size - offset, PAGE_SIZE)
         return Bundle().apply {
-            putInt("total", rows.size)
+            putInt(Key.DIAGNOSTICS_TOTAL, rows.size)
             repeat(count) { putBundle(it.toString(), rows[offset + it].toBundle()) }
         }
     }

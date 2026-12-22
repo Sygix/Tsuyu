@@ -8,6 +8,7 @@ package fr.sygix.tsuyu.start
 import android.content.Context
 import fr.sygix.tsuyu.adb.AdbConnectionFactory
 import fr.sygix.tsuyu.adb.SocketAdbConnection
+import fr.sygix.tsuyu.ipc.ManagerContract.userIdOf
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.first
@@ -23,7 +24,7 @@ class LocalAdbLauncher(private val context: Context, private val broker: ServerB
             progress(Phase.LAUNCHING)
             try {
                 val path = io.call(5000) { context.packageManager.getApplicationInfo(context.packageName, 0).sourceDir }
-                val command = LaunchCommand.create(path, identity.first, identity.second, android.os.Process.myUid() / 100000)
+                val command = LaunchCommand.create(path, identity.first, identity.second, userIdOf(android.os.Process.myUid()))
                 val output = io.call(30_000, { connection.close() }) { connection.shell(command) }
                 if (output.lineSequence().none { it == "TSUYU_LAUNCHED" }) throw StartException(Failure.LAUNCH)
                 withTimeout(30_000) {

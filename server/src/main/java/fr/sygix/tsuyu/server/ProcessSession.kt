@@ -7,6 +7,7 @@ package fr.sygix.tsuyu.server
 
 import android.net.LocalServerSocket
 import android.net.LocalSocket
+import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -40,7 +41,7 @@ internal class ProcessSession(private val apk: String) {
             }.start()
             connection = accepted.get(ProcessProtocol.DEADLINE_MS.toLong(), TimeUnit.MILLISECONDS)
             val supervisorPid = OwnedProcess(supervisor).pid
-            check(connection.peerCredentials.uid == 2000 && connection.peerCredentials.pid == supervisorPid)
+            check(connection.peerCredentials.uid == SHELL_UID && connection.peerCredentials.pid == supervisorPid)
             connection.soTimeout = ProcessProtocol.DEADLINE_MS
             val input = DataInputStream(connection.inputStream)
             check(input.readInt() == ProcessProtocol.SESSION)

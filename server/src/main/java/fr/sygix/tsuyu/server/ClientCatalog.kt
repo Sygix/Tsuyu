@@ -7,6 +7,7 @@ package fr.sygix.tsuyu.server
 
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import fr.sygix.tsuyu.ipc.ManagerContract.userIdOf
 import rikka.hidden.compat.PackageManagerApis
 
 internal data class ClientInstallation(
@@ -31,7 +32,7 @@ internal class ClientCatalog(val userId: Int) {
         requireNotNull(PackageManagerApis.getInstalledPackages(PERMISSIONS, userId)).list.mapNotNull(::candidate)
 
     fun forUid(uid: Int): List<ClientInstallation> {
-        if (uid / PER_USER_RANGE != userId) return emptyList()
+        if (userIdOf(uid) != userId) return emptyList()
         return PackageManagerApis.getPackagesForUid(uid).orEmpty().mapNotNull(::current).filter { it.uid == uid }
     }
 
@@ -45,12 +46,11 @@ internal class ClientCatalog(val userId: Int) {
 
     private fun candidate(info: PackageInfo): ClientInstallation? =
         if (info.requestedPermissions?.contains(API_PERMISSION) == true) {
-            ClientInstallation.from(info).takeIf { it.uid / PER_USER_RANGE == userId }
+            ClientInstallation.from(info).takeIf { userIdOf(it.uid) == userId }
         } else null
 
     private companion object {
         val PERMISSIONS = PackageManager.GET_PERMISSIONS.toLong()
         const val API_PERMISSION = "moe.shizuku.manager.permission.API_V23"
-        const val PER_USER_RANGE = 100_000
     }
 }

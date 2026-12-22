@@ -10,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import fr.sygix.tsuyu.ipc.ManagerContract.userIdOf
 import rikka.hidden.compat.PackageManagerApis
 import rikka.hidden.compat.ActivityManagerApis
 import java.security.MessageDigest
@@ -77,7 +78,7 @@ internal class ClientIdentity(private val deadline: Deadline, private val lookup
         val packages = requireNotNull(PackageManagerApis.getPackagesForUid(uid))
         val installations = mutableMapOf<String, ClientInstallation>()
         val members = packages.associateWith { name ->
-            val info = requireNotNull(PackageManagerApis.getPackageInfo(name, PackageManager.GET_SIGNING_CERTIFICATES.toLong(), uid / 100000))
+            val info = requireNotNull(PackageManagerApis.getPackageInfo(name, PackageManager.GET_SIGNING_CERTIFICATES.toLong(), userIdOf(uid)))
             val installation = ClientInstallation.from(info)
             check(installation.uid == uid)
             installations[name] = installation

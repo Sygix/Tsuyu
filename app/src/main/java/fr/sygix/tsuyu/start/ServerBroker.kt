@@ -9,6 +9,8 @@ import android.content.Context
 import android.os.Binder
 import android.os.Bundle
 import fr.sygix.tsuyu.ipc.ITsuyuServer
+import fr.sygix.tsuyu.ipc.ManagerContract.Key
+import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
@@ -31,17 +33,17 @@ class ServerBroker(context: Context) {
         return token to generation
     }
     @Synchronized fun receive(uid: Int, extra: Bundle, pid: Int = Binder.getCallingPid()): Bundle {
-        require(uid == 2000) { "Shell provider caller required" }
+        require(uid == SHELL_UID) { "Shell provider caller required" }
         check(mutable.value?.asBinder()?.isBinderAlive != true || pid == serverPid) { "Another live server is already authenticated" }
-        require(extra.getString("token") == preferences.getString("token", null) && extra.getString("token") != null)
-        require(extra.getString("generation") == preferences.getString("generation", null))
-        val binder = requireNotNull(extra.getBinder("server"))
+        require(extra.getString(Key.TOKEN) == preferences.getString("token", null) && extra.getString(Key.TOKEN) != null)
+        require(extra.getString(Key.GENERATION) == preferences.getString("generation", null))
+        val binder = requireNotNull(extra.getBinder(Key.SERVER))
         val service = ITsuyuServer.Stub.asInterface(binder)
-        require(service.uid == 2000) { "Invalid server uid" }
+        require(service.uid == SHELL_UID) { "Invalid server uid" }
         binder.linkToDeath({ synchronized(this) { if (mutable.value?.asBinder() == binder) { mutable.value = null; serverPid = null } } }, 0)
         serverPid = pid
         mutable.value = service
-        return Bundle().apply { putBinder("client", client) }
+        return Bundle().apply { putBinder(Key.CLIENT, client) }
     }
     companion object { private fun nonce() = UUID.randomUUID().toString().replace("-", "") }
 }

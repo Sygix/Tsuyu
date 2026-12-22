@@ -53,7 +53,7 @@ All boxes are implementation work, not work done by the specification PR. No tas
 
 ## 8. S1 – Manager contract
 
-- [ ] 8.1 Add `ManagerContract` to `:ipc` per design.md §8 with a test for `userIdOf` at 0, 99 999, 100 000 and 1 010 000. Done when the test passes.
+- [x] 8.1 Add `ManagerContract` to `:ipc` per design.md §8 with a test for `userIdOf` at 0, 99 999, 100 000 and 1 010 000. Done when the test passes.
 - [ ] 8.2 Use it in the Tsuyu-authored files listed in design.md §8. Done when `grep -rn '"fr.sygix.tsuyu.manager"\|== 2000\|!= 2000\|/ 100000\|100_000' app/src server/src/main ipc/src` finds only `ManagerContract`, the manifest and the excluded files, a test asserts the manifest provider authority equals `ManagerContract.AUTHORITY`, `ManagerProviderTest` and the server tests pass unchanged, and the group gate passes.
 
 ## 9. S2 – ServerControl

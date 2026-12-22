@@ -15,6 +15,7 @@ import fr.sygix.tsuyu.discovery.GitHubCatalog
 import fr.sygix.tsuyu.distribution.Distribution
 import fr.sygix.tsuyu.distribution.createDistribution
 import fr.sygix.tsuyu.ipc.ConsentEnd
+import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import fr.sygix.tsuyu.persistence.ActivationPolicy
 import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
 import fr.sygix.tsuyu.persistence.KeyRefreshRunner
@@ -53,7 +54,7 @@ class TsuyuGraph private constructor(private val context: Context) {
         try {
             when {
                 server == null || !server.asBinder().isBinderAlive -> ServerStatus.ABSENT
-                server.uid != 2000 -> throw StartException(Failure.LAUNCH)
+                server.uid != SHELL_UID -> throw StartException(Failure.LAUNCH)
                 server.isReady -> ServerStatus.READY
                 else -> ServerStatus.PENDING
             }

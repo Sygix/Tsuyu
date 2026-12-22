@@ -8,6 +8,10 @@ package fr.sygix.tsuyu.server
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import fr.sygix.tsuyu.ipc.ManagerContract.AUTHORITY
+import fr.sygix.tsuyu.ipc.ManagerContract.Key
+import fr.sygix.tsuyu.ipc.ManagerContract.Method
+import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import rikka.hidden.compat.ActivityManagerApis
 
 internal class ProviderBridge(
@@ -19,10 +23,10 @@ internal class ProviderBridge(
     private val invoke: (Any, String, String, Bundle) -> Bundle? = ProviderCall::call,
 ) {
     fun publish(server: IBinder, token: String, generation: String, processObservationFailed: Boolean): IBinder {
-        return call("fr.sygix.tsuyu.manager", "sendServer", Bundle().apply {
-            putBinder("server", server); putString("token", token); putString("generation", generation)
-            putBoolean("processObservationFailed", processObservationFailed)
-        })?.getBinder("client") ?: error("Manager rejected handshake")
+        return call(AUTHORITY, Method.SEND_SERVER, Bundle().apply {
+            putBinder(Key.SERVER, server); putString(Key.TOKEN, token); putString(Key.GENERATION, generation)
+            putBoolean(Key.PROCESS_OBSERVATION_FAILED, processObservationFailed)
+        })?.getBinder(Key.CLIENT) ?: error("Manager rejected handshake")
     }
     fun call(authority: String, method: String, extra: Bundle): Bundle? {
         val provider = acquire(authority, userId) ?: throw ProviderUnavailable(authority)
@@ -53,7 +57,7 @@ internal object ProviderCall {
 private object AttributionProviderCall {
     @android.annotation.TargetApi(31)
     fun call(type: Class<*>, provider: Any, authority: String, method: String, extra: Bundle): Bundle? {
-        val source = android.content.AttributionSource.Builder(2000).setPackageName("com.android.shell").build()
+        val source = android.content.AttributionSource.Builder(SHELL_UID).setPackageName("com.android.shell").build()
         return type.getMethod("call", android.content.AttributionSource::class.java, String::class.java,
             String::class.java, String::class.java, Bundle::class.java)
             .invoke(provider, source, authority, method, null, extra) as? Bundle
