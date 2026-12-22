@@ -12,7 +12,7 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
-internal class Deadline(private val timeoutMs: Long = 5_000) : AutoCloseable {
+internal class Deadline(private val timeoutMs: () -> Long = { 5_000 }) : AutoCloseable {
     enum class Use { SYSTEM, IDENTITY, STORAGE, CALLBACK, DELIVERY, DIAGNOSTICS, LIFECYCLE }
     private val executors = Use.entries.associateWith {
         ThreadPoolExecutor(4, 16, 30, TimeUnit.SECONDS, ArrayBlockingQueue(64)).apply { allowCoreThreadTimeOut(true) }
@@ -22,7 +22,7 @@ internal class Deadline(private val timeoutMs: Long = 5_000) : AutoCloseable {
         catch (failure: RejectedExecutionException) {
             throw IllegalStateException("$use capacity exhausted; restart Tsuyu and retry", failure)
         }
-        try { return future.get(timeoutMs, TimeUnit.MILLISECONDS) }
+        try { return future.get(timeoutMs(), TimeUnit.MILLISECONDS) }
         catch (failure: ExecutionException) { throw (failure.cause as? Exception ?: failure) }
         catch (failure: TimeoutException) {
             throw IllegalStateException("$use timed out; retry or restart Tsuyu", failure)

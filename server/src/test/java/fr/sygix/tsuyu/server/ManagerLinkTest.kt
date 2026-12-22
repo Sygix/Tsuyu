@@ -37,7 +37,8 @@ class ManagerLinkTest {
     private val scheduled = ArrayDeque<Pair<Long, () -> Unit>>()
     private val exits = mutableListOf<Int>()
     private val ready = AtomicBoolean()
-    private var deadline = Deadline()
+    private var timeout: () -> Long = { 5_000 }
+    private val deadline = Deadline { timeout() }
     private var manager = Manager(steps)
     private var send: () -> IBinder = { manager }
     private var reconcile: () -> Boolean = { true }
@@ -57,11 +58,6 @@ class ManagerLinkTest {
         schedule = { delay, task -> scheduled += delay to task },
         exit = { exits += it },
     )
-
-    private fun useDeadline(timeoutMs: Long) {
-        deadline.close()
-        deadline = Deadline(timeoutMs)
-    }
 
     private fun runScheduled(delay: Long) {
         val (actual, task) = scheduled.removeFirst()
@@ -153,7 +149,6 @@ class ManagerLinkTest {
     }
 
     @Test fun blockedSystemCallsDoNotPreventReconnection() {
-        useDeadline(1_000)
         link().publish("first")
         val entered = CountDownLatch(4)
         val release = CountDownLatch(1)
@@ -173,11 +168,13 @@ class ManagerLinkTest {
     }
 
     @Test fun packageCheckAfterPublicationIsNotInterruptedOnTimeout() {
-        useDeadline(500)
+        val checking = CountDownLatch(1)
+        timeout = expiringOnce(checking, call = 2)
         val release = CountDownLatch(1)
         val finished = CountDownLatch(1)
         val interrupted = AtomicBoolean()
         reconcile = {
+            checking.countDown()
             try { release.await() } catch (cancelled: InterruptedException) { interrupted.set(true) }
             finished.countDown()
             true
@@ -191,12 +188,14 @@ class ManagerLinkTest {
     }
 
     @Test fun packageCheckBeforeReconnectionIsNotInterruptedOnTimeout() {
-        useDeadline(500)
         link().publish("first")
+        val checking = CountDownLatch(1)
+        timeout = expiringOnce(checking)
         val release = CountDownLatch(1)
         val finished = CountDownLatch(1)
         val interrupted = AtomicBoolean()
         reconcile = {
+            checking.countDown()
             try { release.await() } catch (cancelled: InterruptedException) { interrupted.set(true) }
             finished.countDown()
             true

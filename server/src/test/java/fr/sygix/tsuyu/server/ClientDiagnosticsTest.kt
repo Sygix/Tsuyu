@@ -160,7 +160,7 @@ class ClientDiagnosticsTest {
         assertEquals(DiagnosticDelivery.UNKNOWN, delivery.outcome(first))
     }
 
-    @Test fun blockedEnumerationFailsTheWholeSnapshotInsteadOfReportingNoApps() = Deadline(100).use { deadline ->
+    @Test fun blockedEnumerationFailsTheWholeSnapshotInsteadOfReportingNoApps() = Deadline { 100 }.use { deadline ->
         val blocked = CountDownLatch(1)
         val diagnostics = ClientDiagnostics(deadline, { blocked.await(); emptyList() }, { null },
             { error("No group") }, { DiagnosticConsent.UNVERIFIED }, { emptyList() }, delivery, { true })

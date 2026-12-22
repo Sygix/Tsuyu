@@ -6,7 +6,12 @@
 package fr.sygix.tsuyu.server
 
 import android.os.Binder
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.ScheduledThreadPoolExecutor
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.*
@@ -18,6 +23,19 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ClientDeliveryTest {
+    private val delays = CopyOnWriteArrayList<Long>()
+
+    private fun ClientDelivery.retryWithoutWaiting() {
+        val events = ClientDelivery::class.java.getDeclaredField("events").apply { isAccessible = true }
+        (events.get(this) as ExecutorService).shutdown()
+        events.set(this, object : ScheduledThreadPoolExecutor(2) {
+            override fun schedule(command: Runnable, delay: Long, unit: TimeUnit): ScheduledFuture<*> {
+                if (delay > 0) delays += unit.toMillis(delay)
+                return super.schedule(command, 0, unit)
+            }
+        })
+    }
+
     @Test fun successfulStartupDeliveryDoesNotHideFailedObserverRegistration() {
         val failures = AtomicInteger()
         val healthy = AtomicInteger()
@@ -53,12 +71,14 @@ class ClientDeliveryTest {
                 check(!enumerateFails)
                 listOf("client")
             }, send = { _, _ -> check(!sendFails) }, clock = { time }).use { delivery ->
+                delivery.retryWithoutWaiting()
                 delivery.processStarted(123, 10001)
                 assertTrue(failed.await(3, TimeUnit.SECONDS))
                 enumerateFails = false
                 time = 6000
                 delivery.processStarted(123, 10001)
                 assertTrue(exhausted.await(4, TimeUnit.SECONDS))
+                assertEquals(listOf(1_000L, 1_000L), delays.toList())
                 sendFails = false
                 time = 12000
                 delivery.processStarted(123, 10001)
@@ -70,11 +90,14 @@ class ClientDeliveryTest {
         val release = CountDownLatch(1)
         val refused = CountDownLatch(1)
         val accepted = CountDownLatch(1)
-        val reports = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
-        Deadline().use { deadline ->
+        val sending = CountDownLatch(1)
+        val reports = CopyOnWriteArrayList<Boolean>()
+        Deadline(expiringOnce(sending)).use { deadline ->
             ClientDelivery(Binder(), 0, deadline, {}, {}, enumerate = { listOf("slow") }, send = { _, _ ->
+                sending.countDown()
                 while (release.count > 0) try { release.await() } catch (ignored: InterruptedException) { Thread.interrupted() }
             }, reportClient = { _, ok -> reports.add(ok); if (ok) accepted.countDown() else refused.countDown() }).use { delivery ->
+                delivery.retryWithoutWaiting()
                 try {
                     delivery.processStarted(1, 10001)
                     assertTrue(refused.await(10, TimeUnit.SECONDS))
@@ -87,23 +110,27 @@ class ClientDeliveryTest {
     @Test fun hungProviderHoldsAtMostOneDeliveryWorkerAndOthersStillReceiveTheBinder() {
         val release = CountDownLatch(1)
         val hostileCalls = AtomicInteger()
-        val refused = CountDownLatch(1)
+        val hung = CountDownLatch(1)
+        val refusals = Semaphore(0)
         val delivered = CountDownLatch(1)
         var time = 0L
-        Deadline().use { deadline ->
+        Deadline(expiringOnce(hung)).use { deadline ->
             ClientDelivery(Binder(), 0, deadline, {}, {}, enumerate = { uid ->
                 listOf(if (uid == 10001) "hostile" else "good")
             }, send = { name, _ ->
                 if (name == "hostile") {
                     hostileCalls.incrementAndGet()
+                    hung.countDown()
                     while (release.count > 0) try { release.await() } catch (ignored: InterruptedException) { Thread.interrupted() }
                 } else delivered.countDown()
-            }, clock = { time }, reportClient = { name, ok -> if (name == "hostile" && !ok) refused.countDown() }).use { delivery ->
+            }, clock = { time }, reportClient = { name, ok -> if (name == "hostile" && !ok) refusals.release() }).use { delivery ->
+                delivery.retryWithoutWaiting()
                 try {
                     delivery.processStarted(1, 10001)
-                    assertTrue(refused.await(10, TimeUnit.SECONDS))
+                    assertTrue(refusals.tryAcquire(10, TimeUnit.SECONDS))
                     time = 10_000
                     delivery.processStarted(2, 10001)
+                    assertTrue(refusals.tryAcquire(10, TimeUnit.SECONDS))
                     delivery.processStarted(3, 10002)
                     assertTrue(delivered.await(3, TimeUnit.SECONDS))
                     assertEquals(1, hostileCalls.get())

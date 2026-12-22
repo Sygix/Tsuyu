@@ -18,6 +18,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 34])
@@ -88,7 +89,9 @@ class ClientIdentityObserverTest {
         }
     }
 
-    @Test fun observationIsRegisteredOnceEvenWhenSeveralCallersQueuedBeforeItSucceeded() = Deadline(30_000).use { deadline ->
+    @Test fun observationIsRegisteredOnceEvenWhenSeveralCallersQueuedBeforeItSucceeded() {
+        val submitted = CountDownLatch(10)
+        val deadline = Deadline { submitted.countDown(); 30_000 }
         val registrations = AtomicInteger()
         val failures = CopyOnWriteArrayList<Exception>()
         val observe = ClientIdentity(deadline).packageObservation(0, {}, { failures += it }) { _, _, _ ->
@@ -111,7 +114,7 @@ class ClientIdentityObserverTest {
             }
             assertTrue(occupied.await(5, TimeUnit.SECONDS))
             callers.forEach(Thread::start)
-            await { callers.all { it.state == Thread.State.TIMED_WAITING } }
+            assertTrue(submitted.await(5, TimeUnit.SECONDS))
             assertEquals(0, registrations.get())
             releaseOne.countDown()
             callers.forEach { it.join(5_000) }
@@ -123,6 +126,7 @@ class ClientIdentityObserverTest {
             releaseOne.countDown()
             releaseAll.countDown()
             blockers.shutdownNow()
+            deadline.close()
         }
     }
 
@@ -168,12 +172,15 @@ class ClientIdentityObserverTest {
         assertEquals(1, failures.size)
     }
 
-    @Test fun registrationOutlivingItsDeadlineIsNeverDoubledAndCountsOnceItCompletes() = Deadline(500).use { deadline ->
+    @Test fun registrationOutlivingItsDeadlineIsNeverDoubledAndCountsOnceItCompletes() {
+        val registering = CountDownLatch(1)
+        val deadline = Deadline(expiringOnce(registering))
         val registrations = AtomicInteger()
         val failures = CopyOnWriteArrayList<Exception>()
         val release = CountDownLatch(1)
         val observe = ClientIdentity(deadline).packageObservation(0, {}, { failures += it }) { _, _, _ ->
             registrations.incrementAndGet()
+            registering.countDown()
             while (release.count > 0) try { release.await() } catch (ignored: InterruptedException) { continue }
         }
         try {
@@ -184,10 +191,12 @@ class ClientIdentityObserverTest {
             release.countDown()
             await { observe() }
             assertEquals(1, registrations.get())
-        } finally { release.countDown() }
+        } finally { release.countDown(); deadline.close() }
     }
 
-    @Test fun attemptThatNeverLeftTheQueueDoesNotBlockTheNextOne() = Deadline(500).use { deadline ->
+    @Test fun attemptThatNeverLeftTheQueueDoesNotBlockTheNextOne() {
+        val timeout = AtomicLong(0)
+        val deadline = Deadline(timeout::get)
         val registrations = AtomicInteger()
         val failures = CopyOnWriteArrayList<Exception>()
         val observe = ClientIdentity(deadline).packageObservation(0, {}, { failures += it }) { _, _, _ ->
@@ -206,12 +215,14 @@ class ClientIdentityObserverTest {
             assertFalse(observe())
             assertTrue(failures.single().cause is TimeoutException)
             assertEquals(0, registrations.get())
+            timeout.set(5_000)
             release.countDown()
             assertTrue(observe())
             assertEquals(1, registrations.get())
         } finally {
             release.countDown()
             blockers.shutdownNow()
+            deadline.close()
         }
     }
 

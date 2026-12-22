@@ -8,8 +8,19 @@ package fr.sygix.tsuyu.server
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.*
 import org.junit.Test
+
+internal fun expiringOnce(started: CountDownLatch, call: Int = 1): () -> Long {
+    val calls = AtomicInteger()
+    return {
+        if (calls.incrementAndGet() == call) {
+            check(started.await(5, TimeUnit.SECONDS))
+            0
+        } else 5_000
+    }
+}
 
 class DeadlineTest {
     @Test fun concurrentBinderCallsAreQueuedInsteadOfRejected() {
