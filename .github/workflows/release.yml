@@ -15,6 +15,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Verify tagged revision
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: 'platforms;android-37.1 build-tools;37.0.0'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+        with:
+          cache-disabled: true
+
+      - name: Run checks
+        timeout-minutes: 20
+        run: bash scripts/run-checks.sh
+
   build:
     name: Build signed artifacts
     runs-on: ubuntu-latest
@@ -64,7 +92,7 @@ jobs:
           TSUYU_STORE_PASSWORD: ${{ secrets.TSUYU_STORE_PASSWORD }}
           TSUYU_KEY_ALIAS: ${{ secrets.TSUYU_KEY_ALIAS }}
           TSUYU_KEY_PASSWORD: ${{ secrets.TSUYU_KEY_PASSWORD }}
-        run: ./gradlew assembleStandaloneRelease assembleStoreRelease test --no-daemon
+        run: ./gradlew assembleStandaloneRelease assembleStoreRelease --no-daemon
 
       - name: Remove APK signing key
         if: always()
@@ -89,7 +117,7 @@ jobs:
 
   publish:
     name: Publish GitHub release
-    needs: build
+    needs: [verify, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

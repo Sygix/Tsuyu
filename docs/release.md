@@ -21,7 +21,7 @@ All come from the same tagged revision and carry the same package, versionName a
 ## Publish
 
 1. Create a signed tag `vX.Y.Z` on the bump commit and push it. Only the owner tags.
-2. The `release` workflow, in the `production` environment, checks the tag against `version.properties`, builds and signs both APKs, verifies their signer and contents, then publishes the two versioned APKs and `SHA256SUMS`. It needs only the release key.
+2. The `release` workflow, in the `production` environment, checks the tag against `version.properties`, builds and signs both APKs, verifies their signer and contents, then publishes the two versioned APKs and `SHA256SUMS`. It needs only the release key. A parallel job without any key runs `scripts/run-checks.sh` on the tag (all tests, the unsigned APKs, the store bundle and their artifact checks); nothing is published unless it passes.
 3. A failed run leaves at most a draft: fix the cause and run the workflow again for the same tag. Publication fails if the draft contains extra assets; review and remove any that do not belong before retrying. A published release is never overwritten; publish a newer version instead.
 
 ## Build the Google Play bundle
