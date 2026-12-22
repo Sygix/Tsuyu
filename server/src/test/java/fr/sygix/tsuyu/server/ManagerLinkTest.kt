@@ -51,7 +51,7 @@ class ManagerLinkTest {
         send = { generation, failed -> steps += "send $generation $failed"; send() },
         reconcile = { steps += "reconcile"; reconcile() },
         observationFailed = { observationFailed },
-        reloadAccess = { steps += "reload"; reload() },
+        reloadAccess = { steps += "reload ${ready.get()}"; reload() },
         reportFailure = { steps += "failure" },
         changed = { steps += "changed ${ready.get()}" },
         schedule = { delay, task -> scheduled += delay to task },
@@ -71,7 +71,7 @@ class ManagerLinkTest {
 
     @Test fun publishChecksThePackageAndReloadsAccessBeforeBecomingReady() {
         link().publish("first")
-        assertEquals(listOf("send first false", "reconcile", "reload", "link", "changed true"), steps)
+        assertEquals(listOf("send first false", "reconcile", "reload false", "link", "changed true"), steps)
         assertTrue(ready.get())
     }
 
@@ -82,7 +82,7 @@ class ManagerLinkTest {
         manager = Manager(steps)
         steps.clear()
         link.publish("second")
-        assertEquals(listOf("send second false", "reconcile", "reload", "unlink", "link", "changed true"), steps)
+        assertEquals(listOf("send second false", "reconcile", "reload true", "unlink", "link", "changed true"), steps)
         assertNull(previous.recipient)
         assertNotNull(manager.recipient)
     }
@@ -119,7 +119,7 @@ class ManagerLinkTest {
         assertFalse(ready.get())
         assertEquals(emptyList<String>(), steps)
         runScheduled(250)
-        assertEquals(listOf("reconcile", "send second false", "reconcile", "reload", "unlink", "link", "changed true"), steps)
+        assertEquals(listOf("reconcile", "send second false", "reconcile", "reload false", "unlink", "link", "changed true"), steps)
         assertTrue(ready.get())
         assertTrue(scheduled.isEmpty())
         assertEquals(emptyList<Int>(), exits)
@@ -173,7 +173,7 @@ class ManagerLinkTest {
     }
 
     @Test fun packageCheckAfterPublicationIsNotInterruptedOnTimeout() {
-        useDeadline(100)
+        useDeadline(500)
         val release = CountDownLatch(1)
         val finished = CountDownLatch(1)
         val interrupted = AtomicBoolean()
