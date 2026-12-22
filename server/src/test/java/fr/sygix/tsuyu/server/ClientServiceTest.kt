@@ -189,6 +189,22 @@ class ClientServiceTest {
         assertFalse(service.resetRefusal(client))
         assertTrue(access.allowed(client))
     }
+    @Test fun authorizationsReloadedAsEmptyGrantNothingUntilTheUserDecidesAgain() {
+        attach()
+        access.decide(uid, true)
+        assertEquals(13, service.getVersion())
+        storage.decisions = emptyList()
+        access.reload()
+        assertFalse(service.checkSelfPermission())
+        assertThrows(SecurityException::class.java) { service.getVersion() }
+        service.requestPermission(61)
+        val token = opened.single().first
+        assertFalse(service.checkSelfPermission())
+        uid = 10002
+        service.confirm(token, true)
+        uid = 110001
+        assertTrue(service.checkSelfPermission())
+    }
     @Test fun changedIdentityIsNeitherListedAsRefusedNorReset() {
         access.decide(uid, false)
         val client = uid

@@ -9,12 +9,13 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
+import fr.sygix.tsuyu.emptyOnCorruption
 import fr.sygix.tsuyu.transact
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONObject
 
-private val Context.persistenceData by preferencesDataStore("persistence")
+private val Context.persistenceData by preferencesDataStore("persistence", corruptionHandler = emptyOnCorruption)
 
 data class StoredPersistence(
     val enabled: Boolean = false,
