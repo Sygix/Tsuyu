@@ -24,7 +24,7 @@ object ProcessSupervisor {
             require(args.size == 1 && args[0].matches(Regex("fr\\.sygix\\.tsuyu\\.process\\.[a-f0-9]{32}")))
             Os.setsid()
             LocalSocket().use { socket ->
-                LocalSocketConnection.connect(socket, args[0])
+                Deadline().use { LocalSocketConnection.connect(socket, args[0], it) }
                 check(socket.peerCredentials.uid == 2000)
                 socket.soTimeout = ProcessProtocol.DEADLINE_MS
                 val input = DataInputStream(socket.inputStream)

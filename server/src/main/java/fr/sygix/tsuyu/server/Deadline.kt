@@ -13,11 +13,11 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 internal class Deadline(private val timeoutMs: Long = 5_000) : AutoCloseable {
-    enum class Use { SYSTEM, IDENTITY, STORAGE, CALLBACK, DELIVERY, DIAGNOSTICS }
+    enum class Use { SYSTEM, IDENTITY, STORAGE, CALLBACK, DELIVERY, DIAGNOSTICS, LIFECYCLE }
     private val executors = Use.entries.associateWith {
         ThreadPoolExecutor(4, 16, 30, TimeUnit.SECONDS, ArrayBlockingQueue(64)).apply { allowCoreThreadTimeOut(true) }
     }
-    fun <T> call(use: Use = Use.SYSTEM, block: () -> T): T {
+    fun <T> call(use: Use = Use.SYSTEM, cancelOnTimeout: Boolean = true, block: () -> T): T {
         val future = try { executors.getValue(use).submit<T> { block() } }
         catch (failure: RejectedExecutionException) {
             throw IllegalStateException("$use capacity exhausted; restart Tsuyu and retry", failure)
@@ -27,7 +27,7 @@ internal class Deadline(private val timeoutMs: Long = 5_000) : AutoCloseable {
         catch (failure: TimeoutException) {
             throw IllegalStateException("$use timed out; retry or restart Tsuyu", failure)
         }
-        finally { if (!future.isDone) future.cancel(true) }
+        finally { if (cancelOnTimeout && !future.isDone) future.cancel(true) }
     }
     override fun close() { executors.values.forEach { it.shutdownNow() } }
 }

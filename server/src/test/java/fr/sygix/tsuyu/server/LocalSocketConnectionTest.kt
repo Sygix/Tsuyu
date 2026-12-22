@@ -24,7 +24,7 @@ class LocalSocketConnectionTest {
                 throw UnsupportedOperationException("Android does not implement this overload")
             }
         }
-        socket.use { LocalSocketConnection.connect(it, "fixture") }
+        Deadline().use { deadline -> socket.use { LocalSocketConnection.connect(it, "fixture", deadline) } }
         assertEquals("fixture", connected)
     }
 }

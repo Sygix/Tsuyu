@@ -9,9 +9,7 @@ import android.net.LocalSocket
 import android.net.LocalSocketAddress
 
 internal object LocalSocketConnection {
-    fun connect(socket: LocalSocket, name: String) {
-        Deadline().use { deadline ->
-            deadline.call { socket.connect(LocalSocketAddress(name)) }
-        }
+    fun connect(socket: LocalSocket, name: String, deadline: Deadline) {
+        deadline.call { socket.connect(LocalSocketAddress(name)) }
     }
 }
