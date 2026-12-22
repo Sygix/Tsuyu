@@ -35,7 +35,7 @@ internal data class CatalogSource(
     val official: Boolean get() = repository == CatalogRepository.official
     val refreshId: String get() = "discovery-refresh-${repository.id}"
     val sourceId: String get() = "discovery-source-${repository.id}"
-    val entries: List<CatalogEntry> get() = snapshot?.apps.orEmpty().map { CatalogEntry(repository, it) }
+    val entries: List<CatalogEntry> = snapshot?.apps.orEmpty().map { CatalogEntry(repository, it) }
 }
 
 internal data class CatalogEntry(val repository: CatalogRepository, val app: CatalogApp) {

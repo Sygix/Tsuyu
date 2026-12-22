@@ -54,7 +54,7 @@ data class AccessUi(
     val returnFocused: Boolean = false,
     val unverifiedConnections: List<String> = emptyList(),
 ) {
-    val presentation = AccessPresentation.from(this)
+    val presentation by lazy(LazyThreadSafetyMode.NONE) { AccessPresentation.from(this) }
 }
 
 class AccessViewModel(
