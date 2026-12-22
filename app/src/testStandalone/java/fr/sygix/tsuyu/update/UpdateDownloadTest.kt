@@ -7,6 +7,8 @@ package fr.sygix.tsuyu.update
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import fr.sygix.tsuyu.assertLimits
+import okhttp3.HttpUrl
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,7 +24,11 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.net.SocketTimeoutException
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -40,6 +46,7 @@ class UpdateDownloadTest {
         assertArrayEquals(content, target.readBytes())
         assertEquals(ORIGIN, transport.sent.single().url)
         assertEquals("application/octet-stream", transport.sent.single().header("Accept"))
+        assertEquals("Tsuyu/0.8.0", transport.sent.single().header("User-Agent"))
     }
 
     @Test fun aBodyShorterThanAnnouncedIsLeftToTheVerification() {
@@ -136,10 +143,33 @@ class UpdateDownloadTest {
         assertEquals(UpdateCause.PACKAGE, files.verify(exact, target, 0))
     }
 
-    private fun files(transport: ScriptedTransport) = AndroidUpdateFiles(ApplicationProvider.getApplicationContext<Context>(), transport::open)
+    @Test fun aRealConnectionThatStallsOrClosesEarlyDeletesTheFile() {
+        assertEquals(UpdateCause.TIMEOUT, downloadFromSocket { Thread.sleep(2_000) })
+        assertFalse(target.exists())
+        assertEquals(UpdateCause.NETWORK, downloadFromSocket { })
+        assertFalse(target.exists())
+    }
+
+    @Test fun theDownloadHasNoTotalDeadlineOfItsOwn() = AndroidUpdateFiles.transport.assertLimits(call = 0, connect = 10_000, read = 15_000, retry = true)
+
+    private fun files(transport: ScriptedTransport) = AndroidUpdateFiles(ApplicationProvider.getApplicationContext<Context>(), "Tsuyu/0.8.0", transport.client)
 
     private fun download(transport: ScriptedTransport, release: Release = this.release, cancelled: () -> Boolean = { false }) =
         files(transport).download(release, target, cancelled)
+
+    private fun downloadFromSocket(beforeClosing: () -> Unit): UpdateCause? = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+        thread {
+            server.accept().use { peer ->
+                peer.getInputStream().bufferedReader().lineSequence().first { it.isEmpty() }
+                peer.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: ${content.size}\r\n\r\npartial".toByteArray())
+                beforeClosing()
+            }
+        }
+        val address = HttpUrl.Builder().scheme("http").host(server.inetAddress.hostAddress!!).port(server.localPort).build()
+        val client = AndroidUpdateFiles.transport.newBuilder().readTimeout(500, TimeUnit.MILLISECONDS)
+            .addInterceptor { it.proceed(it.request().newBuilder().url(address).build()) }.build()
+        AndroidUpdateFiles(ApplicationProvider.getApplicationContext<Context>(), "Tsuyu/0.8.0", client).download(release, target) { false }
+    }
 
     private fun ok() = Answer(body = content.inputStream())
 

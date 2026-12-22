@@ -14,9 +14,6 @@ import okio.buffer
 import okio.source
 import java.io.IOException
 import java.io.InputStream
-import java.net.URL
-import java.security.cert.Certificate
-import javax.net.ssl.HttpsURLConnection
 
 internal class Answer(
     val code: Int = 200,
@@ -48,22 +45,6 @@ internal class ScriptedTransport(vararg answers: Answer) {
         Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(answer.code).message("")
             .headers(answer.headers.toHeaders()).body(answer.body.source().buffer().asResponseBody()).build()
     }.build()
-
-    fun open(url: URL): HttpsURLConnection = object : HttpsURLConnection(url) {
-        private val answer by lazy {
-            check(!instanceFollowRedirects && connectTimeout == 10_000 && readTimeout > 0)
-            answer(Sent(url.toString(), requestProperties.mapValues { it.value.last() }))
-        }
-        override fun getResponseCode() = answer.code
-        override fun getInputStream() = answer.body
-        override fun getHeaderField(name: String) = Sent("", answer.headers).header(name)
-        override fun connect() = Unit
-        override fun disconnect() = Unit
-        override fun usingProxy() = false
-        override fun getCipherSuite() = ""
-        override fun getLocalCertificates(): Array<Certificate>? = null
-        override fun getServerCertificates(): Array<Certificate> = emptyArray()
-    }
 }
 
 internal class FailingBody(private val content: ByteArray, private val failure: IOException) : InputStream() {

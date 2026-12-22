@@ -31,7 +31,8 @@ class StandaloneDistribution(
     private val tracker = ForegroundTracker().also { (context.applicationContext as Application).registerActivityLifecycleCallbacks(it) }
     private val storage = UpdateStore(context)
     val host = AndroidUpdateHost(context, graph.coordinator, graph.activation, { graph.broker.server.value }, graph.broker::authenticateServer, tracker, storage, io = graph.io, commitIo = graph.updateCommitIo)
-    val updates = UpdateController(storage, releases("Tsuyu/${host.installedVersion}"), AndroidUpdateFiles(context), host, io = graph.updateIo)
+    private val agent = "Tsuyu/${host.installedVersion}"
+    val updates = UpdateController(storage, releases(agent), AndroidUpdateFiles(context, agent), host, io = graph.updateIo)
     override val offersUpdates = true
     override val notice = updates.notice
     override val updateBlocked = updates.state.map { it.blocked }
