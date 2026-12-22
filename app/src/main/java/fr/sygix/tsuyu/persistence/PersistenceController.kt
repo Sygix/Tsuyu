@@ -5,6 +5,7 @@
 
 package fr.sygix.tsuyu.persistence
 
+import fr.sygix.tsuyu.attempt
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.PersistenceWire
 import fr.sygix.tsuyu.ipc.Preparation
@@ -59,16 +60,12 @@ class PersistenceController(
     private val mutex = Mutex()
     private var inspected: StoredPersistence? = null
     suspend fun startRoute(): StartRoute = mutex.withLock {
-        try {
+        attempt {
             val saved = withTimeout(STORAGE_TIMEOUT_MS) { store.read() }
             mutable.value = mutable.value.copy(enabled = saved.enabled, enabledKnown = true)
             if (saved.enabled || saved.paused) StartRoute.START else StartRoute.DISCLOSURE
-        } catch (cancelled: CancellationException) {
-            if (cancelled !is TimeoutCancellationException) throw cancelled
-            mutable.value = mutable.value.copy(loading = false, error = true, enabledKnown = false)
-            StartRoute.ERROR
-        } catch (failure: Exception) {
-            Log.e("Tsuyu", "Persistence configuration unavailable", failure)
+        }.getOrElse { failure ->
+            if (failure !is TimeoutCancellationException) Log.e("Tsuyu", "Persistence configuration unavailable", failure)
             mutable.value = mutable.value.copy(loading = false, error = true, enabledKnown = false)
             StartRoute.ERROR
         }

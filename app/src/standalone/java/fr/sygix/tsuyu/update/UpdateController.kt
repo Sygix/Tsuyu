@@ -6,6 +6,7 @@
 package fr.sygix.tsuyu.update
 
 import android.util.Log
+import fr.sygix.tsuyu.attempt
 import fr.sygix.tsuyu.start.BoundedIo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -74,7 +75,7 @@ class UpdateController(
 
     private suspend fun startupReady(): Boolean {
         startup?.let { return it }
-        val ready = try {
+        val ready = attempt {
             withTimeout(RECORD_TIMEOUT_MS) {
                 val installed = host.installed
                 val saved = storage.read()
@@ -85,16 +86,8 @@ class UpdateController(
                     host.schedule(false)
                     files.clean(null)
                 } else if (saved.observed != installed) storage.update { it.copy(observed = installed) }
-                true
             }
-        } catch (expired: TimeoutCancellationException) {
-            Log.e("Tsuyu", "Update record unavailable; automatic work skipped in this process", expired)
-            false
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) {
-            Log.e("Tsuyu", "Update record unavailable; automatic work skipped in this process", failure)
-            false
-        }
+        }.onFailure { Log.e("Tsuyu", "Update record unavailable; automatic work skipped in this process", it) }.isSuccess
         startup = ready
         return ready
     }
@@ -125,11 +118,8 @@ class UpdateController(
     }
 
     suspend fun serviceConnected() {
-        try { withTimeout(15_000) { mutex.withLock { reconcileSession() } } }
-        catch (failure: Exception) {
-            if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
-            Log.w("Tsuyu", "Update recovery after service connection could not finish", failure)
-        }
+        attempt { withTimeout(15_000) { mutex.withLock { reconcileSession() } } }
+            .onFailure { Log.w("Tsuyu", "Update recovery after service connection could not finish", it) }
     }
 
     suspend fun setAuto(enabled: Boolean) = optIn.withLock {
@@ -206,10 +196,7 @@ class UpdateController(
             if (storage.read().auto) record(cause)
             return
         }
-        val idle = !host.foreground() && try { host.idle() } catch (cancelled: CancellationException) {
-            if (cancelled !is TimeoutCancellationException) throw cancelled
-            false
-        } catch (failure: Exception) { false }
+        val idle = !host.foreground() && attempt { host.idle() }.getOrDefault(false)
         if (!idle) {
             mutable.value = mutable.value.copy(phase = UpdatePhase.WAITING)
             host.recheck(IDLE_RECHECK_MS)
@@ -266,26 +253,19 @@ class UpdateController(
         return SessionRecovery.SETTLED
     }
 
-    private suspend fun cleanupPrepared(session: StagedUpdate): Boolean = try {
-        host.reconcile(session)
-    } catch (failure: Exception) {
-        if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
-        Log.w("Tsuyu", "Prepared update session could not be reconciled", failure)
+    private suspend fun cleanupPrepared(session: StagedUpdate): Boolean = attempt { host.reconcile(session) }.getOrElse {
+        Log.w("Tsuyu", "Prepared update session could not be reconciled", it)
         false
     }
 
-    private suspend fun preconditions(): UpdateCause? = try {
+    private suspend fun preconditions(): UpdateCause? = attempt {
         when {
             !host.running() -> UpdateCause.SERVICE
             !host.prepared() -> UpdateCause.PREPARATION
             else -> null
         }
-    } catch (expired: kotlinx.coroutines.TimeoutCancellationException) {
-        android.util.Log.e("Tsuyu", "Update preconditions timed out", expired)
-        UpdateCause.SERVICE
-    } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-    catch (failure: Exception) {
-        android.util.Log.e("Tsuyu", "Update preconditions failed", failure)
+    }.getOrElse {
+        Log.e("Tsuyu", if (it is TimeoutCancellationException) "Update preconditions timed out" else "Update preconditions failed", it)
         UpdateCause.SERVICE
     }
 
@@ -304,10 +284,8 @@ class UpdateController(
                 return Prepared.Failed(UpdateCause.WITHDRAWN)
             }
         } else return Prepared.Failed(if (fresh is Fetch.Failed) fresh.cause else UpdateCause.LIMITED)
-        val file = try { io.call(RECORD_TIMEOUT_MS) { files.file(offer) } }
-        catch (failure: Exception) {
-            if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
-            Log.e("Tsuyu", "Update staging file unavailable", failure)
+        val file = attempt { io.call(RECORD_TIMEOUT_MS) { files.file(offer) } }.getOrElse {
+            Log.e("Tsuyu", "Update staging file unavailable", it)
             return Prepared.Failed(UpdateCause.STORAGE)
         }
         val cause = if (automatic) downloadAutomatically(offer, file) else download(offer, file)
@@ -362,16 +340,16 @@ class UpdateController(
     private suspend fun install(file: File, release: Release, automatic: Boolean = false): UpdateCause? {
         mutable.value = mutable.value.copy(phase = UpdatePhase.INSTALLING)
         storage.update { it.copy(target = release.code, targetVersion = release.version, noticeShown = false, pending = null) }
-        val cause = try {
+        val cause = attempt {
             host.install(file, release) { commit ->
                 if (automatic) optIn.withLock { withTimeout(RECORD_TIMEOUT_MS) { storage.read().auto } && commit() } else commit()
             }
-        } catch (cancelled: CancellationException) {
-            if (cancelled !is TimeoutCancellationException) throw cancelled
-            UpdateCause.TIMEOUT
-        } catch (failure: Exception) {
-            Log.e("Tsuyu", "Update installation failed", failure)
-            UpdateCause.INSTALLER
+        }.getOrElse { failure ->
+            if (failure is TimeoutCancellationException) UpdateCause.TIMEOUT
+            else {
+                Log.e("Tsuyu", "Update installation failed", failure)
+                UpdateCause.INSTALLER
+            }
         }
         file.delete()
         if (cause != null && cause != UpdateCause.INSTALL_UNCONFIRMED) {
@@ -397,13 +375,12 @@ class UpdateController(
         publish(next, UpdatePhase.IDLE)
     }
 
-    private suspend fun fetch(): Fetch = try { io.call(FETCH_TIMEOUT_MS) { source.fetch() } }
-    catch (cancelled: CancellationException) {
-        if (cancelled !is TimeoutCancellationException) throw cancelled
-        Fetch.Failed(UpdateCause.TIMEOUT)
-    } catch (failure: Exception) {
-        Log.e("Tsuyu", "Release check failed", failure)
-        Fetch.Failed(if (failure is fr.sygix.tsuyu.start.StartException) UpdateCause.BUSY else UpdateCause.NETWORK)
+    private suspend fun fetch(): Fetch = attempt { io.call(FETCH_TIMEOUT_MS) { source.fetch() } }.getOrElse { failure ->
+        if (failure is TimeoutCancellationException) Fetch.Failed(UpdateCause.TIMEOUT)
+        else {
+            Log.e("Tsuyu", "Release check failed", failure)
+            Fetch.Failed(if (failure is fr.sygix.tsuyu.start.StartException) UpdateCause.BUSY else UpdateCause.NETWORK)
+        }
     }
 
     private suspend fun record(cause: UpdateCause) = publish(storage.update { it.copy(result = cause.name) }, UpdatePhase.IDLE)

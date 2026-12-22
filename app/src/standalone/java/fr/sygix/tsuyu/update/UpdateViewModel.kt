@@ -8,11 +8,11 @@ package fr.sygix.tsuyu.update
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.sygix.tsuyu.R
+import fr.sygix.tsuyu.attempt
 import fr.sygix.tsuyu.ui.Action
 import fr.sygix.tsuyu.ui.Control
 import fr.sygix.tsuyu.ui.Screen
 import fr.sygix.tsuyu.ui.ScreenUi
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -76,9 +76,7 @@ class UpdateViewModel(
         events.tryEmit(Unit)
     }
 
-    private suspend fun ready(): Boolean = try { prepared() } catch (cancelled: CancellationException) {
-        if (cancelled is kotlinx.coroutines.TimeoutCancellationException) false else throw cancelled
-    } catch (failure: Exception) { false }
+    private suspend fun ready(): Boolean = attempt { prepared() }.getOrDefault(false)
 
     companion object {
         private val ids = mapOf(Action.UPDATE to "update-install", Action.CHECK to "update-check", Action.AUTO to "update-auto", Action.PRERELEASES to "update-prereleases")

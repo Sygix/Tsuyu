@@ -14,8 +14,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
+import fr.sygix.tsuyu.attempt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import java.io.File
@@ -29,7 +28,7 @@ class StoreCleanup(
     private val cacheDir: File,
     private val cancelWork: suspend (String) -> Unit,
 ) {
-    suspend fun run(): Result<Unit> = try {
+    suspend fun run(): Result<Unit> = attempt {
         withTimeout(TIMEOUT_MS) {
             if (data.data.first()[DONE] != true) {
                 WORK_NAMES.forEach { cancelWork(it) }
@@ -42,11 +41,7 @@ class StoreCleanup(
                 }
             }
         }
-        Result.success(Unit)
-    } catch (expired: TimeoutCancellationException) {
-        Result.failure(expired)
-    } catch (cancelled: CancellationException) { throw cancelled }
-    catch (failure: Exception) { Result.failure(failure) }
+    }
 
     private fun removeManagedFiles() {
         File(cacheDir, CACHE_DIRECTORY).listFiles()?.forEach { file ->

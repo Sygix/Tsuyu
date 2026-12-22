@@ -5,6 +5,7 @@
 
 package fr.sygix.tsuyu.persistence
 
+import fr.sygix.tsuyu.attempt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -110,15 +111,8 @@ class ActivationPolicy(
 
     suspend fun disable() = withTimeout(5_000) { gate.withLock { store.disable() } }
 
-    private suspend fun read(): StoredPersistence? = try {
-        withTimeout(5_000) { store.read() }.also(::publish)
-    } catch (timeout: TimeoutCancellationException) {
-        unreadable(timeout)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        unreadable(failure)
-    }
+    private suspend fun read(): StoredPersistence? =
+        attempt { withTimeout(5_000) { store.read() }.also(::publish) }.getOrElse { unreadable(it as Exception) }
 
     private fun publish(saved: StoredPersistence) {
         mutable.value = if (saved.paused) ManualPause.ACTIVE else ManualPause.INACTIVE

@@ -20,6 +20,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.work.*
+import fr.sygix.tsuyu.attempt
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.IUpdateCommit
 import fr.sygix.tsuyu.ipc.IUpdateCommitGate
@@ -156,12 +157,11 @@ class AndroidUpdateHost(
                         }
                     }
                 }
-                val result = try {
+                val result = attempt {
                     ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                         io.call(180_000, submission::close) { target.installVerifiedUpdate(descriptor, release.size, release.sha256, resultIntent.intentSender, gate) }
                     }
-                } catch (failure: Exception) {
-                    if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
+                }.getOrElse { failure ->
                     submission.close()
                     Log.i("Tsuyu", "Update server returned no installation result", failure)
                     if (submission.operation == null) return when {
@@ -179,11 +179,8 @@ class AndroidUpdateHost(
                 }
                 val finalStatus = withTimeoutOrNull(60_000) { status.await() } ?: return recoverUnconfirmed(release)
                 if (finalStatus == PackageInstaller.STATUS_SUCCESS) return null
-                try { io.call(5_000) { operation.abandon() } }
-                catch (failure: Exception) {
-                    if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
-                    Log.w("Tsuyu", "Update session no longer available to abandon", failure)
-                }
+                attempt { io.call(5_000) { operation.abandon() } }
+                    .onFailure { Log.w("Tsuyu", "Update session no longer available to abandon", it) }
                 return UpdateCause.INSTALLER
             } finally { context.unregisterReceiver(receiver) }
         } finally {
@@ -297,17 +294,14 @@ internal suspend fun reconcileCommitTimeout(
     reconcile: suspend (StagedUpdate) -> Boolean,
     report: (Exception) -> Unit = {},
 ): UpdateCause? {
-    try {
+    attempt {
         if (installed() == code) return null
         val recorded = session()
         if (recorded?.code == code && !recorded.committing) return UpdateCause.INSTALLER
         val closed = recorded?.code == code && reconcile(recorded)
         if (installed() == code) return null
         if (closed) return UpdateCause.INSTALLER
-    } catch (failure: Exception) {
-        if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
-        report(failure)
-    }
+    }.onFailure { report(it as Exception) }
     return UpdateCause.INSTALL_UNCONFIRMED
 }
 

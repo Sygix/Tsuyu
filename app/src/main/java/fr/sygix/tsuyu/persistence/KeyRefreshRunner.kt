@@ -5,13 +5,12 @@
 
 package fr.sygix.tsuyu.persistence
 
+import fr.sygix.tsuyu.attempt
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.Debugging
 import fr.sygix.tsuyu.start.Failure
 import fr.sygix.tsuyu.start.StartException
 import fr.sygix.tsuyu.start.SystemSettings
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 
 enum class KeyRefreshOutcome { NONE, CURRENT, AUTHORIZATION_REQUIRED, FAILED }
@@ -25,7 +24,7 @@ class KeyRefreshRunner(
     private val report: (Exception) -> Unit = {},
 ) {
     suspend fun run(generation: Long = 0): KeyRefreshResult {
-        val outcome = try {
+        val outcome = attempt {
             withTimeout(30_000) {
                 if (!permits(generation)) return@withTimeout null
                 when (io.call(5000) { settings.read().second }) {
@@ -35,12 +34,8 @@ class KeyRefreshRunner(
                 }
                 KeyRefreshOutcome.CURRENT
             }
-        } catch (timeout: TimeoutCancellationException) {
-            report(timeout)
-            KeyRefreshOutcome.FAILED
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) {
-            report(failure)
+        }.getOrElse { failure ->
+            report(failure as Exception)
             if (failure is StartException && failure.failure == Failure.AUTHENTICATION) KeyRefreshOutcome.AUTHORIZATION_REQUIRED
             else KeyRefreshOutcome.FAILED
         }

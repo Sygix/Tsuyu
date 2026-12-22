@@ -5,6 +5,7 @@
 
 package fr.sygix.tsuyu.start
 
+import fr.sygix.tsuyu.attempt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeout
@@ -34,12 +35,13 @@ class StartCoordinator(private val settings: SystemSettings, private val server:
         mutex.withLock { }
     }
     suspend fun refresh(clearStartFailure: Boolean = false) {
-        mutex.lock()
-        try { inspect(clearStartFailure) }
-        catch (timeout: TimeoutCancellationException) { report(timeout); mutable.value = mutable.value.copy(phase = Phase.ERROR, failure = Failure.TIMEOUT) }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { report(failure); mutable.value = mutable.value.copy(phase = Phase.ERROR, failure = (failure as? StartException)?.failure ?: Failure.SETTINGS) }
-        finally { mutex.unlock() }
+        mutex.withLock {
+            attempt { inspect(clearStartFailure) }.onFailure { failure ->
+                report(failure as Exception)
+                val cause = if (failure is TimeoutCancellationException) Failure.TIMEOUT else (failure as? StartException)?.failure ?: Failure.SETTINGS
+                mutable.value = mutable.value.copy(phase = Phase.ERROR, failure = cause)
+            }
+        }
     }
     private suspend fun inspect(clearStartFailure: Boolean = false): Boolean {
         val result = io.call(5000) { settings.read() }

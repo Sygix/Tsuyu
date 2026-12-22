@@ -25,7 +25,6 @@ import fr.sygix.tsuyu.persistence.PersistenceStore
 import fr.sygix.tsuyu.persistence.RestartEvents
 import fr.sygix.tsuyu.persistence.RestartRunner
 import fr.sygix.tsuyu.start.*
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,12 +88,9 @@ class TsuyuGraph private constructor(private val context: Context) {
     )
     init {
         scope.launch {
-            try {
-                scheduleKeyRefresh()
-            } catch (timeout: TimeoutCancellationException) {
-                Log.e("Tsuyu", "ADB key refresh scheduling timed out", timeout)
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (failure: Exception) { Log.e("Tsuyu", "ADB key refresh scheduling failed", failure) }
+            attempt { scheduleKeyRefresh() }.onFailure {
+                Log.e("Tsuyu", if (it is TimeoutCancellationException) "ADB key refresh scheduling timed out" else "ADB key refresh scheduling failed", it)
+            }
         }
     }
     val distribution: Distribution = createDistribution(context, this)
