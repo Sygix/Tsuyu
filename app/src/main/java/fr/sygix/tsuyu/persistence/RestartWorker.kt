@@ -14,9 +14,7 @@ class RestartWorker(context: Context, parameters: WorkerParameters) : CoroutineW
     override suspend fun doWork(): Result {
         val graph = TsuyuGraph.get(applicationContext)
         val event = inputData.getString("event") ?: return Result.failure()
-        val boot = android.provider.Settings.Global.getInt(applicationContext.contentResolver, android.provider.Settings.Global.BOOT_COUNT)
-        val update = applicationContext.packageManager.getPackageInfo(applicationContext.packageName, 0).lastUpdateTime
-        if (!RestartEvents.current(event, boot, update)) return Result.success()
+        if (!RestartEvents.now(applicationContext, event)) return Result.success()
         val generation = inputData.getLong("generation", 0)
         val result = graph.activation.activate(generation) {
             graph.restartRunner.run(event, generation)

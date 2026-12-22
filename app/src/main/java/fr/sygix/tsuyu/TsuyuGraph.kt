@@ -8,7 +8,6 @@ package fr.sygix.tsuyu
 import android.content.Context
 import android.os.DeadObjectException
 import android.os.SystemClock
-import android.provider.Settings
 import android.util.Log
 import fr.sygix.tsuyu.access.ConsentStorage
 import fr.sygix.tsuyu.discovery.CatalogStore
@@ -73,11 +72,7 @@ class TsuyuGraph private constructor(private val context: Context) {
         renewKey = { awaiting -> LocalAdbClient(context, io).renewKey(awaiting) },
         cancelKeyRefresh = { KeyRefreshWorker.cancel(context) },
         activation = activation,
-        currentEvent = { event ->
-            RestartEvents.current(event,
-                Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT),
-                context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime)
-        },
+        currentEvent = { RestartEvents.now(context, it) },
     )
     internal val restartRunner = RestartRunner(persistence, coordinator, settings, SystemClock::elapsedRealtime, workerIo)
     internal val keyRefreshRunner = KeyRefreshRunner(persistence, settings, LocalAdbClient(context, workerIo)::refreshKey, workerIo, report = { Log.e("Tsuyu", "ADB key refresh failed", it) })
