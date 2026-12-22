@@ -51,7 +51,7 @@ All boxes are implementation work, not work done by the specification PR. One gr
 
 ## 7. GitHub secondary rate limit
 
-- [x] 7.1 Use one rate-limit rule for updates and catalogs in `GitHubHttp.kt` and cap the stored retry time at 24 hours. Done when tests show that a 403 with `Retry-After` and quota remaining stores that retry time and blocks automatic checks until then, that a manual check still sends its request, that a 403 with neither sign stays a network failure, that a retry time beyond 24 hours from each header is stored as 24 hours, that `GitHubCatalogTest` passes unchanged, and the group gate passes.
+- [ ] 7.1 Use one rate-limit rule for updates and catalogs in `GitHubHttp.kt` and cap the stored retry time at 24 hours. Done when tests show that a 403 with `Retry-After` and quota remaining stores that retry time and blocks automatic checks until then, that a manual check still sends its request, that a 403 with neither sign stays a network failure, that a retry time beyond 24 hours from each header is stored as 24 hours, that a successful read clears it, that an automatic run sends nothing more while it applies or after a failed check, that `GitHubCatalogTest` passes unchanged, and the group gate passes.
 
 ## 8. Test audit
 

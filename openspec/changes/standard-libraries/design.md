@@ -155,12 +155,12 @@ The same applies, more mildly, to a request that was never read: the server keep
 
 ### 7. GitHub secondary rate limit
 
-GitHub documents secondary limits as 403 or 429 with `Retry-After`. The update check treats 403 as a limit only when the remaining quota is 0, so the retry time is lost. It takes the rule catalogs already have, and the rule moves into the shared helper. The order for the retry time is unchanged: `Retry-After`, then the reset time, then one hour.
+GitHub documents secondary limits as 403 or 429, optionally with `Retry-After`. The update check treats 403 as a limit only when the remaining quota is 0, so the retry time is lost. It takes the rule catalogs already have, and the rule moves into the shared helper. The order for the retry time is unchanged: `Retry-After`, then the reset time, then one hour.
 
 The stored time is capped at 24 hours from now, the interval between automatic checks. Without a cap, one wrong header could stop automatic checks for good.
-A stored time more than 24 hours away, left by an older version or a clock change, is ignored.
+A stored time more than 24 hours away, left by an older version or a clock change, is ignored. A successful read clears the stored time, since GitHub answers again.
 
-The release read before an automatic download follows the same rule: `automatic()` sends nothing more once a check was limited or while a retry time applies, and a limit on that read is stored too. Manual checks and updates still send their request.
+The release read before an automatic download follows the same rule: `automatic()` does not send it while a retry time applies, and a limit on that read is stored too. It also sends nothing more after a check that failed for any reason: a 403 without either header can be a secondary limit, but looks like any other refusal. A check that was not due, so not sent, does not stop the run. Manual checks and updates still send their request.
 
 ### 8. Test audit
 

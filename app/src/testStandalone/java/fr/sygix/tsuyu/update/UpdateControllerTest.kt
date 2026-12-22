@@ -492,7 +492,7 @@ class UpdateControllerTest {
     @Test fun aLimitAnnouncedOnlyByRetryAfterBlocksAutomaticChecksButNotManualOnes() = runTest {
         val transport = ScriptedTransport(
             Answer(403, headers = mapOf("X-RateLimit-Remaining" to "12", "Retry-After" to "7200")),
-            Answer(body = "[]".byteInputStream()),
+            Answer(500),
             Answer(body = "[]".byteInputStream()),
         )
         val limited = UpdateController(storage, GitHubReleases("Tsuyu", { now }, transport.client), files, host, { now }, direct)
@@ -537,13 +537,37 @@ class UpdateControllerTest {
         now = retryAt - 1
         controller.automatic()
         assertEquals(1, fetches)
+        val later = retryAt + hour
+        fetched = Fetch.Limited(later)
         assertEquals(UpdateCause.LIMITED, controller.update())
         assertEquals(2, fetches)
-        now = retryAt
+        assertEquals(later, storage.saved.retryAt)
+        now = later
         fetched = Fetch.Found(listOf(release))
         controller.automatic()
         assertEquals(3, fetches)
+        assertEquals(0L, storage.saved.retryAt)
         assertEquals(listOf(release), host.installs)
+    }
+
+    @Test fun aSuccessfulManualCheckEndsTheLimitForAutomaticDownloads() = runTest {
+        storage.saved = UpdateSaved(auto = true)
+        fetched = Fetch.Limited(now + 2 * hour)
+        controller.automatic()
+        fetched = Fetch.Found(listOf(release))
+        controller.check(manual = true)
+        controller.automatic()
+        assertEquals(listOf(release), host.installs)
+    }
+
+    @Test fun anAutomaticCheckThatFailsSendsNothingMoreAndKeepsTheOffer() = runTest {
+        storage.saved = UpdateSaved(auto = true, releases = listOf(release))
+        fetched = Fetch.Failed(UpdateCause.NETWORK)
+        controller.automatic()
+        assertEquals(1, fetches)
+        assertEquals(0, files.downloads)
+        assertEquals("NETWORK", controller.state.value.result)
+        assertEquals(release, controller.state.value.offer)
     }
 
     @Test fun aStoredRetryTimeMoreThanADayAwayDoesNotBlockAutomaticChecks() {

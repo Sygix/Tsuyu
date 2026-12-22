@@ -164,9 +164,9 @@ class UpdateController(
             }
             drop(File(pending.path))
         }
-        val refused = checkLocked(false)
+        val failed = checkLocked(false)
         saved = storage.read()
-        if (!saved.auto || refused || limited(saved, clock())) return@withLock
+        if (!saved.auto || failed || limited(saved, clock())) return@withLock
         val offer = Releases.offer(saved.releases, host.installed, saved.prereleases) ?: return@withLock
         preconditions()?.let { record(it); return@withLock }
         when (val prepared = prepare(offer, automatic = true)) {
@@ -278,7 +278,7 @@ class UpdateController(
         mutable.value = mutable.value.copy(phase = UpdatePhase.DOWNLOADING)
         val fresh = fetch()
         if (fresh is Fetch.Found) {
-            val saved = storage.update { it.copy(releases = fresh.releases) }
+            val saved = storage.update { it.copy(releases = fresh.releases, retryAt = 0) }
             if (fresh.releases.none { it == offer } || Releases.offer(fresh.releases, host.installed, saved.prereleases) == null) {
                 publish(saved, UpdatePhase.IDLE)
                 return Prepared.Failed(UpdateCause.WITHDRAWN)
@@ -371,13 +371,13 @@ class UpdateController(
         val next = when (fetched) {
             is Fetch.Found -> storage.update {
                 val offer = Releases.offer(fetched.releases, host.installed, it.prereleases)
-                it.copy(releases = fetched.releases, checkedAt = now, result = if (offer == null) UP_TO_DATE else AVAILABLE)
+                it.copy(releases = fetched.releases, checkedAt = now, retryAt = 0, result = if (offer == null) UP_TO_DATE else AVAILABLE)
             }
             is Fetch.Limited -> storage.update { it.copy(checkedAt = now, retryAt = fetched.retryAt, result = UpdateCause.LIMITED.name) }
             is Fetch.Failed -> storage.update { it.copy(checkedAt = now, result = fetched.cause.name) }
         }
         publish(next, UpdatePhase.IDLE)
-        return fetched is Fetch.Limited
+        return fetched !is Fetch.Found
     }
 
     private suspend fun fetch(): Fetch = attempt { io.call(FETCH_TIMEOUT_MS) { source.fetch() } }.getOrElse { failure ->
