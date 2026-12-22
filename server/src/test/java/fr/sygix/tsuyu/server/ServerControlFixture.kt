@@ -9,6 +9,7 @@ import android.os.Binder
 import android.os.Process
 
 internal const val MANAGER_UID = 10100
+internal const val CLIENT_UID = 10001
 
 internal fun serverControl(
     managerUid: Int = MANAGER_UID,
@@ -37,12 +38,13 @@ internal fun serverControl(
 internal fun clientService(
     managerUid: Int = MANAGER_UID,
     caller: () -> Int = Binder::getCallingUid,
+    storage: AccessStorage = MemoryStorage(),
     showRequest: (String, Int) -> Unit = { _, _ -> },
 ): ClientService {
     val deadline = Deadline()
     val identities = ClientIdentity(deadline) { uid -> AccessGroup(uid, mapOf("client" to "signer")) }
     return ClientService(
-        managerUid, AccessAuthority(identities::resolve, MemoryStorage()), identities, deadline, {},
+        managerUid, AccessAuthority(identities::resolve, storage), identities, deadline, {},
         UserServices("unused", 0), caller, { 123 }, { "shell-context" },
         elapsed = { 0 }, showRequest = showRequest, stopClient = { _, _ -> }, observeProcess = { _, _ -> LiveProcess },
     )
@@ -53,8 +55,7 @@ internal fun clientDiagnostics(observePackages: () -> Boolean) = ClientDiagnosti
     { emptyList() }, DiagnosticDeliveryEvidence {}, observePackages,
 )
 
-private class MemoryStorage : AccessStorage {
-    private var decisions = emptyList<AccessDecision>()
+internal class MemoryStorage(var decisions: List<AccessDecision> = emptyList()) : AccessStorage {
     override fun read() = decisions
     override fun write(decisions: List<AccessDecision>) { this.decisions = decisions }
 }

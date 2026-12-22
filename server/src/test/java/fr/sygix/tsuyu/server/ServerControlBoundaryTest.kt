@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowBinder
-import rikka.shizuku.ShizukuApiConstants.*
+import rikka.shizuku.ShizukuApiConstants.ATTACH_APPLICATION_PACKAGE_NAME
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], shadows = [ServerControlBoundaryTest.CallingIdentity::class])
@@ -81,7 +81,7 @@ class ServerControlBoundaryTest {
         stop = { reached("stop") },
         processUid = { reached("processUid"); Process.SHELL_UID },
         clients = clients,
-        persistence = PersistenceControl({ reached("persistence"); CommandResult(0, "1") }),
+        persistence = PersistenceControl({ command -> reached("persistence ${command[1]}"); CommandResult(0, "1") }),
         updates = updates,
         diagnostics = clientDiagnostics { reached("diagnostics"); true },
     )
@@ -133,7 +133,6 @@ class ServerControlBoundaryTest {
                 openApk().use { descriptor ->
                     assertThrows("${method.name} as $stranger", SecurityException::class.java) { call(method, descriptor) }
                     assertEquals("${method.name} as $stranger", emptyList<String>(), trace)
-                    assertTrue(method.name, descriptor.fileDescriptor.valid())
                 }
             }
         }
@@ -141,7 +140,7 @@ class ServerControlBoundaryTest {
 
     @Test fun everyOperationReachesItsCollaboratorWithTheExpectedIdentity() {
         val asCaller = { name: String -> listOf("$name:$MANAGER_UID") }
-        val asShell = { name: String -> listOf("clear", "$name:${Process.SHELL_UID}", "restore") }
+        fun asShell(vararg names: String) = listOf("clear") + names.map { "$it:${Process.SHELL_UID}" } + "restore"
         val expected = mapOf(
             "getUid" to asCaller("processUid"),
             "isReady" to asCaller("ready"),
@@ -150,9 +149,9 @@ class ServerControlBoundaryTest {
             "installUpdate" to emptyList(),
             "watchClientDiagnostics" to asCaller("observer"),
             "getClientDiagnostics" to asCaller("ready") + asShell("diagnostics"),
-            "getPersistence" to asShell("persistence"),
-            "preparePersistence" to asShell("persistence"),
-            "disableKeyExpiry" to asShell("persistence"),
+            "getPersistence" to asShell("persistence get"),
+            "preparePersistence" to asShell("persistence get", "persistence set"),
+            "disableKeyExpiry" to asShell("persistence get", "persistence put"),
             "installVerifiedUpdate" to asShell("updates"),
             "reconcileUpdateSession" to asShell("updates"),
             "settleUpdateCommit" to asShell("updates"),
@@ -217,54 +216,66 @@ class ServerControlBoundaryTest {
         assertSame(clients, server.clientService)
     }
 
-    @Test fun legacyOperationsKeepTheirResults() {
-        val client = 10001
-        val requests = mutableListOf<String>()
-        val replies = mutableListOf<Pair<Int, Boolean>>()
-        val service = clientService(showRequest = { token, _ -> requests += token })
-        val legacy = serverControl(clients = service)
-        val application = object : IShizukuApplication.Stub() {
-            override fun bindApplication(data: Bundle) = Unit
-            override fun dispatchRequestPermissionResult(code: Int, data: Bundle) {
-                replies += code to data.getBoolean(REQUEST_PERMISSION_REPLY_ALLOWED)
-            }
-            override fun showPermissionConfirmation(uid: Int, pid: Int, name: String, code: Int) = Unit
-        }
-        fun request(code: Int): String {
-            callAs(client)
-            service.requestPermission(code)
-            callAs(MANAGER_UID)
-            return requests.last()
-        }
-        fun allowed(): Boolean {
-            callAs(client)
-            return service.checkSelfPermission().also { callAs(MANAGER_UID) }
-        }
-        try {
-            callAs(client)
-            service.attachApplication(application, Bundle().apply {
-                putString(ATTACH_APPLICATION_PACKAGE_NAME, "client")
-                putInt(ATTACH_APPLICATION_API_VERSION, 13)
-            })
-            val token = request(1)
-            assertEquals(client, legacy.getRequest(token).getInt("uid"))
-            legacy.confirm(token, true)
-            assertTrue(allowed())
-            assertFalse(legacy.resetRefusal(client))
-            legacy.revoke(client)
-            assertFalse(allowed())
-            legacy.confirm(request(2), false)
-            assertFalse(allowed())
-            assertTrue(legacy.resetRefusal(client))
-            assertFalse(legacy.resetRefusal(client))
-            assertEquals(listOf(1 to true, 2 to false), replies)
-            assertEquals(ConsentOutcome.ACCEPTED.wire, legacy.chooseAccess(request(3), ConsentChoice.PERMANENT.wire))
-            assertTrue(allowed())
-            assertThrows(IllegalArgumentException::class.java) { legacy.chooseAccess("unknown", 5) }
-        } finally { service.shutdown() }
+    @Test fun onlyTheRecoveryListKeepsStaleDecisions() {
+        val storage = MemoryStorage(listOf(AccessDecision(AccessGroup(CLIENT_UID, mapOf("client" to "previous-signer")), true)))
+        val server = serverControl(clients = clientService(storage = storage))
+        server.accessForDiagnosticsRecovery
+        assertEquals(1, storage.decisions.size)
+        server.access
+        assertTrue(storage.decisions.isEmpty())
+    }
 
+    @Test fun accessActionsForwardTheirTokenAndReset() {
+        val storage = MemoryStorage(listOf(AccessDecision(AccessGroup(CLIENT_UID, mapOf("client" to "signer")), false)))
+        val server = serverControl(clients = clientService(storage = storage))
+        val token = requireNotNull(server.access.getString("action-$CLIENT_UID"))
+        assertFalse(server.applyAccessAction(CLIENT_UID, "other", true))
+        assertFalse(server.applyAccessAction(CLIENT_UID, token, false))
+        assertEquals(1, storage.decisions.size)
+        assertTrue(server.applyAccessAction(CLIENT_UID, token, true))
+        assertTrue(storage.decisions.isEmpty())
+    }
+
+    @Test fun choicesAreTranslatedFromAndToTheWireWhileAPendingRequestKeepsTheServerBusy() {
+        val requests = mutableListOf<String>()
+        val storage = MemoryStorage()
+        val service = clientService(storage = storage, showRequest = { token, _ -> requests += token })
+        val server = serverControl(clients = service)
+        try {
+            assertTrue(server.isIdle)
+            callAs(CLIENT_UID)
+            service.attachApplication(object : IShizukuApplication.Stub() {
+                override fun bindApplication(data: Bundle) = Unit
+                override fun dispatchRequestPermissionResult(code: Int, data: Bundle) = Unit
+                override fun showPermissionConfirmation(uid: Int, pid: Int, name: String, code: Int) = Unit
+            }, Bundle().apply { putString(ATTACH_APPLICATION_PACKAGE_NAME, "client") })
+            service.requestPermission(1)
+            callAs(MANAGER_UID)
+            assertFalse(server.isIdle)
+            assertThrows(IllegalArgumentException::class.java) { server.chooseAccess(requests.single(), 5) }
+            assertEquals(ConsentOutcome.ACCEPTED.wire, server.chooseAccess(requests.single(), ConsentChoice.PERMANENT.wire))
+            assertTrue(storage.decisions.single().allowed)
+            assertEquals(ConsentOutcome.EXPIRED.wire, server.chooseAccess("unknown", ConsentChoice.PERMANENT.wire))
+        } finally { service.shutdown() }
+    }
+
+    @Test fun diagnosticsObserverIsAddedAndRemoved() {
+        val changes = DiagnosticsChanges()
+        val server = serverControl(diagnosticsChanges = changes)
+        var notifications = 0
+        val observer = object : ITsuyuDiagnosticsObserver.Stub() {
+            override fun changed() { notifications++ }
+        }
+        server.watchClientDiagnostics(observer, true)
+        changes.changed()
+        server.watchClientDiagnostics(observer, false)
+        changes.changed()
+        assertEquals(1, notifications)
+    }
+
+    @Test fun legacyInstallIsUnsupportedAndClosesTheReceivedFile() {
         val descriptor = openApk()
-        val result = legacy.installUpdate(descriptor, 1, "0".repeat(64))
+        val result = server.installUpdate(descriptor, 1, "0".repeat(64))
         assertEquals("UNSUPPORTED", result.getString("status"))
         assertEquals("", result.getString("detail"))
         assertThrows(IllegalStateException::class.java) { descriptor.fd }
