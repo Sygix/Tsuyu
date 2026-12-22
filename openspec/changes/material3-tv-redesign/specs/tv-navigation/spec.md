@@ -246,11 +246,11 @@ Tsuyu SHALL offer system language plus English, French, German, Spanish and Ital
 A state SHALL use the error role when an action failed or Tsuyu cannot work until it is fixed, and the sun role when something is unconfirmed, in progress or worth attention while Tsuyu still works. The same state SHALL have the same colour in a list, on its own page, on Home and in « Dépannage ». This rule SHALL apply to states only, not to section families, app avatars or actions.
 
 #### Scenario: Failure
-- **WHEN** an app could not connect, a stop could not be confirmed, « Au démarrage » shows « Démarrage non vérifié », or the TV must confirm Tsuyu again
+- **WHEN** an app could not connect, a stop could not be confirmed, « Au démarrage » shows « Démarrage non vérifié » after a known failure, or the TV must confirm Tsuyu again
 - **THEN** the state's icon, badge or line uses the error role
 
 #### Scenario: Attention while Tsuyu works
-- **WHEN** a check is running, a catalog refresh failed while a saved list is shown, a temporary access ended, or an app was refused
+- **WHEN** a check is running, a catalog refresh failed while a saved list is shown, a temporary access ended, an app was refused, an automatic update is blocked, or « Dépannage » lists « Démarrage non confirmé », whose outcome is unknown
 - **THEN** the state's icon, badge or line uses the sun role, never the error role
 
 #### Scenario: Same state on two screens
@@ -479,7 +479,7 @@ Before the first verified start, « Configurer » SHALL open a numbered assistan
 
 #### Scenario: Problem list
 - **WHEN** « Dépannage » opens
-- **THEN** it lists « Impossible d'ouvrir les paramètres », « Débogage USB introuvable », « Autorisation endommagée », « La connexion a échoué », « La TV n'a pas répondu à temps », « Vérification déjà en cours », « Démarrage non confirmé » and « Une application n'a pas pu se connecter »; the first holds focus, up/down does not wrap, Back returns to « Aide » with « Dépannage » focused
+- **THEN** it lists « Impossible d'ouvrir les paramètres », « Débogage USB introuvable », « La TV ne reconnaît plus Tsuyu », « La TV a refusé la connexion », « La TV n'a pas répondu à temps », « Vérification déjà en cours », « Démarrage non confirmé » and « Une application n'a pas pu se connecter »; the first holds focus, up/down does not wrap, Back returns to « Aide » with « Dépannage » focused
 
 #### Scenario: Problem page links to the owner
 - **WHEN** a problem page opens
