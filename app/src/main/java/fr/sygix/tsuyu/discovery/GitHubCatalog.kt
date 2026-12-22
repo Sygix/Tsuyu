@@ -5,13 +5,15 @@
 
 package fr.sygix.tsuyu.discovery
 
+import fr.sygix.tsuyu.GitHubHttp
+import fr.sygix.tsuyu.bytesWithin
+import fr.sygix.tsuyu.quotaSpent
+import fr.sygix.tsuyu.retryAfter
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.Call
 import okhttp3.Callback
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -30,10 +32,7 @@ internal class GitHubCatalog(
 ) : CatalogReader {
     override suspend fun fetch(repository: CatalogRepository): CatalogDocument =
         withTimeoutOrNull(timeoutMs) {
-            val request = Request.Builder()
-                .url("https://api.github.com/repos/${repository.id}/contents/apps.json")
-                .header("Accept", "application/vnd.github+json")
-                .build()
+            val request = GitHubHttp.request("https://api.github.com/repos/${repository.id}/contents/apps.json").build()
             suspendCancellableCoroutine { continuation ->
                 val call = client.newCall(request)
                 continuation.invokeOnCancellation { call.cancel() }
@@ -63,16 +62,15 @@ internal class GitHubCatalog(
             200 -> Unit
             429 -> throw CatalogException(CatalogProblem.RATE_LIMIT)
             403 -> throw CatalogException(
-                if (response.header("X-RateLimit-Remaining") == "0" || response.header("Retry-After") != null)
+                if (response.quotaSpent || response.retryAfter != null)
                     CatalogProblem.RATE_LIMIT else CatalogProblem.NOT_PUBLIC,
             )
             401, 404 -> throw CatalogException(CatalogProblem.NOT_PUBLIC)
             in 500..599 -> throw CatalogException(CatalogProblem.NETWORK)
             else -> throw CatalogException(CatalogProblem.RESPONSE)
         }
-        val source = response.body.source()
-        if (source.request(CatalogFeed.maxEnvelopeBytes.toLong() + 1)) invalidResponse()
-        val envelope = CatalogFeed.decode(source.readByteArray(), CatalogProblem.RESPONSE)
+        val body = response.bytesWithin(CatalogFeed.maxEnvelopeBytes) ?: invalidResponse()
+        val envelope = CatalogFeed.decode(body, CatalogProblem.RESPONSE)
         val file = CatalogFeed.jsonObject(envelope, CatalogProblem.RESPONSE)
         if (file["type"] != JsonPrimitive("file") || file["encoding"] != JsonPrimitive("base64") ||
             file.containsKey("submodule_git_url")
@@ -93,10 +91,8 @@ internal class GitHubCatalog(
 
     private fun invalidResponse(): Nothing = throw CatalogException(CatalogProblem.RESPONSE)
 
-    private companion object {
-        val transport = OkHttpClient.Builder()
-            .followRedirects(false)
-            .followSslRedirects(false)
+    companion object {
+        val transport = GitHubHttp.client.newBuilder()
             .retryOnConnectionFailure(false)
             .callTimeout(12, TimeUnit.SECONDS)
             .build()
