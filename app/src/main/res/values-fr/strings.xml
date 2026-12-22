@@ -20,7 +20,7 @@
     <string name="error_settings">Ouvrez manuellement les paramètres de la TV et vérifiez le débogage USB. Revenez ici, puis réessayez.</string>
     <string name="error_unknown_settings">L’état du débogage USB n’est pas accessible. Vérifiez-le dans les paramètres de la TV, puis revenez ici pour réessayer.</string>
     <string name="error_endpoint">Aucun accès local compatible n’est disponible. Vérifiez le débogage USB, puis réessayez. Cette version nécessite un débogage TCP local.</string>
-    <string name="error_key">La clé privée est illisible. Réinstallez Tsuyu pour en créer une nouvelle, puis autorisez-la sur la demande système.</string>
+    <string name="error_key">La clé privée n’a pas pu être lue ou enregistrée. Réessayez. Si le problème persiste, redémarrez la TV.</string>
     <string name="error_auth">La connexion locale a échoué. Vérifiez la demande d’autorisation, puis réessayez.</string>
     <string name="error_timeout">Le délai d’attente est écoulé. Vérifiez la demande système et le débogage USB, puis réessayez.</string>
     <string name="error_busy">Une vérification précédente ne répond plus. Attendez sa fin ou rouvrez Tsuyu, puis réessayez.</string>

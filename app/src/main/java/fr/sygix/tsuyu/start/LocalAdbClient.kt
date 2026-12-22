@@ -24,6 +24,7 @@ class LocalAdbClient(
     suspend fun <T> use(authenticationTimeout: Long = 125_000, awaiting: () -> Unit, block: suspend (AdbConnection) -> T): T {
         val key = try { io.call(5000) { AdbKeyStore(File(context.noBackupFilesDir, "adb-key")).load() } }
         catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: StartException) { throw failure }
         catch (failure: Exception) { throw StartException(Failure.KEY, failure) }
         val candidates = io.call(5000) { ports().filter { it in 1..65535 }.distinct() }
         for (port in candidates) {

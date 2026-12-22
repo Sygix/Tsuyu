@@ -20,20 +20,6 @@ import java.security.interfaces.RSAPublicKey
 import java.util.Base64
 
 class AdbTest {
-    @Test fun incompatibleStoredExponentIsRejectedWithoutReplacingTheKey() {
-        val pair = KeyPairGenerator.getInstance("RSA").apply {
-            initialize(java.security.spec.RSAKeyGenParameterSpec(2048, BigInteger.valueOf(3)))
-        }.generateKeyPair()
-        val folder = Files.createTempDirectory("adb-exponent").toFile()
-        val file = java.io.File(folder, "key")
-        try {
-            file.writeBytes(pair.private.encoded)
-            val before = file.readBytes()
-            assertThrows(IllegalStateException::class.java) { AdbKeyStore(file).load() }
-            assertArrayEquals(before, file.readBytes())
-        } finally { file.delete(); folder.delete() }
-    }
-
     @Test fun storedNonCrtPrivateKeysRetainTheirPublicIdentityAndSignatures() {
         val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         val private = pair.private as java.security.interfaces.RSAPrivateKey
@@ -138,16 +124,6 @@ class AdbTest {
         assertThrows(Exception::class.java) {
             AdbSession(ByteArrayInputStream(input), ByteArrayOutputStream(), key).shell("true")
         }
-    }
-    @Test fun privateKeySurvivesStorageReloadAndCorruptionIsNotReplaced() {
-        val file = Files.createTempDirectory("adb-key-test").resolve("key").toFile()
-        try {
-            val first = AdbKeyStore(file).load()
-            assertArrayEquals(first.publicKey(), AdbKeyStore(file).load().publicKey())
-            file.writeBytes(byteArrayOf(1, 2, 3))
-            assertThrows(Exception::class.java) { AdbKeyStore(file).load() }
-            assertArrayEquals(byteArrayOf(1, 2, 3), file.readBytes())
-        } finally { file.delete(); requireNotNull(file.parentFile).delete() }
     }
     @Test fun androidPublicKeyAndPrehashedSignatureMatchRsa() {
         val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()

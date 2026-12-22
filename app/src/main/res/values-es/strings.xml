@@ -20,7 +20,7 @@
     <string name="error_settings">Abre manualmente los ajustes de la TV y comprueba la depuración USB. Vuelve aquí e inténtalo de nuevo.</string>
     <string name="error_unknown_settings">No se puede consultar el estado de la depuración USB. Compruébalo en los ajustes de la TV y vuelve aquí para reintentar.</string>
     <string name="error_endpoint">No hay una conexión local compatible. Comprueba la depuración USB e inténtalo de nuevo. Esta versión requiere depuración TCP local.</string>
-    <string name="error_key">No se puede leer la clave privada. Reinstala Tsuyu para crear una nueva y autorízala en la solicitud del sistema.</string>
+    <string name="error_key">No se ha podido leer o guardar la clave privada. Inténtalo de nuevo. Si el problema continúa, reinicia la TV.</string>
     <string name="error_auth">La conexión local ha fallado. Comprueba la solicitud de autorización e inténtalo de nuevo.</string>
     <string name="error_timeout">Se ha agotado el tiempo de espera. Comprueba la solicitud del sistema y la depuración USB e inténtalo de nuevo.</string>
     <string name="error_busy">Una comprobación anterior no responde. Espera a que termine o vuelve a abrir Tsuyu e inténtalo de nuevo.</string>

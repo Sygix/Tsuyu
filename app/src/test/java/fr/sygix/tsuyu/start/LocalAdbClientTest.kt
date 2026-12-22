@@ -14,12 +14,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class LocalAdbClientTest {
-    @Test fun refreshReusesTheKeyClosesTheConnectionAndNeverLaunchesOrPrompts() = runTest {
+    private val direct = object : BoundedIo() {
+        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
+    }
+    @Test fun refreshReplacesADamagedKeyOnceClosesTheConnectionAndNeverLaunchesOrPrompts() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
+        File(context.noBackupFilesDir, "adb-key").writeBytes(byteArrayOf(1, 2, 3))
         val keys = mutableListOf<ByteArray>()
         var unknown = false
         var publicKeys = 0
@@ -51,5 +56,23 @@ class LocalAdbClientTest {
         assertArrayEquals(keys[0], keys[1])
         assertArrayEquals(keys[0], keys[2])
         assertTrue(budget <= 5500)
+    }
+
+    @Test fun aKeyThatCannotBeLoadedOpensNoConnection() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val damaged = byteArrayOf(1, 2, 3)
+        val file = File(context.noBackupFilesDir, "adb-key").apply { writeBytes(damaged) }
+        File(context.noBackupFilesDir, "adb-key.new/blocker").mkdirs()
+        val busy = object : BoundedIo() {
+            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = throw StartException(Failure.BUSY)
+        }
+        for ((expected, io) in listOf(Failure.KEY to direct, Failure.BUSY to busy)) {
+            var connections = 0
+            val client = LocalAdbClient(context, io, { connections++; error("Must not connect") }) { listOf(5555) }
+            val failure = runCatching { client.renewKey {} }.exceptionOrNull() as StartException
+            assertEquals(expected, failure.failure)
+            assertEquals("$expected", 0, connections)
+            assertArrayEquals("$expected", damaged, file.readBytes())
+        }
     }
 }

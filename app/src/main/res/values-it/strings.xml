@@ -20,7 +20,7 @@
     <string name="error_settings">Apri manualmente le impostazioni della TV e verifica il debug USB. Torna qui e riprova.</string>
     <string name="error_unknown_settings">Lo stato del debug USB non è disponibile. Verificalo nelle impostazioni della TV, poi torna qui per riprovare.</string>
     <string name="error_endpoint">Nessuna connessione locale compatibile disponibile. Verifica il debug USB e riprova. Questa versione richiede il debug TCP locale.</string>
-    <string name="error_key">La chiave privata non è leggibile. Reinstalla Tsuyu per crearne una nuova, poi autorizzala nella richiesta di sistema.</string>
+    <string name="error_key">Non è stato possibile leggere o salvare la chiave privata. Riprova. Se il problema persiste, riavvia la TV.</string>
     <string name="error_auth">Connessione locale non riuscita. Verifica la richiesta di autorizzazione e riprova.</string>
     <string name="error_timeout">Tempo di attesa scaduto. Verifica la richiesta di sistema e il debug USB, poi riprova.</string>
     <string name="error_busy">Una verifica precedente non risponde più. Attendi che termini o riapri Tsuyu, poi riprova.</string>

@@ -20,7 +20,7 @@
     <string name="error_settings">Öffne die TV-Einstellungen manuell und prüfe USB-Debugging. Kehre dann zurück und versuche es erneut.</string>
     <string name="error_unknown_settings">Der USB-Debugging-Status ist nicht verfügbar. Prüfe ihn in den TV-Einstellungen und versuche es dann erneut.</string>
     <string name="error_endpoint">Keine kompatible lokale Verbindung verfügbar. Prüfe USB-Debugging und versuche es erneut. Diese Version benötigt lokales TCP-Debugging.</string>
-    <string name="error_key">Der private Schlüssel ist nicht lesbar. Installiere Tsuyu neu, um einen neuen zu erstellen, und autorisiere ihn in der Systemabfrage.</string>
+    <string name="error_key">Der private Schlüssel konnte nicht gelesen oder gespeichert werden. Versuche es erneut. Wenn das Problem weiterhin besteht, starte den Fernseher neu.</string>
     <string name="error_auth">Die lokale Verbindung ist fehlgeschlagen. Prüfe die Autorisierungsabfrage und versuche es erneut.</string>
     <string name="error_timeout">Zeitüberschreitung. Prüfe die Systemabfrage und USB-Debugging und versuche es erneut.</string>
     <string name="error_busy">Eine vorherige Prüfung reagiert nicht mehr. Warte auf ihren Abschluss oder öffne Tsuyu erneut und versuche es noch einmal.</string>
