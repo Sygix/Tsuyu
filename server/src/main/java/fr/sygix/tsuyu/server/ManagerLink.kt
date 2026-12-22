@@ -49,7 +49,7 @@ internal class ManagerLink(
 
     private fun reconnect(attempt: Int) {
         try {
-            deadline.call(Deadline.Use.LIFECYCLE, block = reconcile)
+            deadline.call(Deadline.Use.LIFECYCLE, cancelOnTimeout = false, block = reconcile)
             publish(generation)
         } catch (failure: Throwable) {
             Log.e("TsuyuServer", "Manager lifecycle reconciliation failed", failure)

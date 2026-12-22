@@ -190,6 +190,30 @@ class ManagerLinkTest {
         assertFalse(ready.get())
     }
 
+    @Test fun packageCheckBeforeReconnectionIsNotInterruptedOnTimeout() {
+        useDeadline(500)
+        link().publish("first")
+        val release = CountDownLatch(1)
+        val finished = CountDownLatch(1)
+        val interrupted = AtomicBoolean()
+        reconcile = {
+            try { release.await() } catch (cancelled: InterruptedException) { interrupted.set(true) }
+            finished.countDown()
+            true
+        }
+        steps.clear()
+        manager.die()
+        runScheduled(250)
+        assertEquals(listOf("reconcile"), steps)
+        assertFalse(ready.get())
+        release.countDown()
+        assertTrue(finished.await(3, TimeUnit.SECONDS))
+        assertFalse(interrupted.get())
+        runScheduled(500)
+        assertTrue(ready.get())
+        assertEquals(emptyList<Int>(), exits)
+    }
+
     private fun awaitUninterruptibly(latch: CountDownLatch) {
         while (true) try { latch.await(); return } catch (retry: InterruptedException) { }
     }
