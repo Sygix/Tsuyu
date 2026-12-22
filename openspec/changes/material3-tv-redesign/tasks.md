@@ -25,6 +25,10 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - tests show that `StatusHero` refuses the `Error` tone, that `StatusLine` colours only its line, and that `QrImage` encodes off the main thread;
   - `NOTICE` lists Material Symbols (Apache-2.0);
   - every new Kotlin file has the AGPL header.
+- [ ] 1.4 Add the motion tokens of design.md §9 and use them for the focus outline and the status transitions. Done when:
+  - a `grep` in the PR shows no duration or easing literal outside `ui/theme`;
+  - a component test shows that focus moves on the same key press while the outline is still fading;
+  - a test with the animator scale at 0 shows the final state in the first frame.
 
 ## 2. Scaffold, host and navigator
 
@@ -37,7 +41,8 @@ All boxes are implementation work, not work done by the specification PR. Each g
 - [ ] 2.2 Implement the host activity and the `Navigator` (push with the opener's focus key, back with restore, rail reset to Home → section, finish on Home). Done when:
   - a pure `NavigatorTest` covers each rule, including a detail opened from a Home card returning to that card;
   - a host test shows Back from a section top lands on Home in one press;
-  - the current Home opens host destinations under the bridge.
+  - the current Home opens host destinations under the bridge;
+  - a host test shows that a key press during a screen transition acts at once, and that screens and rail change without animation when the animator scale is 0.
 
 ## 3. Applications
 
@@ -92,7 +97,8 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - caller return on Android 14+ and its absence on Android 9–13.
 
   `HomeScreenTest` covers spatial navigation without wrap, focus restoration per block, « Tout voir », the store build without « Mises à jour » and Back leaving the app.
-- [ ] 6.2 Add the Home strings in five languages. Done when the resource test passes and README describes the new Home.
+- [ ] 6.2 Animate the hero mascot per design.md §9. Done when tests with a controlled clock show one reaction per pause, resume and verified start, a gesture only after the idle delay, no frame requested between gestures, and no gesture while Home is not resumed, while Tsuyu is paused or when the animator scale is 0.
+- [ ] 6.3 Add the Home strings in five languages. Done when the resource test passes and README describes the new Home.
 
 ## 7. Consent
 
@@ -110,7 +116,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
 - [ ] 8.2 Update `DESIGN.md` (screens, navigation tree, Back rule, rail and hint bar, focus, colour families, typography, error-role rule). Done when it states no rule that contradicts this change's specs.
 - [ ] 8.3 Run `./gradlew test lint assembleRelease bundleStoreRelease`, `scripts/check-artifacts.sh`, `openspec validate --all --strict` and the OpenSpec verify workflow, and check that `git ls-files '*.kt' '*.kts' '*.java' '*.aidl' | xargs grep -L 'SPDX-License-Identifier'` is empty. Done when all pass and the results are in the PR.
 - [ ] 8.4 Validate a `./gradlew assembleRelease` build on a TCL Google TV running Android 14, in two passes.
-  - Journeys: first launch from a fresh install; consent from the Shizuku-API demo app (each of the four choices, then Back); Applications with revoke and reset; Découvrir filters and QR; every Paramètres screen; Aide; rail and hint bar on every non-Home screen; focus restored after Android settings; reduced motion.
+  - Journeys: first launch from a fresh install; consent from the Shizuku-API demo app (each of the four choices, then Back); Applications with revoke and reset; Découvrir filters and QR; every Paramètres screen; Aide; rail and hint bar on every non-Home screen; focus restored after Android settings; transitions smooth while holding a direction; mascot reactions and idle gesture; reduced motion.
   - Legibility: measured text sizes at or above each role's minimum and body text at least 16 sp.
 
   Done when sanitized captures per screen family and any remaining gaps are in the PR.

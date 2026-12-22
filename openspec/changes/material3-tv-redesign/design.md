@@ -43,7 +43,7 @@ Alternative considered: `androidx.tv.material3` colour schemes only. They have n
 
 ### 2. Focus
 
-A single `Modifier.tsuyuFocus(shape)` draws the DS.7 outline (5 px, i.e. 2.5 dp, in the focus role, outside the shape) plus its shadow, with no scale and no colour change. It replaces the 1.03 scale.
+A single `Modifier.tsuyuFocus(shape)` draws the DS.7 outline (5 px, i.e. 2.5 dp, in the focus role, outside the shape) plus its shadow, with no scale and no colour change of the element itself. It replaces the 1.03 scale. The outline and its glow fade in and out as focus moves (§9).
 
 Focus targets are typed keys held in a `FocusRegistry` per screen; a screen declares its main action and its fallback order, and `FocusPolicy.neighbour` resolves the next target when the focused one disappears (next row, previous row, active chip, rail, as the specs order it). Both are pure and unit-tested.
 
@@ -107,7 +107,22 @@ The position of « Autoriser » in the Android debugging dialog was seen on an e
 - Boards without a rail on CONS and SETUP predate the rail rule; the spec applies.
 - The mockup has no « Autres » chip yet; it is added with the board refresh.
 
+### 9. Motion
+
+Durations and easings are tokens in `ui/theme`, next to the colours, so every screen moves the same way:
+
+- **Focus:** the outline and glow cross-fade between elements in about 150 ms. Focus itself moves at once; only its drawing is animated, so holding a direction never lags.
+- **State:** the hero's colour family and `StatusLine` cross-fade in about 300 ms.
+- **Navigation:** opening a screen slides and fades it in, Back plays the reverse, and a rail section change fades. Each takes about 250 ms. The rail animates its width and scrim.
+- **Mascot:** one reaction per pause, resume or verified start, under one second. At rest, one gesture (a blink or a slight tilt) every 20 to 40 s, scheduled by a delay between gestures rather than an infinite animation, so nothing is drawn in between. It runs only while Home is resumed.
+
+Compose reads the system animator duration scale; at 0 the transitions snap and the mascot scheduler does not start. The artwork is moved as a whole or shows closed eyes; it is never stretched or recoloured.
+
+Alternatives considered: a permanent idle loop (rejected: it redraws continuously on a TV that stays on for hours) and an animation library such as Lottie (rejected: a new dependency for a few gestures).
+
 ## Risks / Trade-offs
+
+- [Motion makes a low-end TV drop frames] → only alpha, offset and colour are animated, with no blur; task 8.4 checks it on the reference TV, and durations are changed in one place.
 
 - [Larger visual change than earlier rounds] → each task group is releasable and tested before the next one starts.
 - [Back-stack regressions] → the `Navigator` rules (push, back with focus restore, rail reset, exit from Home) are covered by a pure `NavigatorTest`, and `FocusPolicy.neighbour` by its own unit test.

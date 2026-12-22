@@ -44,11 +44,11 @@ Every Tsuyu screen SHALL give initial focus to its main action, never to a destr
 - **THEN** Tsuyu leaves and the previous application or the TV launcher appears, following "Return to the opening application" on every Android version
 
 ### Requirement: Couch-readable localized presentation
-Tsuyu SHALL use localized resource strings in its five supported languages (English, French, German, Spanish and Italian), a dark Material 3 Expressive TV interface built from the design-system roles, safe-area padding and body text of at least 16 sp. Primary text SHALL be short and non-technical. Focus SHALL be visible without resizing; state SHALL be expressed in text, not colour alone. Idle screens SHALL not animate or poll; transitions SHALL respect animation scale.
+Tsuyu SHALL use localized resource strings in its five supported languages (English, French, German, Spanish and Italian), a dark Material 3 Expressive TV interface built from the design-system roles, safe-area padding and body text of at least 16 sp. Primary text SHALL be short and non-technical. Focus SHALL be visible without resizing; state SHALL be expressed in text, not colour alone. Focus moves, state changes and screen changes SHALL use short transitions that never delay remote input. Idle screens SHALL not poll and SHALL not animate, except for the home hero mascot's occasional gesture. All motion SHALL respect the system animation scale and SHALL never be the only sign of a state.
 
 #### Scenario: Readable stable state
 - **WHEN** a screen has no pending operation or state change
-- **THEN** it presents a stable textual status in the selected language, visible focus and no repeating animation or refresh
+- **THEN** it presents a stable textual status in the selected language, visible focus and no refresh or continuous animation; the only idle motion is the home hero mascot's occasional gesture
 
 #### Scenario: Error recovery
 - **WHEN** an operation fails
@@ -56,7 +56,11 @@ Tsuyu SHALL use localized resource strings in its five supported languages (Engl
 
 #### Scenario: Reduced motion
 - **WHEN** system animations are disabled
-- **THEN** state and focus remain legible without forced motion, and the rail expands and collapses without animation
+- **THEN** state and focus remain legible without forced motion, focus, state, screen and rail changes apply at once, and the mascot stays still
+
+#### Scenario: Remote input during a transition
+- **WHEN** the user presses a direction, center or Back while a focus, state or screen transition is running
+- **THEN** the press acts at once on the current focus or screen, and is neither dropped nor delayed until the transition ends
 
 #### Scenario: Material presentation across journeys
 - **WHEN** the user moves between Home, first launch, consent, « Applications », « Découvrir », « Paramètres » and « Aide »
@@ -196,6 +200,14 @@ Tsuyu SHALL show its original mascot large in the home hero, on an Expressive co
 #### Scenario: Paused state
 - **WHEN** the service is paused under "Explicit service shutdown and resume" in `local-start`
 - **THEN** the home hero uses the night family with the mascot dimmed, and the pause is also stated in text
+
+#### Scenario: Mascot reacts to a state change
+- **WHEN** the home hero is visible and Tsuyu is paused, resumed or verified as started
+- **THEN** the mascot plays one short reaction (falling asleep, waking up or rejoicing) while the hero changes family, then rests; the state text changes at once and does not wait for the reaction
+
+#### Scenario: Mascot at rest
+- **WHEN** the home hero stays visible with no state change
+- **THEN** the mascot makes one short gesture from time to time, with still pauses much longer than the gesture; it makes none while the screen is not visible or while Tsuyu is paused, and the gesture never moves focus or layout
 
 ### Requirement: Language selection across supported Android versions
 Tsuyu SHALL offer system language plus English, French, German, Spanish and Italian from the home « Langue » tile and « Paramètres » › « Langue » on every supported Android version, including before setup. The selected language SHALL apply across all screens and survive process death and reboot. System mode SHALL resolve supported system languages with English fallback; changing language SHALL NOT change access or persistence settings.
