@@ -25,11 +25,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import fr.sygix.tsuyu.R
+import fr.sygix.tsuyu.activityViewModel
 import fr.sygix.tsuyu.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -45,12 +44,7 @@ abstract class LocalizedActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        languageModel = ViewModelProvider(this, object : ViewModelProvider.Factory {
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                @Suppress("UNCHECKED_CAST")
-                return LanguageViewModel(languageGateway()) as T
-            }
-        })[LanguageViewModel::class.java]
+        languageModel = activityViewModel { LanguageViewModel(languageGateway()) }
         lifecycleScope.launch {
             var applied: LanguageState? = null
             languageModel.ui.collect { ui ->

@@ -10,8 +10,6 @@ import android.os.Bundle
 import fr.sygix.tsuyu.language.LocalizedActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
@@ -29,14 +27,11 @@ class MainActivity : LocalizedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val graph = TsuyuGraph.get(this)
-        model = ViewModelProvider(this, object : ViewModelProvider.Factory {
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                graph.distribution.homeCreated()
-                @Suppress("UNCHECKED_CAST")
-                return HomeViewModel(graph.coordinator, graph.compatibility, graph.persistenceController.state, graph.distribution.notice,
-                    graph.distribution.updateBlocked, graph.persistenceController::recovered, graph.distribution.offersUpdates, graph.manualService) as T
-            }
-        })[HomeViewModel::class.java]
+        model = tsuyuViewModel {
+            it.distribution.homeCreated()
+            HomeViewModel(it.coordinator, it.compatibility, it.persistenceController.state, it.distribution.notice,
+                it.distribution.updateBlocked, it.persistenceController::recovered, it.distribution.offersUpdates, it.manualService)
+        }
         lifecycleScope.launch { graph.broker.server.collect { if (it == null) model.died() else model.resume() } }
         lifecycleScope.launch {
             graph.persistence.state

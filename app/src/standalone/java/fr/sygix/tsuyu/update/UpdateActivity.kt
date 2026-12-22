@@ -22,8 +22,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.tv.material3.Text
@@ -33,6 +31,7 @@ import fr.sygix.tsuyu.distribution.updateHost
 import fr.sygix.tsuyu.distribution.updates
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.persistence.ManualPause
+import fr.sygix.tsuyu.tsuyuViewModel
 import fr.sygix.tsuyu.ui.Action
 import fr.sygix.tsuyu.ui.StateScreen
 import fr.sygix.tsuyu.ui.theme.*
@@ -44,15 +43,12 @@ class UpdateActivity : LocalizedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val graph = TsuyuGraph.get(this)
-        model = ViewModelProvider(this, object : ViewModelProvider.Factory {
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                val running = combine(graph.coordinator.state, graph.activation.state) { state, pause ->
-                    state.phase == Phase.RUNNING && pause == ManualPause.INACTIVE
-                }
-                @Suppress("UNCHECKED_CAST")
-                return UpdateViewModel(graph.updates, running, graph.updateHost::prepared, graph.scope) as T
+        model = tsuyuViewModel {
+            val running = combine(it.coordinator.state, it.activation.state) { state, pause ->
+                state.phase == Phase.RUNNING && pause == ManualPause.INACTIVE
             }
-        })[UpdateViewModel::class.java]
+            UpdateViewModel(it.updates, running, it.updateHost::prepared, it.scope)
+        }
         lifecycleScope.launch { graph.updates.load() }
         lifecycleScope.launch { model.preparation.collect { startActivity(Intent(this@UpdateActivity, fr.sygix.tsuyu.persistence.PersistenceActivity::class.java)) } }
         setLocalizedContent {

@@ -12,10 +12,8 @@ import androidx.activity.compose.BackHandler
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import fr.sygix.tsuyu.TsuyuGraph
+import fr.sygix.tsuyu.tsuyuViewModel
 
 class AccessActivity : LocalizedActivity() {
     private lateinit var model: AccessViewModel
@@ -27,17 +25,13 @@ class AccessActivity : LocalizedActivity() {
             catch (denied: SecurityException) { android.util.Log.w("Tsuyu", "Overlay hiding unavailable on this firmware", denied) }
         }
         val token = intent.getStringExtra("request")
-        val graph = TsuyuGraph.get(this)
-        model = ViewModelProvider(this, object : ViewModelProvider.Factory {
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                @Suppress("UNCHECKED_CAST")
-                return AccessViewModel(
-                    applicationContext, { graph.broker.server.value }, token, graph.screenIo(),
-                    ended = graph.requestEnded, accessRevisions = graph.accessRevision, serverUpdates = graph.broker.server,
-                    fromDiagnostics = intent.getBooleanExtra(FROM_DIAGNOSTICS, false),
-                ) as T
-            }
-        })[AccessViewModel::class.java]
+        model = tsuyuViewModel { graph ->
+            AccessViewModel(
+                applicationContext, { graph.broker.server.value }, token, graph.screenIo(),
+                ended = graph.requestEnded, accessRevisions = graph.accessRevision, serverUpdates = graph.broker.server,
+                fromDiagnostics = intent.getBooleanExtra(FROM_DIAGNOSTICS, false),
+            )
+        }
         lifecycleScope.launch { model.ui.first { it.finished }; finish() }
         setLocalizedContent {
             val ui = model.ui.collectAsStateWithLifecycle().value

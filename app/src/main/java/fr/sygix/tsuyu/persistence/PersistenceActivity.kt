@@ -10,10 +10,9 @@ import android.content.Intent
 import fr.sygix.tsuyu.MainActivity
 import fr.sygix.tsuyu.language.LocalizedActivity
 import androidx.activity.compose.BackHandler
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.sygix.tsuyu.TsuyuGraph
+import fr.sygix.tsuyu.tsuyuViewModel
 import fr.sygix.tsuyu.ui.*
 
 class PersistenceActivity : LocalizedActivity() {
@@ -21,12 +20,7 @@ class PersistenceActivity : LocalizedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val graph = TsuyuGraph.get(this)
-        model = ViewModelProvider(this, object : ViewModelProvider.Factory {
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                @Suppress("UNCHECKED_CAST")
-                return PersistenceViewModel(graph.persistenceController) as T
-            }
-        })[PersistenceViewModel::class.java]
+        model = tsuyuViewModel { PersistenceViewModel(it.persistenceController) }
         setLocalizedContent {
             val ui = model.ui.collectAsStateWithLifecycle().value
             BackHandler { back() }

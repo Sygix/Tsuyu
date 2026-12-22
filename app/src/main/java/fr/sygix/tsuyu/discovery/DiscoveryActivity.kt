@@ -10,12 +10,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import fr.sygix.tsuyu.TsuyuGraph
 import fr.sygix.tsuyu.language.LocalizedActivity
+import fr.sygix.tsuyu.tsuyuViewModel
 
 class DiscoveryActivity : LocalizedActivity() {
     private lateinit var model: DiscoveryViewModel
@@ -25,11 +22,7 @@ class DiscoveryActivity : LocalizedActivity() {
         super.onCreate(savedInstanceState)
         val saved = savedInstanceState?.getBundle("discovery-external-return")
         val restored = saved?.getString("entry")?.let { DiscoveryReturn(it, saved.getStringArrayList("fallbacks").orEmpty()) }
-        val graph = TsuyuGraph.get(this)
-        val factory = viewModelFactory {
-            initializer { DiscoveryViewModel(graph.catalogStore, graph.catalogReader, restored) }
-        }
-        model = ViewModelProvider(this, factory)[DiscoveryViewModel::class.java]
+        model = tsuyuViewModel { DiscoveryViewModel(it.catalogStore, it.catalogReader, restored) }
         returningFromPage = restored
         setLocalizedContent {
             BackHandler { back() }
