@@ -13,7 +13,7 @@ All boxes are implementation work, not work done by the specification PR. One gr
 
 ## 2. One `attempt`
 
-- [ ] 2.1 Rename `BoundedIo.attempt` to `tryCall`, with no other change. Done when its two callers and `BoundedIoAttemptTest` use the new name and all tests pass.
+- [x] 2.1 Rename `BoundedIo.attempt` to `tryCall`, with no other change. Done when its two callers and `BoundedIoAttemptTest` use the new name and all tests pass.
 - [ ] 2.2 Add `attempt` per design.md §2. Done when pure tests show a value, an exception and a timeout returned as `Result`, an outer cancellation and an `Error` thrown, and a suspending block accepted.
 - [ ] 2.3 Use it at every site of the first table of design.md §2 and nowhere else. Done when the PR lists each site with its rule before and after, no function outside that table is in the diff apart from 2.1, the existing tests pass unchanged, and the group gate passes.
 

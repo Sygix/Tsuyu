@@ -17,7 +17,7 @@ import fr.sygix.tsuyu.ipc.ConsentEnd
 import fr.sygix.tsuyu.ipc.ConsentOutcome
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.start.BoundedIo
-import fr.sygix.tsuyu.start.attempt
+import fr.sygix.tsuyu.start.tryCall
 import fr.sygix.tsuyu.ui.FocusPolicy
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -313,7 +313,7 @@ class AccessViewModel(
     }
 
     private suspend fun <T> bounded(timeout: Long, failureMessage: String, block: () -> T): Result<T> =
-        io.attempt(timeout, block = block).onFailure { Log.e("Tsuyu", failureMessage, it) }
+        io.tryCall(timeout, block = block).onFailure { Log.e("Tsuyu", failureMessage, it) }
 
     companion object {
         private const val RESET_TIMEOUT_MS = 10_000L

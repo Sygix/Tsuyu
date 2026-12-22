@@ -25,19 +25,19 @@ class BoundedIoAttemptTest {
     @After fun free() = release.countDown()
 
     @Test fun aValueIsReturnedAsSuccess() = runBlocking {
-        assertEquals(Result.success("ready"), io.attempt(5_000) { "ready" })
+        assertEquals(Result.success("ready"), io.tryCall(5_000) { "ready" })
     }
 
     @Test fun anExceptionIsReturnedAsFailure() = runBlocking {
         val failure = IllegalStateException("broken")
-        val result = io.attempt(5_000) { throw failure }
+        val result = io.tryCall(5_000) { throw failure }
         assertEquals(failure.message, result.exceptionOrNull()?.message)
         assertTrue(result.exceptionOrNull() is IllegalStateException)
     }
 
     @Test fun aTimeoutIsReturnedAsFailureAndRunsTheCancelAction() = runBlocking {
         var cancelled = 0
-        val result = io.attempt(50, { cancelled++ }) { release.await() }
+        val result = io.tryCall(50, { cancelled++ }) { release.await() }
         assertTrue(result.exceptionOrNull() is TimeoutCancellationException)
         assertEquals(1, cancelled)
     }
@@ -47,7 +47,7 @@ class BoundedIoAttemptTest {
         var result: Result<Unit>? = null
         var thrown: Throwable? = null
         val attempt = async(start = CoroutineStart.UNDISPATCHED) {
-            try { result = io.attempt(30_000) { release.await() } }
+            try { result = io.tryCall(30_000) { release.await() } }
             catch (cancelled: CancellationException) { thrown = cancelled; throw cancelled }
         }
         attempt.cancel(outer)
@@ -58,7 +58,7 @@ class BoundedIoAttemptTest {
 
     @Test fun anOuterTimeoutIsRethrown() = runBlocking {
         var result: Result<Unit>? = null
-        assertNull(withTimeoutOrNull(50) { result = io.attempt(30_000) { release.await() } })
+        assertNull(withTimeoutOrNull(50) { result = io.tryCall(30_000) { release.await() } })
         assertNull(result)
     }
 }

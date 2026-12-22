@@ -14,7 +14,7 @@ import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.ManagerContract.Key
 import fr.sygix.tsuyu.start.BoundedIo
-import fr.sygix.tsuyu.start.attempt
+import fr.sygix.tsuyu.start.tryCall
 import fr.sygix.tsuyu.ui.FocusPolicy
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
@@ -210,7 +210,7 @@ internal class DiagnosticsViewModel(
     }
 
     private suspend fun <T> bounded(timeout: Long, error: String, block: () -> T): T? =
-        io.attempt(timeout, block = block).onFailure { Log.w("Tsuyu", error, it) }.getOrNull()
+        io.tryCall(timeout, block = block).onFailure { Log.w("Tsuyu", error, it) }.getOrNull()
 
     companion object {
         private const val WATCH_TIMEOUT = 2_000L

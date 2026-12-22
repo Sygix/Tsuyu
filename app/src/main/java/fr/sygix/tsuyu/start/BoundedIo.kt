@@ -36,7 +36,7 @@ open class BoundedIo(threads: Int = 2, queue: Int = 2) {
     }
 }
 
-internal suspend fun <T> BoundedIo.attempt(timeout: Long, cancel: () -> Unit = {}, block: () -> T): Result<T> = try {
+internal suspend fun <T> BoundedIo.tryCall(timeout: Long, cancel: () -> Unit = {}, block: () -> T): Result<T> = try {
     Result.success(call(timeout, cancel, block))
 } catch (expired: TimeoutCancellationException) {
     currentCoroutineContext().ensureActive()
