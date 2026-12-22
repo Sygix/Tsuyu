@@ -21,12 +21,12 @@ All come from the same tagged revision and carry the same package, versionName a
 ## Publish
 
 1. Create a signed tag `vX.Y.Z` on the bump commit and push it. Only the owner tags.
-2. The `release` workflow, in the `production` environment, checks the tag against `version.properties`, builds and signs both APKs, verifies their signer and contents, then publishes the two versioned APKs and `SHA256SUMS`. It needs only the release key. A parallel job without any key runs `scripts/run-checks.sh full` on the tag (all tests, the unsigned APKs, the store bundle and their artifact checks); nothing is published unless it passes.
+2. The `release` workflow first runs `scripts/run-checks.sh full` on the tag, in a job without any key: all tests, the unsigned APKs, the store bundle and their artifact checks. Nothing is signed or published unless it passes. Then, in the `production` environment, it checks the tag against `version.properties`, builds and signs both APKs, verifies their signer and contents, then publishes the two versioned APKs and `SHA256SUMS`. It needs only the release key.
 3. A failed run leaves at most a draft: fix the cause and run the workflow again for the same tag. Publication fails if the draft contains extra assets; review and remove any that do not belong before retrying. A published release is never overwritten; publish a newer version instead.
 
 ## Build the Google Play bundle
 
-The separate `Play bundle` workflow runs on a release tag once the repository variable `TSUYU_UPLOAD_CERT_SHA256` is set. To build or rebuild for an existing tag from `v0.5.0` onward, open **Actions → Play bundle → Run workflow**, leave the branch set to `main` and enter the tag. Earlier tags lack the build or artifact checks required by this workflow. The workflow verifies the bundle's package and version and requires the upload signature to cover its contents. Download `play-bundle-vX.Y.Z` from the run's **Artifacts** before it expires after seven days; it contains the AAB and `SHA256SUMS`. Uploading to Play Console is a separate step. A skipped or failed Play build does not affect the GitHub release.
+The separate `Play bundle` workflow runs on a release tag once the repository variable `TSUYU_UPLOAD_CERT_SHA256` is set. To build or rebuild for an existing tag from `v0.5.0` onward, open **Actions → Play bundle → Run workflow**, leave the branch set to `main` and enter the tag. Earlier tags lack the build or artifact checks required by this workflow. The workflow verifies the bundle's package and version and requires the upload signature to cover its contents. Download `play-bundle-vX.Y.Z` from the run's **Artifacts** before it expires after seven days; it contains the AAB and `SHA256SUMS`. Uploading to Play Console is a separate step: wait until the `release` run of the same tag has passed, since this workflow does not run the tests. A skipped or failed Play build does not affect the GitHub release.
 
 ## Signing secrets
 

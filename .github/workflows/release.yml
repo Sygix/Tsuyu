@@ -56,6 +56,7 @@ jobs:
 
   build:
     name: Build signed artifacts
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
