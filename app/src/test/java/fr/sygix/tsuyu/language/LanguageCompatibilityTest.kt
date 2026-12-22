@@ -10,6 +10,9 @@ import android.content.Context
 import android.os.Build
 import android.os.LocaleList
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -71,5 +74,14 @@ class LanguageCompatibilityTest {
         val store = Storage(StoredLanguage(AppLanguage.ITALIAN))
         assertEquals(AppLanguage.GERMAN, AndroidAppLanguageGateway(context, store).current().selected)
         assertTrue(store.value.migrated)
+    }
+
+    @Test fun anOperationLeftOnTheMainThreadNeverBlocksTheNextOne() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val operation: suspend () -> Unit =
+            if (Build.VERSION.SDK_INT >= 33) { { AndroidAppLanguageGateway(context, Storage()).current() } }
+            else { { AndroidAppLanguageGateway(context).select(null) } }
+        CoroutineScope(Dispatchers.Main.immediate).launch { operation() }
+        operation()
     }
 }

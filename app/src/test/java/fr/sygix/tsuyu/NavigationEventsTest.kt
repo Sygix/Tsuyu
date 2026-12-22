@@ -19,7 +19,6 @@ import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.diagnostics.DiagnosticsViewModel
 import fr.sygix.tsuyu.discovery.DiscoveryActivity
 import fr.sygix.tsuyu.language.LanguageActivity
-import fr.sygix.tsuyu.language.awaitLanguageRelease
 import fr.sygix.tsuyu.persistence.PersistenceActivity
 import fr.sygix.tsuyu.persistence.PersistenceViewModel
 import fr.sygix.tsuyu.start.forgetGraph
@@ -47,7 +46,6 @@ class NavigationEventsTest {
 
     @After fun reset() {
         opened.forEach { if (!it.get().isDestroyed) it.close() }
-        awaitLanguageRelease()
         forgetGraph()
     }
 

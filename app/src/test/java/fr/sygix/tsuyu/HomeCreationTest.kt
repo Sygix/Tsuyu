@@ -9,7 +9,6 @@ import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.distribution.Distribution
-import fr.sygix.tsuyu.language.awaitLanguageRelease
 import fr.sygix.tsuyu.start.forgetGraph
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -24,7 +23,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class HomeCreationTest {
-    @After fun reset() { awaitLanguageRelease(); forgetGraph() }
+    @After fun reset() = forgetGraph()
 
     @Test fun homeCreatedRunsOncePerViewModelAndNotOnRecreation() {
         val graph = TsuyuGraph.get(ApplicationProvider.getApplicationContext<Context>())

@@ -11,7 +11,6 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.ipc.ITsuyuServer
-import fr.sygix.tsuyu.language.awaitLanguageRelease
 import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.SystemSettings
@@ -59,7 +58,6 @@ class ResumeRefreshTest {
 
     @After fun reset() {
         if (!home.get().isDestroyed) home.close()
-        awaitLanguageRelease()
         runBlocking { graph.persistence.disable() }
         forgetGraph()
     }

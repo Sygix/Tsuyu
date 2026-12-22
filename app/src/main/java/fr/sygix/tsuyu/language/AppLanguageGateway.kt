@@ -11,8 +11,10 @@ import android.os.Build
 import android.os.LocaleList
 import android.util.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 interface AppLanguageGateway {
@@ -27,19 +29,22 @@ class AndroidAppLanguageGateway(
     private val platform = if (Build.VERSION.SDK_INT >= 33) PlatformLanguage(context) else null
     private val mutex = Mutex()
 
-    override suspend fun current(): LanguageState = withTimeout(5_000) {
-        mutex.withLock {
-            migrate()
-            val selected = if (platform == null) store.read().selected else platform.selected()
-            val locales = platform?.system() ?: Resources.getSystem().configuration.locales
-            LanguageState(selected, AppLanguage.resolve(List(locales.size()) { locales[it] }))
-        }
+    override suspend fun current(): LanguageState = exclusively {
+        val selected = if (platform == null) store.read().selected else platform.selected()
+        val locales = platform?.system() ?: Resources.getSystem().configuration.locales
+        LanguageState(selected, AppLanguage.resolve(List(locales.size()) { locales[it] }))
     }
 
-    override suspend fun select(language: AppLanguage?) = withTimeout(5_000) {
-        mutex.withLock {
-            migrate()
-            if (platform == null) store.select(language) else platform.select(language)
+    override suspend fun select(language: AppLanguage?) = exclusively {
+        if (platform == null) store.select(language) else platform.select(language)
+    }
+
+    private suspend fun <T> exclusively(operation: suspend () -> T): T = withContext(Dispatchers.IO) {
+        withTimeout(5_000) {
+            mutex.withLock {
+                migrate()
+                operation()
+            }
         }
     }
 
