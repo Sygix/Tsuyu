@@ -8,9 +8,10 @@ package fr.sygix.tsuyu.update
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import fr.sygix.tsuyu.emptyOnCorruption
+import fr.sygix.tsuyu.transact
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -19,7 +20,7 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-private val Context.updateData by preferencesDataStore("updates", corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler { androidx.datastore.preferences.core.emptyPreferences() })
+private val Context.updateData by preferencesDataStore("updates", corruptionHandler = emptyOnCorruption)
 
 @Serializable
 data class Pending(val code: Long, val version: String, val path: String, val verifiedAt: Long, val boot: Int)
@@ -54,14 +55,11 @@ class UpdateStore(private val data: DataStore<Preferences>) : UpdateStorage {
 
     override suspend fun read(): UpdateSaved = decode(data.data.first()[key])
 
-    override suspend fun update(transform: (UpdateSaved) -> UpdateSaved): UpdateSaved {
-        var next = UpdateSaved()
-        data.edit { value ->
-            next = transform(decode(value[key]))
-            value[key] = encode(next)
-            value.remove(storeCleanupDone)
-        }
-        return next
+    override suspend fun update(transform: (UpdateSaved) -> UpdateSaved): UpdateSaved = data.transact { value ->
+        val next = transform(decode(value[key]))
+        value[key] = encode(next)
+        value.remove(storeCleanupDone)
+        next
     }
 
     companion object {

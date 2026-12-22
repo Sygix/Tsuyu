@@ -7,21 +7,19 @@ package fr.sygix.tsuyu.distribution
 
 import android.content.Context
 import androidx.datastore.core.DataStore
-import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import fr.sygix.tsuyu.attempt
+import fr.sygix.tsuyu.emptyOnCorruption
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import java.io.File
 import org.json.JSONObject
 
-internal val updateCorruption = ReplaceFileCorruptionHandler { emptyPreferences() }
-internal val Context.updateData by preferencesDataStore("updates", corruptionHandler = updateCorruption)
+internal val Context.updateData by preferencesDataStore("updates", corruptionHandler = emptyOnCorruption)
 
 class StoreCleanup(
     private val data: DataStore<Preferences>,

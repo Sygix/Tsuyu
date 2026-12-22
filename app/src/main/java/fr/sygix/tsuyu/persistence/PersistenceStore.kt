@@ -9,6 +9,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
+import fr.sygix.tsuyu.transact
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONObject
@@ -105,27 +106,18 @@ class PersistenceStore(private val data: DataStore<Preferences>) : PersistenceSt
             }
         }
     }
-    override suspend fun resume(ready: () -> Boolean): Boolean {
-        var verified = false
-        data.edit {
-            verified = ready()
-            if (verified) it.remove(paused)
-        }
-        return verified
+    override suspend fun resume(ready: () -> Boolean): Boolean = data.transact { value ->
+        val verified = ready()
+        if (verified) value.remove(paused)
+        verified
     }
     override suspend fun keyRefreshed(outcome: KeyRefreshOutcome) {
         data.edit { it[keyRefresh] = outcome.name }
     }
-    override suspend fun reserve(id: String, now: Long): RestartRecord? {
-        var reserved: RestartRecord? = null
-        data.edit { value ->
-            if (value[enabled] == true && value[paused] != true) {
-                val all = records(value).filterKeys { key -> epoch(key) == epoch(id) }
-                reserved = RestartBudget.reserve(all, id, now)
-                reserved?.let { record -> save(value, all + (id to record), id) }
-            }
-        }
-        return reserved
+    override suspend fun reserve(id: String, now: Long): RestartRecord? = data.transact { value ->
+        if (value[enabled] != true || value[paused] == true) return@transact null
+        val all = records(value).filterKeys { key -> epoch(key) == epoch(id) }
+        RestartBudget.reserve(all, id, now)?.also { record -> save(value, all + (id to record), id) }
     }
     override suspend fun complete(record: RestartRecord, result: RestartOutcome) {
         data.edit { value ->

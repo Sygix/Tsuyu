@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import fr.sygix.tsuyu.emptyOnCorruption
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Rule
@@ -43,7 +44,7 @@ class LanguageRecoveryTest {
 
     @Test fun corruptFileAndUnknownTagFallBackToTheSystemLanguage() = runTest {
         val file = temporary.newFile("language.preferences_pb").apply { writeBytes(byteArrayOf(1, 2, 3, 4, 5)) }
-        val data = PreferenceDataStoreFactory.create(corruptionHandler = languageCorruption, scope = backgroundScope, produceFile = { file })
+        val data = PreferenceDataStoreFactory.create(corruptionHandler = emptyOnCorruption, scope = backgroundScope, produceFile = { file })
         val store = LanguageStore(data)
         assertNull(store.read().selected)
         data.edit { it[stringPreferencesKey("selected")] = "pt" }

@@ -8,6 +8,7 @@ package fr.sygix.tsuyu.distribution
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import fr.sygix.tsuyu.emptyOnCorruption
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -26,7 +27,7 @@ class StoreCleanupTest {
     @get:Rule val folder = TemporaryFolder()
 
     @Test fun cleanupCancelsUpdaterWorkClearsStateAndManagedFilesOnlyOnce() = runTest {
-        val data = PreferenceDataStoreFactory.create(corruptionHandler = updateCorruption, scope = backgroundScope, produceFile = { folder.newFile("updates.preferences_pb") })
+        val data = PreferenceDataStoreFactory.create(corruptionHandler = emptyOnCorruption, scope = backgroundScope, produceFile = { folder.newFile("updates.preferences_pb") })
         data.edit { it[stringPreferencesKey("state")] = """{"auto":true,"observed":300299,"pending":{"path":"/elsewhere/keep.apk"}}""" }
         val cache = folder.newFolder("cache")
         val managed = File(cache, "update").apply { mkdirs() }
@@ -46,7 +47,7 @@ class StoreCleanupTest {
 
     @Test fun failedCancellationIsRetriedAtTheNextStartAndCorruptStateIsReplaced() = runTest {
         val file = folder.newFile("broken.preferences_pb").apply { writeBytes(byteArrayOf(9, 9, 9, 9)) }
-        val data = PreferenceDataStoreFactory.create(corruptionHandler = updateCorruption, scope = backgroundScope, produceFile = { file })
+        val data = PreferenceDataStoreFactory.create(corruptionHandler = emptyOnCorruption, scope = backgroundScope, produceFile = { file })
         var fails = true
         val cancelled = mutableListOf<String>()
         val cleanup = StoreCleanup(data, folder.newFolder("cache")) { name -> check(!fails) { "WorkManager unavailable" }; cancelled += name }
@@ -57,7 +58,7 @@ class StoreCleanupTest {
     }
 
     @Test fun aCleanupThatTimesOutIsNotRecordedAndRunsAgain() = runTest {
-        val data = PreferenceDataStoreFactory.create(corruptionHandler = updateCorruption, scope = backgroundScope, produceFile = { folder.newFile("slow.preferences_pb") })
+        val data = PreferenceDataStoreFactory.create(corruptionHandler = emptyOnCorruption, scope = backgroundScope, produceFile = { folder.newFile("slow.preferences_pb") })
         var hang = true
         val cancelled = mutableListOf<String>()
         val cleanup = StoreCleanup(data, folder.newFolder("cache")) { name -> if (hang) kotlinx.coroutines.awaitCancellation(); cancelled += name }

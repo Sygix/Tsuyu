@@ -7,17 +7,15 @@ package fr.sygix.tsuyu.language
 
 import android.content.Context
 import androidx.datastore.core.DataStore
-import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import fr.sygix.tsuyu.emptyOnCorruption
 import kotlinx.coroutines.flow.first
 
-internal val languageCorruption = ReplaceFileCorruptionHandler { emptyPreferences() }
-private val Context.languageData by preferencesDataStore("language", corruptionHandler = languageCorruption)
+private val Context.languageData by preferencesDataStore("language", corruptionHandler = emptyOnCorruption)
 
 data class StoredLanguage(val selected: AppLanguage? = null, val migrated: Boolean = false)
 

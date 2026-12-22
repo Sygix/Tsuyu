@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.MutablePreferences
+import fr.sygix.tsuyu.transact
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -51,42 +52,27 @@ internal class CatalogStore(private val data: DataStore<Preferences>) : CatalogS
         }
     }.flowOn(Dispatchers.Default)
 
-    override suspend fun beginRefresh(repository: CatalogRepository): Long? {
-        var token: Long? = null
-        data.edit { saved ->
-            if (!saved.contains(repository)) return@edit
-            val next = (saved[sequence] ?: 0L) + 1
-            saved[sequence] = next
-            saved[requestKey(repository)] = next
-            token = next
-        }
-        return token
+    override suspend fun beginRefresh(repository: CatalogRepository): Long? = data.transact { saved ->
+        if (!saved.contains(repository)) return@transact null
+        val token = (saved[sequence] ?: 0L) + 1
+        saved[sequence] = token
+        saved[requestKey(repository)] = token
+        token
     }
 
-    override suspend fun replace(repository: CatalogRepository, token: Long, text: String, updatedAt: Long): Boolean {
-        var replaced = false
-        data.edit { saved ->
-            if (!saved.contains(repository) || saved[requestKey(repository)] != token) return@edit
-            saved.save(repository, text, updatedAt)
-            replaced = true
-        }
-        return replaced
+    override suspend fun replace(repository: CatalogRepository, token: Long, text: String, updatedAt: Long): Boolean = data.transact { saved ->
+        if (!saved.contains(repository) || saved[requestKey(repository)] != token) return@transact false
+        saved.save(repository, text, updatedAt)
+        true
     }
 
-    override suspend fun add(repository: CatalogRepository, text: String, updatedAt: Long): AddCatalogResult {
-        var result = AddCatalogResult.DUPLICATE
-        data.edit { saved ->
-            if (saved.contains(repository)) return@edit
-            val added = saved.repositories()
-            if (added.size >= maxCommunitySources) {
-                result = AddCatalogResult.LIMIT
-                return@edit
-            }
-            saved[community] = (added + repository.id).joinToString("\n")
-            saved.save(repository, text, updatedAt)
-            result = AddCatalogResult.ADDED
-        }
-        return result
+    override suspend fun add(repository: CatalogRepository, text: String, updatedAt: Long): AddCatalogResult = data.transact { saved ->
+        if (saved.contains(repository)) return@transact AddCatalogResult.DUPLICATE
+        val added = saved.repositories()
+        if (added.size >= maxCommunitySources) return@transact AddCatalogResult.LIMIT
+        saved[community] = (added + repository.id).joinToString("\n")
+        saved.save(repository, text, updatedAt)
+        AddCatalogResult.ADDED
     }
 
     override suspend fun remove(repository: CatalogRepository) {
