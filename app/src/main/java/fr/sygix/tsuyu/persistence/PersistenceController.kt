@@ -57,6 +57,7 @@ class PersistenceController(
         enable()
     }
     private val mutex = Mutex()
+    private var inspected: StoredPersistence? = null
     suspend fun startRoute(): StartRoute = mutex.withLock {
         try {
             val saved = withTimeout(STORAGE_TIMEOUT_MS) { store.read() }
@@ -76,6 +77,7 @@ class PersistenceController(
         mutable.value = mutable.value.copy(loading = false, error = true, settingsError = true)
     }
     suspend fun refresh(showProgress: Boolean = false) = operation(showProgress) { inspect() }
+    suspend fun storageChanged(saved: StoredPersistence) = operation(showProgress = false) { if (saved != inspected) inspect() }
     suspend fun recovered() = operation {
         withTimeout(STORAGE_TIMEOUT_MS) { store.recovered() }
         inspect()
@@ -130,6 +132,7 @@ class PersistenceController(
         inspect()
     }
     private suspend fun inspect() {
+        inspected = null
         coordinator.refresh()
         val saved = checkNotNull(activation.refresh()) { "Persistence policy unreadable" }
         mutable.value = mutable.value.copy(
@@ -139,9 +142,10 @@ class PersistenceController(
         val binder = server()
         if (binder == null) {
             mutable.value = mutable.value.copy(uid = Preparation.UNKNOWN, pkg = Preparation.UNKNOWN, expiry = null, loading = false, error = false, settingsError = false)
-            return
+        } else {
+            update(PersistenceWire.fromBundle(io.call(STATUS_TIMEOUT_MS) { binder.persistence }))
         }
-        update(PersistenceWire.fromBundle(io.call(STATUS_TIMEOUT_MS) { binder.persistence }))
+        inspected = saved.takeIf { coordinator.state.value.phase != Phase.ERROR }
     }
     private suspend fun update(snapshot: PersistenceWire) {
         val saved = withTimeout(STORAGE_TIMEOUT_MS) { store.read() }

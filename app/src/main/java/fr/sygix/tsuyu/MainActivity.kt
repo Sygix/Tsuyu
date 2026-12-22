@@ -19,6 +19,7 @@ import fr.sygix.tsuyu.discovery.DiscoveryActivity
 import fr.sygix.tsuyu.persistence.PersistenceActivity
 import fr.sygix.tsuyu.ui.*
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 
 class MainActivity : LocalizedActivity() {
@@ -36,11 +37,11 @@ class MainActivity : LocalizedActivity() {
                 it.distribution.updateBlocked, it.persistenceController::startRoute, it.persistenceController::recovered, it.distribution.offersUpdates, it.manualService)
         }
         performEvents(model.events, ::perform)
-        lifecycleScope.launch { graph.broker.server.collect { if (it == null) model.died() else model.resume() } }
+        lifecycleScope.launch { graph.broker.server.withIndex().collect { (index, server) -> if (server == null) model.died() else if (index > 0) model.resume() } }
         lifecycleScope.launch {
             graph.persistence.state
                 .catch { failure -> android.util.Log.e("Tsuyu", "Persistence state unreadable", failure); graph.persistenceController.refresh() }
-                .collect { graph.persistenceController.refresh() }
+                .collect { graph.persistenceController.storageChanged(it) }
         }
         setLocalizedContent {
             val ui = model.ui.collectAsStateWithLifecycle().value

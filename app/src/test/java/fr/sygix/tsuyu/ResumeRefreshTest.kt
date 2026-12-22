@@ -66,7 +66,7 @@ class ResumeRefreshTest {
 
     @Test fun eachResumeAndEachLaterChangeRefreshesOnce() {
         launch()
-        assertRefreshes("cold start", home = 2, persistence = 2)
+        assertRefreshes("cold start", home = 1, persistence = 1)
         connectServer()
         assertRefreshes("server change", home = 1, persistence = 0)
         runBlocking { graph.persistence.keyRefreshed(KeyRefreshOutcome.CURRENT) }
