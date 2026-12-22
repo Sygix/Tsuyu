@@ -6,10 +6,10 @@ All boxes are implementation work, not work done by the specification PR. One gr
 
 ## 1. App leftovers
 
-- [ ] 1.1 Remove `lifecycle-viewmodel-compose` from `app/build.gradle.kts` and `gradle/libs.versions.toml`. Done when `grep -rn 'viewmodel-compose' app gradle` is empty and both variants build.
-- [ ] 1.2 Remove `CatalogStorage.read()`; `DiscoveryViewModelTest` reads `catalogs.first()`. Done when the interface has no `read` and the Discovery tests pass with their assertions unchanged.
-- [ ] 1.3 Confirm on every `v*` tag that `PersistenceStore` never writes `started`, `attempts` or `outcome` as DataStore keys, then remove the three keys, their reads and removals, and the test `legacyDuplicatedRecordsMigrateWithoutLosingRecoveryOrBudgets`. Done when the PR lists the result per tag, `PersistenceStore.kt` has no `legacy` name and the other persistence tests pass unchanged. If a tag writes one of the keys, keep the migration and say so in the PR.
-- [ ] 1.4 Correct the `code-refactor` documents where they differ from the merged code: design.md §2, §7 and §8, tasks 2.2, 2.3 and 8.2, and tasks 6.1 and 6.2, now replaced by 8.2 and 8.3 of this change. Done when each cited passage describes the code as built, `openspec validate --all --strict` passes and the group gate passes.
+- [x] 1.1 Remove `lifecycle-viewmodel-compose` from `app/build.gradle.kts` and `gradle/libs.versions.toml`. Done when `grep -rn 'viewmodel-compose' app gradle` is empty and both variants build.
+- [x] 1.2 Remove `CatalogStorage.read()`; `DiscoveryViewModelTest` reads `catalogs.first()`. Done when the interface has no `read` and the Discovery tests pass with their assertions unchanged.
+- [x] 1.3 Confirm on every `v*` tag that `PersistenceStore` never writes `started`, `attempts` or `outcome` as DataStore keys, then remove the three keys, their reads and removals, and the test `legacyDuplicatedRecordsMigrateWithoutLosingRecoveryOrBudgets`. Done when the PR lists the result per tag, `PersistenceStore.kt` has no `legacy` name and the other persistence tests pass unchanged. If a tag writes one of the keys, keep the migration and say so in the PR.
+- [x] 1.4 Correct the `code-refactor` documents where they differ from the merged code: design.md §2, §7 and §8, tasks 2.2, 2.3 and 8.2, and tasks 6.1 and 6.2, now replaced by 8.2 and 8.3 of this change. Done when each cited passage describes the code as built, `openspec validate --all --strict` passes and the group gate passes.
 
 ## 2. One `attempt`
 
