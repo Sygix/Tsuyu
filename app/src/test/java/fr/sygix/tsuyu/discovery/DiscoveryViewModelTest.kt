@@ -15,7 +15,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -26,6 +28,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DiscoveryViewModelTest {
@@ -235,6 +238,100 @@ internal class DiscoveryViewModelTest {
         } finally {
             current.close()
             removed.close()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun confirmRetriesUnavailableStorageThenAddsTheKeptInput() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val saved = MemoryCatalog(mutableMapOf(official to first))
+        var reads = 0
+        val requested = mutableListOf<CatalogRepository>()
+        val model = DiscoveryViewModel(object : CatalogStorage by saved {
+            override val catalogs = flow {
+                if (++reads == 1) throw IOException()
+                emitAll(saved.catalogs)
+            }
+        }, { repo -> replacement.also { requested += repo } })
+        try {
+            runCurrent()
+            assertTrue(model.ui.value.storageUnavailable)
+            model.openSources()
+            model.openAdd()
+            model.setInput(community.id)
+            model.confirm()
+            runCurrent()
+            assertEquals(2, reads)
+            assertTrue(requested.isEmpty())
+            assertFalse(model.ui.value.storageUnavailable)
+            assertEquals(DiscoveryPage.Add, model.ui.value.page)
+            assertEquals(community.id, model.ui.value.input)
+            model.confirm()
+            runCurrent()
+            assertEquals(2, reads)
+            assertEquals(listOf(community), requested)
+            assertEquals(DiscoveryPage.Sources, model.ui.value.page)
+            assertEquals(listOf(official, community), model.ui.value.sources.map { it.repository })
+        } finally {
+            model.close()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun identitySeenBelongsToTheCurrentDetailsAndResetsWithThePageOrEntry() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val changed = first.text.replace("https://example.org/one", "https://other.example/one")
+        val store = MemoryCatalog(mutableMapOf(official to document("one", "two")))
+        val model = DiscoveryViewModel(store, { error("Unexpected fetch") })
+        try {
+            runCurrent()
+            val (one, two) = model.ui.value.sources.first().entries
+            model.identityVisible(one)
+            assertFalse(model.ui.value.identitySeen)
+            model.openDetails(one)
+            assertFalse(model.ui.value.identitySeen)
+            model.identityVisible(two)
+            assertFalse(model.ui.value.identitySeen)
+            model.identityVisible(one)
+            assertTrue(model.ui.value.identitySeen)
+
+            model.openFailed()
+            model.externalReturned()
+            model.openDetails(one)
+            store.catalogs.value = store.catalogs.value.map { it.copy(snapshot = it.snapshot?.copy(updatedAt = 200)) }
+            runCurrent()
+            assertTrue(model.ui.value.identitySeen)
+
+            model.openQr(one)
+            assertFalse(model.ui.value.identitySeen)
+            model.identityVisible(one)
+            assertFalse(model.ui.value.identitySeen)
+            model.back()
+            assertEquals(DiscoveryPage.Details(one), model.ui.value.page)
+            assertFalse(model.ui.value.identitySeen)
+
+            model.identityVisible(one)
+            model.back()
+            assertFalse(model.ui.value.identitySeen)
+            model.openDetails(one)
+            assertFalse(model.ui.value.identitySeen)
+
+            model.identityVisible(one)
+            store.replace(official, 1, changed, 300)
+            runCurrent()
+            val replaced = (model.ui.value.page as DiscoveryPage.Details).entry
+            assertEquals(one.id, replaced.id)
+            assertNotEquals(one, replaced)
+            assertFalse(model.ui.value.identitySeen)
+            model.identityVisible(one)
+            assertFalse(model.ui.value.identitySeen)
+
+            model.identityVisible(replaced)
+            assertTrue(model.ui.value.identitySeen)
+            model.identityDisposed()
+            assertFalse(model.ui.value.identitySeen)
+        } finally {
+            model.close()
             Dispatchers.resetMain()
         }
     }

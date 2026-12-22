@@ -55,7 +55,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-internal fun DiscoveryScreen(ui: DiscoveryUi, model: DiscoveryViewModel, openPage: (CatalogApp) -> Unit, back: () -> Unit) {
+internal fun DiscoveryScreen(ui: DiscoveryUi, actions: DiscoveryActions, openPage: (CatalogApp) -> Unit, back: () -> Unit) {
     TsuyuTheme {
         Box(
             Modifier.fillMaxSize().background(TsuyuColors.background)
@@ -63,11 +63,11 @@ internal fun DiscoveryScreen(ui: DiscoveryUi, model: DiscoveryViewModel, openPag
         ) {
             key(ui.page) {
                 when (val page = ui.page) {
-                    DiscoveryPage.List -> CatalogList(ui, model)
-                    DiscoveryPage.Sources -> SourceList(ui, model)
-                    DiscoveryPage.Add -> AddSource(ui, model, back)
-                    is DiscoveryPage.Source -> SourceDetails(ui, page.repository, model, back)
-                    is DiscoveryPage.Details -> EntryDetails(ui, page.entry, model, openPage)
+                    DiscoveryPage.List -> CatalogList(ui, actions)
+                    DiscoveryPage.Sources -> SourceList(ui, actions)
+                    DiscoveryPage.Add -> AddSource(ui, actions, back)
+                    is DiscoveryPage.Source -> SourceDetails(ui, page.repository, actions, back)
+                    is DiscoveryPage.Details -> EntryDetails(ui, page.entry, actions, openPage)
                     is DiscoveryPage.Qr -> QrPage(ui, page.entry, back)
                 }
             }
@@ -76,7 +76,7 @@ internal fun DiscoveryScreen(ui: DiscoveryUi, model: DiscoveryViewModel, openPag
 }
 
 @Composable
-private fun CatalogList(ui: DiscoveryUi, model: DiscoveryViewModel) {
+private fun CatalogList(ui: DiscoveryUi, actions: DiscoveryActions) {
     val list = rememberLazyListState()
     val restore = remember { FocusRequester() }
     val official = ui.sources.first()
@@ -85,7 +85,7 @@ private fun CatalogList(ui: DiscoveryUi, model: DiscoveryViewModel) {
     val last = groups.asReversed().firstNotNullOfOrNull { (_, entries) -> entries.lastOrNull()?.id } ?: manage
     val focusModifier: (String) -> Modifier = { id ->
         Modifier.testTag(id).then(if (id == ui.focus) Modifier.focusRequester(restore) else Modifier)
-            .onFocusChanged { if (it.isFocused && !ui.reading) model.listFocused(id) }
+            .onFocusChanged { if (it.isFocused && !ui.reading) actions.listFocused(id) }
             .columnFocus(first = id == official.refreshId, last = id == last)
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.gap)) {
@@ -96,11 +96,11 @@ private fun CatalogList(ui: DiscoveryUi, model: DiscoveryViewModel) {
             contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
         ) {
             item(official.refreshId) {
-                TvAction(stringResource(R.string.discovery_refresh), { model.refresh(official.repository) },
+                TvAction(stringResource(R.string.discovery_refresh), { actions.refresh(official.repository) },
                     focusModifier(official.refreshId).widthIn(max = 360.dp).fillMaxWidth())
             }
             item(manage) {
-                TvAction(stringResource(R.string.discovery_sources), model::openSources,
+                TvAction(stringResource(R.string.discovery_sources), actions::openSources,
                     focusModifier(manage).widthIn(max = 360.dp).fillMaxWidth())
             }
             if (ui.storageUnavailable) {
@@ -114,7 +114,7 @@ private fun CatalogList(ui: DiscoveryUi, model: DiscoveryViewModel) {
                     }
                 }
                 items(entries, key = { it.id }) { entry ->
-                    EntryRow(entry, focusModifier(entry.id).fillMaxWidth()) { model.openDetails(entry) }
+                    EntryRow(entry, focusModifier(entry.id).fillMaxWidth()) { actions.openDetails(entry) }
                 }
             }
         }
@@ -160,7 +160,7 @@ private fun EntryRow(entry: CatalogEntry, modifier: Modifier, open: () -> Unit) 
 }
 
 @Composable
-private fun SourceList(ui: DiscoveryUi, model: DiscoveryViewModel) {
+private fun SourceList(ui: DiscoveryUi, actions: DiscoveryActions) {
     val added = ui.sources.filterNot(CatalogSource::official)
     val add = "discovery-add"
     val controls = listOf(add) + added.map { it.sourceId }
@@ -169,7 +169,7 @@ private fun SourceList(ui: DiscoveryUi, model: DiscoveryViewModel) {
         DiscoveryHeading(stringResource(R.string.discovery_sources))
         DiscoveryText(stringResource(R.string.discovery_sources_body))
         TvAction(
-            stringResource(R.string.discovery_add), model::openAdd,
+            stringResource(R.string.discovery_add), actions::openAdd,
             Modifier.widthIn(max = 360.dp).fillMaxWidth().actionFocus(add, focus),
         )
         SupportingPanel {
@@ -178,7 +178,7 @@ private fun SourceList(ui: DiscoveryUi, model: DiscoveryViewModel) {
         }
         added.forEach { source ->
             key(source.repository) {
-                TvAction({ model.openSource(source.repository) },
+                TvAction({ actions.openSource(source.repository) },
                     Modifier.fillMaxWidth().actionFocus(source.sourceId, focus)) {
                     Text(sourceLabel(source.repository), fontSize = TsuyuType.action, modifier = Modifier.weight(1f))
                 }
@@ -189,7 +189,7 @@ private fun SourceList(ui: DiscoveryUi, model: DiscoveryViewModel) {
 }
 
 @Composable
-private fun SourceDetails(ui: DiscoveryUi, repository: CatalogRepository, model: DiscoveryViewModel, back: () -> Unit) {
+private fun SourceDetails(ui: DiscoveryUi, repository: CatalogRepository, actions: DiscoveryActions, back: () -> Unit) {
     val source = ui.sources.firstOrNull { it.repository == repository } ?: return
     DiscoveryColumn {
         DiscoveryHeading(sourceLabel(repository))
@@ -198,9 +198,9 @@ private fun SourceDetails(ui: DiscoveryUi, repository: CatalogRepository, model:
                 SourceStatus(source, ui.reading)
                 if (!source.official) DiscoveryText(stringResource(R.string.discovery_community_note))
             }
-            DiscoveryActions(ui, Modifier.weight(1f), buildList {
-                add(DiscoveryAction(source.refreshId, R.string.refresh) { model.refresh(repository) })
-                if (!source.official) add(DiscoveryAction("discovery-remove", R.string.discovery_remove) { model.remove(repository) })
+            ActionColumn(ui, Modifier.weight(1f), buildList {
+                add(DiscoveryAction(source.refreshId, R.string.refresh) { actions.refresh(repository) })
+                if (!source.official) add(DiscoveryAction("discovery-remove", R.string.discovery_remove) { actions.remove(repository) })
                 add(DiscoveryAction("discovery-source-back", R.string.discovery_back, back))
             })
         }
@@ -208,7 +208,7 @@ private fun SourceDetails(ui: DiscoveryUi, repository: CatalogRepository, model:
 }
 
 @Composable
-private fun AddSource(ui: DiscoveryUi, model: DiscoveryViewModel, back: () -> Unit) {
+private fun AddSource(ui: DiscoveryUi, actions: DiscoveryActions, back: () -> Unit) {
     val input = "discovery-input"
     val confirm = "discovery-confirm"
     val cancel = "discovery-cancel"
@@ -221,7 +221,7 @@ private fun AddSource(ui: DiscoveryUi, model: DiscoveryViewModel, back: () -> Un
         DiscoveryText(stringResource(R.string.discovery_add_body))
         BasicTextField(
             value = ui.input,
-            onValueChange = model::setInput,
+            onValueChange = actions::setInput,
             modifier = Modifier.fillMaxWidth().actionFocus(input, focus)
                 .onFocusChanged { editingFocused = it.isFocused }
                 .onPreviewKeyEvent { event ->
@@ -262,7 +262,7 @@ private fun AddSource(ui: DiscoveryUi, model: DiscoveryViewModel, back: () -> Un
         ui.issue?.let { IssueMessage(it) }
         TvAction(stringResource(R.string.discovery_confirm), {
             keyboard?.hide()
-            if (ui.storageUnavailable) model.load() else model.confirm()
+            actions.confirm()
         }, Modifier.widthIn(max = 360.dp).fillMaxWidth().actionFocus(confirm, focus))
         TvAction(stringResource(R.string.cancel), { keyboard?.hide(); back() },
             Modifier.widthIn(max = 360.dp).fillMaxWidth().actionFocus(cancel, focus))
@@ -272,18 +272,20 @@ private fun AddSource(ui: DiscoveryUi, model: DiscoveryViewModel, back: () -> Un
 
 @Composable
 private fun EntryDetails(
-    ui: DiscoveryUi, entry: CatalogEntry, model: DiscoveryViewModel, openPage: (CatalogApp) -> Unit,
+    ui: DiscoveryUi, entry: CatalogEntry, actions: DiscoveryActions, openPage: (CatalogApp) -> Unit,
 ) {
     val identity = "discovery-identity"
     val open = "discovery-open"
     val qr = "discovery-show-qr"
     val description = "discovery-description"
     val focus = remember { listOf(identity, open, qr, description).associateWith { FocusRequester() } }
-    var identitySeen by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose(actions::identityDisposed) }
     DiscoveryColumn {
         DiscoveryHeading(entry.app.name)
         ReadablePanel(Modifier.actionFocus(identity, focus).onGloballyPositioned { coordinates ->
-            if (coordinates.boundsInWindow().height + 1 >= coordinates.size.height) identitySeen = true
+            if (!ui.identitySeen && coordinates.boundsInWindow().height + 1 >= coordinates.size.height) {
+                actions.identityVisible(entry)
+            }
         }) {
             DiscoveryText(sourceLabel(entry.repository), strong = true)
             Text(
@@ -306,9 +308,9 @@ private fun EntryDetails(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.actionGap)) {
                 TvAction(stringResource(R.string.discovery_open), {
-                    if (identitySeen) openPage(entry.app) else focus.getValue(identity).requestFocus(FocusDirection.Enter)
+                    if (ui.identitySeen) openPage(entry.app) else focus.getValue(identity).requestFocus(FocusDirection.Enter)
                 }, Modifier.fillMaxWidth().focusProperties { left = focus.getValue(description) }.actionFocus(open, focus))
-                TvAction(stringResource(R.string.discovery_qr), { model.openQr(entry) },
+                TvAction(stringResource(R.string.discovery_qr), { actions.openQr(entry) },
                     Modifier.fillMaxWidth().focusProperties {
                         down = FocusRequester.Cancel
                         left = focus.getValue(description)
@@ -341,7 +343,7 @@ private fun QrPage(ui: DiscoveryUi, entry: CatalogEntry, back: () -> Unit) {
                 DiscoveryText(stringResource(R.string.discovery_qr_body))
                 DiscoveryText(stringResource(R.string.discovery_domain, entry.app.domain), strong = true)
                 ui.issue?.let { IssueMessage(it) }
-                DiscoveryActions(ui, Modifier.widthIn(max = 360.dp), listOf(
+                ActionColumn(ui, Modifier.widthIn(max = 360.dp), listOf(
                     DiscoveryAction("discovery-qr-back", R.string.discovery_back, back),
                 ))
             }
@@ -364,7 +366,7 @@ private fun QrPage(ui: DiscoveryUi, entry: CatalogEntry, back: () -> Unit) {
 private data class DiscoveryAction(val id: String, val label: Int, val run: () -> Unit)
 
 @Composable
-private fun DiscoveryActions(ui: DiscoveryUi, modifier: Modifier, actions: List<DiscoveryAction>) {
+private fun ActionColumn(ui: DiscoveryUi, modifier: Modifier, actions: List<DiscoveryAction>) {
     val ids = actions.map { it.id }
     val focus = remember(ids) { ids.associateWith { FocusRequester() } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.actionGap)) {

@@ -66,6 +66,7 @@ internal data class DiscoveryUi(
     val storageUnavailable: Boolean = false,
     val problem: CatalogProblem? = null,
     val issue: DiscoveryIssue? = null,
+    val identitySeen: Boolean = false,
     val qr: Bitmap? = null,
 ) {
     val mainAction: String get() = sources.firstNotNullOfOrNull { it.entries.firstOrNull()?.id }
@@ -77,7 +78,7 @@ internal class DiscoveryViewModel(
     private val reader: CatalogReader,
     resumedEntry: DiscoveryReturn? = null,
     private val clock: () -> Long = System::currentTimeMillis,
-) : ViewModel() {
+) : ViewModel(), DiscoveryActions {
     private val state = MutableStateFlow(DiscoveryUi())
     val ui = state.asStateFlow()
     private val writes = Mutex()
@@ -91,7 +92,7 @@ internal class DiscoveryViewModel(
 
     init { load() }
 
-    fun load() {
+    private fun load() {
         if (read?.isActive == true) return
         read = viewModelScope.launch {
             state.update { it.copy(reading = true, storageUnavailable = false) }
@@ -120,7 +121,7 @@ internal class DiscoveryViewModel(
         }
     }
 
-    fun refresh(repository: CatalogRepository) {
+    override fun refresh(repository: CatalogRepository) {
         if (state.value.reading) return
         if (state.value.storageUnavailable) {
             load()
@@ -161,13 +162,17 @@ internal class DiscoveryViewModel(
         }
     }
 
-    fun setInput(input: String) {
+    override fun setInput(input: String) {
         if (!state.value.adding) state.update { it.copy(input = input.take(161), issue = null, problem = null) }
     }
 
-    fun confirm() {
+    override fun confirm() {
         val current = state.value
-        if (current.reading || current.adding || current.page != DiscoveryPage.Add || current.storageUnavailable) return
+        if (current.storageUnavailable) {
+            load()
+            return
+        }
+        if (current.reading || current.adding || current.page != DiscoveryPage.Add) return
         val repository = CatalogRepository.parse(current.input)
         val issue = when {
             repository == null -> DiscoveryIssue.INVALID
@@ -208,7 +213,7 @@ internal class DiscoveryViewModel(
         }
     }
 
-    fun remove(repository: CatalogRepository) {
+    override fun remove(repository: CatalogRepository) {
         if (repository == CatalogRepository.official) return
         viewModelScope.launch {
             writes.withLock {
@@ -224,17 +229,17 @@ internal class DiscoveryViewModel(
         }
     }
 
-    fun openSources() = navigate(DiscoveryPage.Sources, "discovery-add")
-    fun openAdd() = navigate(DiscoveryPage.Add, "discovery-input")
-    fun openSource(repository: CatalogRepository) =
+    override fun openSources() = navigate(DiscoveryPage.Sources, "discovery-add")
+    override fun openAdd() = navigate(DiscoveryPage.Add, "discovery-input")
+    override fun openSource(repository: CatalogRepository) =
         navigate(DiscoveryPage.Source(repository), "discovery-refresh-${repository.id}")
 
-    fun openDetails(entry: CatalogEntry) {
+    override fun openDetails(entry: CatalogEntry) {
         if (state.value.sources.none { entry in it.entries }) return
         listFocus = entry.id
         navigate(DiscoveryPage.Details(entry), "discovery-open")
     }
-    fun openQr(entry: CatalogEntry) {
+    override fun openQr(entry: CatalogEntry) {
         if (state.value.page != DiscoveryPage.Details(entry)) return
         navigate(DiscoveryPage.Qr(entry), "discovery-qr-back")
         qr = viewModelScope.launch {
@@ -245,6 +250,14 @@ internal class DiscoveryViewModel(
                 state.update { it.copy(issue = DiscoveryIssue.QR) }
             }
         }
+    }
+
+    override fun identityVisible(entry: CatalogEntry) {
+        state.update { if (it.page == DiscoveryPage.Details(entry)) it.copy(identitySeen = true) else it }
+    }
+
+    override fun identityDisposed() {
+        state.update { it.copy(identitySeen = false) }
     }
 
     fun externalReturned() {
@@ -310,7 +323,7 @@ internal class DiscoveryViewModel(
         return true
     }
 
-    fun listFocused(id: String) { listFocus = id }
+    override fun listFocused(id: String) { listFocus = id }
 
     private fun storageError() {
         state.update { it.copy(reading = false, storageUnavailable = true) }
@@ -361,7 +374,10 @@ internal class DiscoveryViewModel(
 
     private fun navigate(page: DiscoveryPage, focus: String) {
         state.update {
-            it.copy(page = page, focus = focus, focusRevision = it.focusRevision + 1, input = "", adding = false, problem = null, issue = null, qr = null)
+            it.copy(
+                page = page, focus = focus, focusRevision = it.focusRevision + 1, input = "", adding = false,
+                problem = null, issue = null, identitySeen = it.identitySeen && it.page == page, qr = null,
+            )
         }
     }
 }

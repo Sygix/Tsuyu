@@ -35,8 +35,8 @@ All boxes are implementation work, not work done by the specification PR. No tas
 
 ## 5. P5 – Discovery logic out of composables
 
-- [ ] 5.1 Add `DiscoveryActions` and change `DiscoveryScreen` to take it instead of `DiscoveryViewModel`. Done when `DiscoveryScreen.kt` does not import or reference `DiscoveryViewModel` and `DiscoveryNavigationTest` passes unchanged.
-- [ ] 5.2 Move the problem-button choice between `load()` and `confirm()` and the `identitySeen` state into the ViewModel per design.md §5. Done when `DiscoveryScreen.kt` has no `storageUnavailable` branch that calls an action and no `remember` holding `identitySeen`, and `DiscoveryViewModelTest` covers storage-unavailable retry, confirm, identity seen and its reset on page or entry change.
+- [x] 5.1 Add `DiscoveryActions` and change `DiscoveryScreen` to take it instead of `DiscoveryViewModel`. Done when `DiscoveryScreen.kt` does not import or reference `DiscoveryViewModel` and `DiscoveryNavigationTest` passes unchanged.
+- [x] 5.2 Move the problem-button choice between `load()` and `confirm()` and the `identitySeen` state into the ViewModel per design.md §5. Done when `DiscoveryScreen.kt` has no `storageUnavailable` branch that calls an action and no `remember` holding `identitySeen`, and `DiscoveryViewModelTest` covers storage-unavailable retry, confirm, identity seen and its reset on page or entry change.
 - [ ] 5.3 On the Android TV emulator, browse the list, open details, scroll to the publisher identity, open the page and the QR code, trigger a storage error and retry, and press Back at each level. Done when behavior and focus match v0.8.0, recorded in the PR, and the group gate passes.
 
 ## 6. P6 – Tests that survive the screen rewrite
