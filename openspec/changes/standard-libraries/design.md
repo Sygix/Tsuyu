@@ -147,6 +147,8 @@ Only `IOException` is tolerated in the first and third phase. A failure of `acce
 
 The same applies, more mildly, to a request that was never read: the server keeps its live connection to Tsuyu, but if Tsuyu's process then dies before another launch, the three reconnections are refused and the server exits. That is no worse than today, where it exits at once.
 
+*Remaining case.* A launch can give up before its request is read, and the user can start another one. If the server then reads the old request, Tsuyu refuses its generation, the publication fails and the server exits, as today. It needs both a busy accept loop and a newer generation, and the next launch starts clean, so it is left as it is.
+
 **Waiting for the answer.** The second launch waits 5 s, but a publication can take 15 s: the call to Tsuyu, the package check and the reload of the access list each have a 5 s deadline. The wait becomes 20 s. It stays below the launch script's own limit of about 25 s. The server keeps its 5 s limit for reading a request. *Trade-off:* a second launch towards a frozen server fails after 20 s instead of 5; one towards a server that exits still fails at once.
 
 **`ServerControl.installUpdate` and `installVerifiedUpdate`** check the caller before they take ownership of the received file, so a refused call leaves it open until garbage collection. The file is closed in every case.
