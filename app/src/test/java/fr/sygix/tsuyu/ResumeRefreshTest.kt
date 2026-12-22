@@ -9,16 +9,22 @@ import android.app.Application
 import android.os.Bundle
 import android.os.Looper
 import android.provider.Settings
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
+import fr.sygix.tsuyu.persistence.PersistenceStore
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.SystemSettings
 import fr.sygix.tsuyu.start.TestServerStub
 import fr.sygix.tsuyu.start.forgetGraph
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,6 +35,8 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -41,24 +49,31 @@ class ResumeRefreshTest {
     private val graph = TsuyuGraph.get(application)
     private val inspections = AtomicInteger()
     private val persistence = AtomicInteger()
-    private val launched = CompletableDeferred<Unit>()
+    private val storageReadable = MutableStateFlow(false)
+    private val stored = object : DataStore<Preferences> {
+        override val data = MutableStateFlow(emptyPreferences())
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = transform(data.value).also { data.value = it }
+    }
     private val home = Robolectric.buildActivity(MainActivity::class.java)
 
     @Before fun count() {
+        runBlocking { graph.scope.coroutineContext.job.cancelAndJoin() }
+        graph.io.replace("workers", object : ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, LinkedBlockingQueue()) {
+            override fun execute(task: Runnable) = task.run()
+        })
+        graph.persistence.replace("data", stored)
+        graph.persistence.replace("state", PersistenceStore(stored).state.onStart { storageReadable.first { it } })
         val settings: SystemSettings = graph.settings
         graph.coordinator.replace("settings", object : SystemSettings {
             override fun read() = settings.read().also { inspections.incrementAndGet() }
         })
         graph.persistenceController.replace("server", { persistence.incrementAndGet(); graph.broker.server.value })
         Settings.Global.putInt(application.contentResolver, Settings.Global.BOOT_COUNT, 1)
-        val stored = graph.persistence.state
-        graph.persistence.replace("state", stored.onStart { launched.await() })
         connectServer()
     }
 
     @After fun reset() {
         if (!home.get().isDestroyed) home.close()
-        runBlocking { graph.persistence.disable() }
         forgetGraph()
     }
 
@@ -79,40 +94,32 @@ class ResumeRefreshTest {
 
     @Test fun aServerLostWhileHomeWasClosedIsNotShownRunningBeforeTheResumeRefresh() {
         launch()
-        settle { graph.coordinator.state.value.phase == Phase.RUNNING }
+        idle()
         home.close()
+        inspections.set(0)
         graph.broker.read<MutableStateFlow<ITsuyuServer?>>("mutable").value = null
         assertEquals(Phase.RUNNING, graph.coordinator.state.value.phase)
         val reopened = Robolectric.buildActivity(MainActivity::class.java).create()
         assertEquals(Phase.STOPPED, graph.coordinator.state.value.phase)
+        assertEquals(0, inspections.get())
         reopened.close()
     }
 
     private fun launch() {
         home.create().start().postCreate(null).resume()
-        launched.complete(Unit)
+        storageReadable.value = true
         home.visible()
     }
 
     private fun assertRefreshes(event: String, home: Int, persistence: Int) {
-        val expected = Refreshes(home, persistence)
-        settle { counted() == expected }
-        val quiet = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(300)
-        settle { System.nanoTime() > quiet }
-        assertEquals(event, expected, counted())
+        idle()
+        val persistenceReads = this.persistence.get()
+        assertEquals(event, Refreshes(home, persistence), Refreshes(inspections.get() - persistenceReads, persistenceReads))
         inspections.set(0)
         this.persistence.set(0)
     }
 
-    private fun counted() = persistence.get().let { Refreshes(inspections.get() - it, it) }
-
-    private fun settle(done: () -> Boolean) {
-        val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (!done() && System.nanoTime() < limit) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(5)
-        }
-    }
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     private fun connectServer() {
         val (token, generation) = graph.broker.prepare()

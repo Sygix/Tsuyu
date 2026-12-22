@@ -8,6 +8,7 @@ package fr.sygix.tsuyu.start
 import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.TsuyuGraph
+import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,6 +20,8 @@ import org.robolectric.shadows.ShadowBinder
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ManagerProviderTest {
+    @After fun reset() = forgetGraph()
+
     @Test fun serverRepublishingAfterAnObservationFailureDoesNotMarkCompatibilityHealthy() {
         val provider = Robolectric.buildContentProvider(ManagerProvider::class.java).create().get()
         val graph = TsuyuGraph.get(ApplicationProvider.getApplicationContext())

@@ -26,6 +26,7 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.Socket
 import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -144,9 +145,9 @@ class UpdateDownloadTest {
     }
 
     @Test fun aRealConnectionThatStallsOrClosesEarlyDeletesTheFile() {
-        assertEquals(UpdateCause.TIMEOUT, downloadFromSocket { Thread.sleep(2_000) })
+        assertEquals(UpdateCause.TIMEOUT, downloadFromSocket(readTimeout = 500) { it.getInputStream().read() })
         assertFalse(target.exists())
-        assertEquals(UpdateCause.NETWORK, downloadFromSocket { })
+        assertEquals(UpdateCause.NETWORK, downloadFromSocket(readTimeout = 15_000) { })
         assertFalse(target.exists())
     }
 
@@ -157,16 +158,16 @@ class UpdateDownloadTest {
     private fun download(transport: ScriptedTransport, release: Release = this.release, cancelled: () -> Boolean = { false }) =
         files(transport).download(release, target, cancelled)
 
-    private fun downloadFromSocket(beforeClosing: () -> Unit): UpdateCause? = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
-        thread {
+    private fun downloadFromSocket(readTimeout: Long, beforeClosing: (Socket) -> Unit): UpdateCause? = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+        thread(isDaemon = true) {
             server.accept().use { peer ->
                 peer.getInputStream().bufferedReader().lineSequence().first { it.isEmpty() }
                 peer.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: ${content.size}\r\n\r\npartial".toByteArray())
-                beforeClosing()
+                beforeClosing(peer)
             }
         }
         val address = HttpUrl.Builder().scheme("http").host(server.inetAddress.hostAddress!!).port(server.localPort).build()
-        val client = AndroidUpdateFiles.transport.newBuilder().readTimeout(500, TimeUnit.MILLISECONDS)
+        val client = AndroidUpdateFiles.transport.newBuilder().readTimeout(readTimeout, TimeUnit.MILLISECONDS)
             .addInterceptor { it.proceed(it.request().newBuilder().url(address).build()) }.build()
         AndroidUpdateFiles(ApplicationProvider.getApplicationContext<Context>(), "Tsuyu/0.8.0", client).download(release, target) { false }
     }

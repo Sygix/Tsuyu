@@ -11,45 +11,44 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 
 class LanguageWriteBarrierTest {
-    @Test fun timedOutNonInterruptibleWriteMustSettleBeforeReadOrAnotherSelection() = runBlocking {
+    @Test fun timedOutNonInterruptibleWriteMustSettleBeforeReadOrAnotherSelection() {
         val writer = Executors.newSingleThreadExecutor()
         val completed = CountDownLatch(1)
-        val barrier = LanguageWriteBarrier(timeout = 1_000, writer = Executor { task ->
+        val barrier = LanguageWriteBarrier(writer = Executor { task ->
             writer.execute { task.run(); completed.countDown() }
         })
-        val entered = CountDownLatch(1)
         val release = Semaphore(0)
         val actual = AtomicReference(AppLanguage.FRENCH)
         try {
-            val first = async(Dispatchers.Default) {
-                runCatching {
+            runTest {
+                val timedOut = runCatching {
                     barrier.write {
-                        entered.countDown()
                         release.acquireUninterruptibly()
                         actual.set(AppLanguage.GERMAN)
                     }
                 }
+                assertTrue(timedOut.exceptionOrNull() is LanguageWriteUncertain)
             }
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
-            assertTrue(first.await().isFailure)
-            assertEquals(AppLanguage.FRENCH, actual.get())
-            val uncertainRead = runCatching { barrier.read { actual.get() } }
-            assertTrue(uncertainRead.exceptionOrNull() is LanguageWriteUncertain)
-            val competingWrite = runCatching { barrier.write { actual.set(AppLanguage.SPANISH) } }
-            assertTrue(competingWrite.exceptionOrNull() is LanguageWriteUncertain)
-            assertEquals(AppLanguage.FRENCH, actual.get())
-            release.release()
-            assertTrue(completed.await(5, TimeUnit.SECONDS))
-            assertEquals(AppLanguage.GERMAN, barrier.read { actual.get() })
-            barrier.write { actual.set(AppLanguage.ITALIAN) }
-            assertEquals(AppLanguage.ITALIAN, barrier.read { actual.get() })
+            runBlocking {
+                assertEquals(AppLanguage.FRENCH, actual.get())
+                val uncertainRead = runCatching { withTimeout(5_000) { barrier.read { actual.get() } } }
+                assertTrue(uncertainRead.exceptionOrNull() is LanguageWriteUncertain)
+                val competingWrite = runCatching { barrier.write { actual.set(AppLanguage.SPANISH) } }
+                assertTrue(competingWrite.exceptionOrNull() is LanguageWriteUncertain)
+                assertEquals(AppLanguage.FRENCH, actual.get())
+                release.release()
+                assertTrue(completed.await(5, TimeUnit.SECONDS))
+                assertEquals(AppLanguage.GERMAN, barrier.read { actual.get() })
+                barrier.write { actual.set(AppLanguage.ITALIAN) }
+                assertEquals(AppLanguage.ITALIAN, barrier.read { actual.get() })
+            }
         } finally {
             release.release()
             writer.shutdownNow()

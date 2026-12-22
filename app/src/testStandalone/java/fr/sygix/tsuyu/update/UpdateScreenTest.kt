@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.DpRect
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.ui.Action
 import kotlinx.coroutines.CoroutineScope
@@ -28,13 +29,15 @@ import java.util.concurrent.TimeUnit
 class UpdateScreenTest {
     @get:Rule val compose = createComposeRule()
     private fun press(tag: String, key: Key) = compose.onNodeWithTag(tag).performKeyInput { keyDown(key); keyUp(key) }
-    private fun holdEncoding(): CountDownLatch {
+    private fun whileEncodingIsHeld(check: () -> Unit) {
         val release = CountDownLatch(1)
         val workers = maxOf(2, Runtime.getRuntime().availableProcessors())
         val held = CountDownLatch(workers)
-        repeat(workers) { CoroutineScope(Dispatchers.Default).launch { held.countDown(); release.await(30, TimeUnit.SECONDS) } }
-        assertTrue(held.await(10, TimeUnit.SECONDS))
-        return release
+        try {
+            repeat(workers) { CoroutineScope(Dispatchers.Default).launch { held.countDown(); release.await() } }
+            assertTrue(held.await(10, TimeUnit.SECONDS))
+            check()
+        } finally { release.countDown() }
     }
     private fun awaitQrCode() = compose.waitUntil(10_000) { compose.onAllNodesWithTag("update-qr").fetchSemanticsNodes().isNotEmpty() }
     private val offer = Release("v0.3.0", "0.3.0", 300099, false, "https://example.org/a.apk", 4, "c".repeat(64), "https://example.org/v0.3.0")
@@ -61,21 +64,22 @@ class UpdateScreenTest {
 
     @Test fun theQrCodeAppearsAfterEncodingWithoutMovingFocusOrLayoutAndNeverOutlivesItsPage() {
         val state = mutableStateOf(UpdateViewModel.present(available, true, null))
-        val first = holdEncoding()
-        compose.setContent { UpdateScreen(state.value) {} }
-        compose.onNodeWithTag("update-install").assertIsFocused()
-        compose.onNodeWithTag("update-qr").assertDoesNotExist()
-        val reserved = compose.onNodeWithTag("update-notes").getUnclippedBoundsInRoot()
-        first.countDown()
+        lateinit var reserved: DpRect
+        whileEncodingIsHeld {
+            compose.setContent { UpdateScreen(state.value) {} }
+            compose.onNodeWithTag("update-install").assertIsFocused()
+            compose.onNodeWithTag("update-qr").assertDoesNotExist()
+            reserved = compose.onNodeWithTag("update-notes").getUnclippedBoundsInRoot()
+        }
         awaitQrCode()
         assertEquals(reserved, compose.onNodeWithTag("update-notes").getUnclippedBoundsInRoot())
         compose.onNodeWithTag("update-install").assertIsFocused()
         compose.onNodeWithTag("update-notes").assert(isNotFocusable())
         compose.onAllNodes(hasAnyAncestor(hasTestTag("update-notes")) and isFocusable()).assertCountEquals(0)
-        val second = holdEncoding()
-        compose.runOnIdle { state.value = UpdateViewModel.present(available.copy(offer = offer.copy(page = "https://example.org/v0.3.1")), true, null) }
-        compose.onNodeWithTag("update-qr").assertDoesNotExist()
-        second.countDown()
+        whileEncodingIsHeld {
+            compose.runOnIdle { state.value = UpdateViewModel.present(available.copy(offer = offer.copy(page = "https://example.org/v0.3.1")), true, null) }
+            compose.onNodeWithTag("update-qr").assertDoesNotExist()
+        }
         awaitQrCode()
         compose.onNodeWithTag("update-install").assertIsFocused()
     }

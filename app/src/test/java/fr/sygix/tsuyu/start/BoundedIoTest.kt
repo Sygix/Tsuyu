@@ -32,6 +32,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 internal fun forgetGraph() {
@@ -50,8 +51,8 @@ internal suspend fun CoroutineScope.occupy(io: BoundedIo, workers: Int, release:
 internal suspend fun CoroutineScope.saturate(io: BoundedIo, release: CountDownLatch) {
     occupy(io, 4, release)
     repeat(4) { launch(start = CoroutineStart.UNDISPATCHED) { io.call(30_000) { release.await() } } }
-    val failure = runCatching { io.call(1_000) { } }.exceptionOrNull()
-    check((failure as? StartException)?.failure == Failure.BUSY) { "Shared pool must be full" }
+    val workers = BoundedIo::class.java.getDeclaredField("workers").apply { isAccessible = true }.get(io) as ThreadPoolExecutor
+    check(workers.queue.remainingCapacity() == 0) { "Shared pool must be full" }
 }
 
 @RunWith(RobolectricTestRunner::class)
