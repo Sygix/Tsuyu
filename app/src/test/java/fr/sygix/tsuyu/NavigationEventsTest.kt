@@ -18,17 +18,13 @@ import fr.sygix.tsuyu.diagnostics.DiagnosticAction
 import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.diagnostics.DiagnosticsViewModel
 import fr.sygix.tsuyu.discovery.DiscoveryActivity
-import fr.sygix.tsuyu.language.AndroidAppLanguageGateway
 import fr.sygix.tsuyu.language.LanguageActivity
+import fr.sygix.tsuyu.language.awaitLanguageRelease
 import fr.sygix.tsuyu.persistence.PersistenceActivity
 import fr.sygix.tsuyu.persistence.PersistenceViewModel
 import fr.sygix.tsuyu.start.forgetGraph
 import fr.sygix.tsuyu.ui.Action
 import fr.sygix.tsuyu.ui.HomeViewModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -146,11 +142,6 @@ class NavigationEventsTest {
 
     private inline fun <reified A : ComponentActivity> build() = Robolectric.buildActivity(A::class.java).also { opened += it }
     private inline fun <reified M : ViewModel> ActivityController<out ComponentActivity>.model(): M = ViewModelProvider(get())[M::class.java]
-    private fun awaitLanguageRelease() {
-        val read = CoroutineScope(Dispatchers.Default).async { AndroidAppLanguageGateway(application).current() }
-        while (!read.isCompleted) idle()
-        runBlocking { read.await() }
-    }
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
     private fun started() = drain().map { it.component?.className ?: it.action.orEmpty() }
     private fun startedActions() = drain().map { it.action }
