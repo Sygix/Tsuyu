@@ -23,6 +23,7 @@ import androidx.work.*
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.IUpdateCommit
 import fr.sygix.tsuyu.ipc.IUpdateCommitGate
+import fr.sygix.tsuyu.ipc.PersistenceWire
 import fr.sygix.tsuyu.persistence.ActivationPolicy
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.Phase
@@ -83,7 +84,7 @@ class AndroidUpdateHost(
         val saved = activation.refresh() ?: return false
         if (!saved.enabled || saved.paused) return false
         val binder = server() ?: return false
-        return io.call(16_000) { binder.persistence }.getBoolean("schedulable")
+        return PersistenceWire.fromBundle(io.call(16_000) { binder.persistence }).schedulable
     }
 
     override suspend fun idle(): Boolean = io.call(5_000) { requireNotNull(server()).isIdle }
@@ -137,7 +138,7 @@ class AndroidUpdateHost(
                         authenticate()
                         return runBlocking {
                             if (!io.call(5_000) { target.uid == 2000 && target.isReady }) return@runBlocking false
-                            if (!io.call(16_000) { target.persistence.getBoolean("schedulable") }) {
+                            if (!io.call(16_000) { PersistenceWire.fromBundle(target.persistence).schedulable }) {
                                 rejected.set(UpdateCause.PREPARATION)
                                 return@runBlocking false
                             }

@@ -79,7 +79,7 @@ All boxes are implementation work, not work done by the specification PR. No tas
 
 ## 12. S5 – Persistence wire type
 
-- [ ] 12.1 Add `PersistenceWire` to `:ipc` per design.md §11. Done when a golden test compares `toBundle()` with a bundle built with today's keys (with and without `expiry`), and `fromBundle` decodes an unknown preparation as `UNKNOWN` and a missing `expiry` as `null`.
+- [x] 12.1 Add `PersistenceWire` to `:ipc` per design.md §11. Done when a golden test compares `toBundle()` with a bundle built with today's keys (with and without `expiry`), and `fromBundle` decodes an unknown preparation as `UNKNOWN` and a missing `expiry` as `null`.
 - [ ] 12.2 Write it in `ServerControl` and read it in `PersistenceController` and `AndroidUpdateHost`. Done when `grep -rn '"schedulable"\|"expiry"' app/src/main app/src/standalone server/src/main` finds only `PersistenceWire`, `PersistenceControllerTest`, `PersistenceControlTest` and the update tests pass unchanged, and the group gate passes.
 
 ## 13. Integration

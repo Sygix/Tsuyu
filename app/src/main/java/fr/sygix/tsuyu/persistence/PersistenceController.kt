@@ -6,6 +6,7 @@
 package fr.sygix.tsuyu.persistence
 
 import fr.sygix.tsuyu.ipc.ITsuyuServer
+import fr.sygix.tsuyu.ipc.PersistenceWire
 import fr.sygix.tsuyu.ipc.Preparation
 import fr.sygix.tsuyu.start.*
 import kotlinx.coroutines.CancellationException
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
-import android.os.Bundle
 import android.util.Log
 
 enum class StartRoute { START, DISCLOSURE, ERROR }
@@ -89,8 +89,8 @@ class PersistenceController(
             mutable.value = mutable.value.copy(loading = false, error = true, setup = coordinator.state.value.debugging != Debugging.ENABLED)
             return@operation
         }
-        val snapshot = io.call(PREPARE_TIMEOUT_MS) { requireNotNull(server()).preparePersistence() }
-        if (snapshot.getBoolean("schedulable")) {
+        val snapshot = PersistenceWire.fromBundle(io.call(PREPARE_TIMEOUT_MS) { requireNotNull(server()).preparePersistence() })
+        if (snapshot.schedulable) {
             withTimeout(STORAGE_TIMEOUT_MS) {
                 store.enable()
                 store.recovered()
@@ -98,15 +98,15 @@ class PersistenceController(
             scheduleKeyRefresh()
         }
         update(snapshot)
-        if (!snapshot.getBoolean("schedulable")) mutable.value = mutable.value.copy(error = true)
+        if (!snapshot.schedulable) mutable.value = mutable.value.copy(error = true)
     }
     suspend fun disableExpiry() = operation {
-        val before = io.call(STATUS_TIMEOUT_MS) { requireNotNull(server()).persistence }
+        val before = PersistenceWire.fromBundle(io.call(STATUS_TIMEOUT_MS) { requireNotNull(server()).persistence })
         update(before)
-        if (before.containsKey("expiry") && before.getLong("expiry") == 0L) return@operation
-        val snapshot = io.call(EXPIRY_TIMEOUT_MS) { requireNotNull(server()).disableKeyExpiry() }
+        if (before.expiry == 0L) return@operation
+        val snapshot = PersistenceWire.fromBundle(io.call(EXPIRY_TIMEOUT_MS) { requireNotNull(server()).disableKeyExpiry() })
         update(snapshot)
-        if (!snapshot.containsKey("expiry") || snapshot.getLong("expiry") != 0L) error("Expiry change unverified; refresh before retry")
+        if (snapshot.expiry != 0L) error("Expiry change unverified; refresh before retry")
     }
     suspend fun disable() = operation {
         activation.disable()
@@ -141,15 +141,15 @@ class PersistenceController(
             mutable.value = mutable.value.copy(uid = Preparation.UNKNOWN, pkg = Preparation.UNKNOWN, expiry = null, loading = false, error = false, settingsError = false)
             return
         }
-        update(io.call(STATUS_TIMEOUT_MS) { binder.persistence })
+        update(PersistenceWire.fromBundle(io.call(STATUS_TIMEOUT_MS) { binder.persistence }))
     }
-    private suspend fun update(snapshot: Bundle) {
+    private suspend fun update(snapshot: PersistenceWire) {
         val saved = withTimeout(STORAGE_TIMEOUT_MS) { store.read() }
         mutable.value = PersistenceUi(
             enabled = saved.enabled,
-            uid = Preparation.decode(snapshot.getString("uid")),
-            pkg = Preparation.decode(snapshot.getString("package")),
-            expiry = if (snapshot.containsKey("expiry")) snapshot.getLong("expiry") else null,
+            uid = snapshot.uid,
+            pkg = snapshot.pkg,
+            expiry = snapshot.expiry,
             outcome = outcome(saved),
             keyRefresh = saved.keyRefresh,
             loading = false,

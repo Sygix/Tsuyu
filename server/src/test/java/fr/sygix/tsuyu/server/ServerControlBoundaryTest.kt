@@ -19,6 +19,8 @@ import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.IUpdateCommit
 import fr.sygix.tsuyu.ipc.IUpdateCommitGate
+import fr.sygix.tsuyu.ipc.PersistenceWire
+import fr.sygix.tsuyu.ipc.Preparation
 import java.io.File
 import java.io.InputStream
 import java.lang.reflect.InvocationTargetException
@@ -196,17 +198,13 @@ class ServerControlBoundaryTest {
     }
 
     @Test fun resultsKeepTheirWireFormat() {
-        val persistence = server.persistence
-        assertEquals(setOf("uid", "package", "expiry", "ready", "schedulable"), persistence.keySet())
-        assertEquals("FAILED", persistence.getString("uid"))
-        assertEquals("FAILED", persistence.getString("package"))
-        assertEquals(1L, persistence.getLong("expiry"))
-        assertFalse(persistence.getBoolean("ready", true))
-        assertFalse(persistence.getBoolean("schedulable", true))
-        val withoutExpiry = serverControl(persistence = PersistenceControl({ CommandResult(1, "Unknown operation") })).persistence
-        assertEquals(setOf("uid", "package", "ready", "schedulable"), withoutExpiry.keySet())
-        assertEquals("UNSUPPORTED", withoutExpiry.getString("uid"))
-        assertTrue(withoutExpiry.getBoolean("schedulable"))
+        val unsupported = serverControl(persistence = PersistenceControl({ args ->
+            if (args[0].endsWith("settings")) CommandResult(0, "1") else CommandResult(1, "Unknown operation")
+        }))
+        assertEquals(
+            PersistenceWire(Preparation.UNSUPPORTED, Preparation.UNSUPPORTED, expiry = 1L, ready = false, schedulable = true),
+            PersistenceWire.fromBundle(unsupported.persistence),
+        )
         val installed = server.installVerifiedUpdate(openApk(), 1, "0".repeat(64), status, gate)
         assertEquals(setOf("status", "detail"), installed.keySet())
         assertEquals("SUBMITTED", installed.getString("status"))
