@@ -5,6 +5,13 @@
 
 package fr.sygix.tsuyu.update
 
+import okhttp3.Headers.Companion.toHeaders
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.buffer
+import okio.source
 import java.io.IOException
 import java.io.InputStream
 import java.net.URL
@@ -34,6 +41,13 @@ internal class ScriptedTransport(vararg answers: Answer) {
             answer.failure?.let { throw it }
         }
     }
+
+    val client = OkHttpClient.Builder().addInterceptor { chain ->
+        val request = chain.request()
+        val answer = answer(Sent(request.url.toString(), request.headers.toMap()))
+        Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(answer.code).message("")
+            .headers(answer.headers.toHeaders()).body(answer.body.source().buffer().asResponseBody()).build()
+    }.build()
 
     fun open(url: URL): HttpsURLConnection = object : HttpsURLConnection(url) {
         private val answer by lazy {

@@ -5,6 +5,8 @@
 
 package fr.sygix.tsuyu.update
 
+import fr.sygix.tsuyu.GitHubHttp
+import fr.sygix.tsuyu.assertLimits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -69,9 +71,11 @@ class GitHubReleasesTest {
         }
     }
 
+    @Test fun theCheckHasNoTotalDeadlineOfItsOwn() = GitHubHttp.client.assertLimits(call = 0, connect = 10_000, read = 10_000, retry = true)
+
     private fun fetch(answer: Answer) = fetch(ScriptedTransport(answer))
 
-    private fun fetch(transport: ScriptedTransport) = GitHubReleases("Tsuyu/0.8.0", { NOW }, transport::open).fetch()
+    private fun fetch(transport: ScriptedTransport) = GitHubReleases("Tsuyu/0.8.0", { NOW }, transport.client).fetch()
 
     private fun body(text: String) = Answer(body = text.byteInputStream())
 
