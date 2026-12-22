@@ -44,7 +44,7 @@ Every Tsuyu screen SHALL give initial focus to its main action, never to a destr
 - **THEN** Tsuyu leaves and the previous application or the TV launcher appears, following "Return to the opening application" on every Android version
 
 ### Requirement: Couch-readable localized presentation
-Tsuyu SHALL use localized resource strings in its five supported languages (English, French, German, Spanish and Italian), a dark Material 3 Expressive TV interface built from the design-system roles, safe-area padding and body text of at least 16 sp. Primary text SHALL be short and non-technical. Focus SHALL be visible without resizing; state SHALL be expressed in text, not colour alone. Idle screens SHALL not poll; motion follows "Interface motion".
+Tsuyu SHALL use localized resource strings in its five supported languages (English, French, German, Spanish and Italian), a dark Material 3 Expressive TV interface built from the design-system roles, safe-area padding and at least 16 sp for all text that must be read. Primary text SHALL be short and non-technical. Focus SHALL be visible without resizing; state SHALL be expressed in text, not colour alone. Idle screens SHALL not poll; motion follows "Interface motion".
 
 #### Scenario: Readable stable state
 - **WHEN** a screen has no pending operation or state change
@@ -64,7 +64,7 @@ Tsuyu SHALL use localized resource strings in its five supported languages (Engl
 
 #### Scenario: Measurable legibility
 - **WHEN** any text is rendered at the reference viewport
-- **THEN** body text is at least 16 sp, no text is smaller than the minimum of its typography role, and text reaches a contrast of at least 4.5:1 against the surface it sits on
+- **THEN** all text that must be read is at least 16 sp, only secondary aids such as the hint bar are smaller and never below 12 sp, and text reaches a contrast of at least 4.5:1 against the surface it sits on
 
 #### Scenario: Plain wording
 - **WHEN** a title, body text, status or action label is shown outside « Détails » or an explicitly labelled technical detail
@@ -168,7 +168,7 @@ Pending operations SHALL have a visible textual loading state and indeterminate 
 
 #### Scenario: Operation deadline
 - **WHEN** the owning operation reaches its bounded deadline
-- **THEN** loading ends and actionable error or unverified-outcome text appears, with only the failing line marked in the error role; a possibly completed global-policy write is reconciled before retry under `boot-persistence`
+- **THEN** loading ends and actionable error or unverified-outcome text appears, with only that line coloured under "Status colours"; a possibly completed global-policy write is reconciled before retry under `boot-persistence`
 
 #### Scenario: Feedback after reboot
 - **WHEN** Tsuyu opens after reboot
@@ -183,7 +183,7 @@ Pending operations SHALL have a visible textual loading state and indeterminate 
 - **THEN** it retains the applicable local-network, debugging, group-wide access, process-termination and global-policy warnings from the owning capability; internal protocol names, numeric identifiers and raw policy units are confined to Détails or explicitly labelled technical details rather than the primary explanation
 
 ### Requirement: Consistent Tsuyu brand identity
-Tsuyu SHALL show its original mascot large in the home hero, on an Expressive cookie shape that appears nowhere else; at the top of the rail without a shape, adding « Tsuyu 梅雨 » when expanded; and centred in empty states and confirmations. The artwork SHALL keep its aspect ratio and colours. Brand decoration SHALL be non-interactive and SHALL NOT replace client identity, consent information or recovery actions.
+Tsuyu SHALL show its original mascot large in the home hero, on an Expressive cookie shape that appears nowhere else; at the top of the rail without a shape, adding « Tsuyu 梅雨 » when expanded; centred in empty states and confirmations; and beside the author credit. The artwork SHALL keep its aspect ratio and colours. Brand decoration SHALL be non-interactive and SHALL NOT replace client identity, consent information or recovery actions.
 
 #### Scenario: Home and secondary branding
 - **WHEN** Home or a screen with a rail is shown
@@ -221,8 +221,12 @@ Tsuyu SHALL offer system language plus English, French, German, Spanish and Ital
 - **THEN** the same language choices and persistence are provided without loading or calling that unavailable facility
 
 #### Scenario: Language persistence fails or times out
-- **WHEN** storing or applying a selection fails or exceeds its bounded deadline
-- **THEN** Tsuyu exposes an actionable error with retry, keeps the last confirmed choice and does not claim the requested choice was saved
+- **WHEN** a selection is not applied, or a stored choice is missing or cannot be read after a restart
+- **THEN** screens use the last stored choice, otherwise the system language; « Langue » marks the language choice actually in use, never one that was only requested, and selecting again retries
+
+#### Scenario: Choice made in an earlier Tsuyu version
+- **WHEN** Tsuyu is updated from a version that kept the language in its own store
+- **THEN** the first interactive screen uses that choice without asking again, unless a newer choice exists in Tsuyu or in Android settings, and the old store is removed only once the choice is confirmed as applied
 
 #### Scenario: Choice survives reboot
 - **WHEN** the app starts after process death or a TV reboot
@@ -237,6 +241,44 @@ Tsuyu SHALL offer system language plus English, French, German, Spanish and Ital
 - **THEN** the selected choice has initial focus, up/down follows the vertical list without wrapping, Left enters the rail, Back returns to the opener under the Remote focus contract, and a disappearing focused control falls back under that contract
 
 ## ADDED Requirements
+
+### Requirement: Status colours
+A state SHALL use the error role when an action failed or Tsuyu cannot work until it is fixed, and the sun role when something is unconfirmed, in progress or worth attention while Tsuyu still works. The same state SHALL have the same colour in a list, on its own page, on Home and in « Dépannage ». This rule SHALL apply to states only, not to section families, app avatars or actions.
+
+#### Scenario: Failure
+- **WHEN** an app could not connect, a stop could not be confirmed, « Au démarrage » shows « Démarrage non vérifié », or the TV must confirm Tsuyu again
+- **THEN** the state's icon, badge or line uses the error role
+
+#### Scenario: Attention while Tsuyu works
+- **WHEN** a check is running, a catalog refresh failed while a saved list is shown, a temporary access ended, or an app was refused
+- **THEN** the state's icon, badge or line uses the sun role, never the error role
+
+#### Scenario: Same state on two screens
+- **WHEN** the user opens an item whose state is coloured in a list
+- **THEN** its page shows that state in the same colour, with the same meaning in text
+
+#### Scenario: Colours that are not states
+- **WHEN** the « Au démarrage » section, an app avatar or « Retirer l'accès » uses the sun or error role
+- **THEN** it says nothing about a state, and any state next to it is named in text with its own colour
+
+### Requirement: Author credit
+« Détails » SHALL end with a quiet « À propos » card showing the mascot, « Tsuyu », « Créée par Sygix » and github.com/Sygix, with one action, « Afficher le QR code ». The action SHALL open a page with the QR code of https://github.com/Sygix and the address as text. The card SHALL appear in every state of « Détails » without taking initial focus from its main action, and its strings SHALL exist in the five languages.
+
+#### Scenario: Card in « Détails »
+- **WHEN** « Détails » opens while Tsuyu is running, stopped, paused or its stop is unconfirmed
+- **THEN** the main action for that state holds initial focus, down reaches « Afficher le QR code » without wrapping, and the rest of the card takes no focus
+
+#### Scenario: QR code page
+- **WHEN** the user activates « Afficher le QR code »
+- **THEN** a page shows the QR code with focus on it, the credit, the address and how to scan it; Left enters the rail, the other directions keep focus, and no browser opens
+
+#### Scenario: Back from the QR code
+- **WHEN** the user presses Back on that page
+- **THEN** « Détails » appears with « Afficher le QR code » focused, or its main action if the card is not available
+
+#### Scenario: QR code cannot be drawn
+- **WHEN** the QR code is still being prepared or cannot be drawn
+- **THEN** a placeholder or a short message takes its place and its focus, and the address stays readable
 
 ### Requirement: Interface motion
 Focus moves, state changes and screen changes SHALL use short transitions that never delay remote input. Idle screens SHALL not animate, except for the home hero mascot's occasional gesture. All motion SHALL respect the system animation scale and SHALL never be the only sign of a state.
@@ -356,7 +398,7 @@ Every screen except Home SHALL show a non-focusable hint bar at the bottom namin
 
 #### Scenario: Back destination follows the opener
 - **WHEN** focus is in a detail page, a « Paramètres » screen, a « Dépannage » page, a first-launch step or consent
-- **THEN** the Back entry names where Back really goes: « Retour à la liste », « Retour aux paramètres » or « Retour à l'accueil » depending on the opener, « Retour au dépannage », « Étape précédente », or « Refuser »
+- **THEN** the Back entry names where Back really goes: « Retour à la liste », « Retour aux paramètres » or « Retour à l'accueil » depending on the opener, « Retour aux détails », « Retour au dépannage », « Étape précédente », or « Refuser »
 
 #### Scenario: Keys that do nothing are not shown
 - **WHEN** the rail is dimmed or the screen has a single action

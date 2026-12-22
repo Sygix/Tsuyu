@@ -24,8 +24,8 @@ The mockup « Tsuyu · Material 3 TV » defines tokens on page 00 (colour famili
 - Each task group ships a working app.
 
 **Non-Goals:**
-- One host activity carries every section through an in-app back stack; only consent keeps its own activity, because it must open over the requesting app. No navigation library.
-- No change to domain operations, deadlines, the server, AIDL or storage.
+- One host activity carries every section through an in-app back stack; only consent keeps its own activity, because it must open over the requesting app.
+- No change to domain operations, deadlines, the server, AIDL or storage, except where the language choice is kept (§10).
 - No dynamic colour, light theme or font download.
 
 ## Decisions
@@ -35,7 +35,8 @@ The mockup « Tsuyu · Material 3 TV » defines tokens on page 00 (colour famili
 - `ui/theme` holds every colour, gradient, shape, radius, spacing and type value; literals are allowed nowhere else.
 - `TsuyuColors` has one entry per DS.1 role: `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, and the same four for lilac, mint, peach, sun, night and error, plus `background`, `surface`, `surfaceHigh`, `surfaceHighest`, `scrim`, `text`, `muted` and `focus`. Today's mockup values: error `#FF6B6B`, error container `#8C1D18`, on-error-container `#FFDAD6`; night `#9A9EE0`, night container `#1B1F3B`, on-night-container `#C9CBF2`; focus `#FFFFFF`; scrim `#0A0F15` at 60 %. DS.2 gradients become `TsuyuGradients` built from those roles.
 - A `Tone` enum (`Sun`, `Primary`, `Mint`, `Lilac`, `Night`, `Neutral`, `Error`) selects the container, content and gradient. « Au démarrage » = `Sun`, « Mises à jour » = `Primary`, « Langue » = `Mint`, « Pause » = `Lilac`, paused state = `Night`, « Détails » = `Neutral`.
-- `TsuyuType` defines the nine DS.3 roles with their weights. Pixel sizes convert at 1920 px = 960 dp (2 px = 1 sp). The factor for the smaller roles is open question 2 in proposal.md; the 16 sp body minimum stays binding.
+- Status colours are separate from section tones: one pure function maps a state to `Failure` (error role), `Attention` (sun role) or none, and the list, the page, Home and « Dépannage » all call it.
+- `TsuyuType` defines the nine DS.3 roles with their weights. Pixel sizes convert at 1920 px = 960 dp (2 px = 1 sp). The canvas is 960 × 540 dp whatever the size of the TV, so proportions are the same everywhere. Body M (15 sp), Label L (14 sp) and Label M (13 sp) are raised to 16 sp, and weight and colour keep them apart. Supporting stays at 12 sp for secondary aids only, such as the hint bar; tile states and notes that the mockup draws with it use Label M. If a trial on a real TV finds the interface too large, every size is reduced here.
 - `TsuyuShapes` maps the DS.5 radii and the DS.6 cookie and clover shapes (4, 6, 9 and 12 lobes with their amplitudes), generated from a polar formula rather than bitmaps.
 - Figtree: the upright variable file `Figtree[wght]` (weights 300–900) is bundled in `res/font`, with its SIL OFL 1.1 text added to `NOTICE`. Downloadable fonts were rejected because they need Google Play services, which some TVs and F-Droid users lack.
 
@@ -43,19 +44,27 @@ Alternative considered: `androidx.tv.material3` colour schemes only. They have n
 
 ### 2. Focus
 
-A single `Modifier.tsuyuFocus(shape)` draws the DS.7 outline (5 px, i.e. 2.5 dp, in the focus role, outside the shape) plus its shadow, with no scale and no colour change of the element itself. It replaces the 1.03 scale. The outline and its glow fade in and out as focus moves (§9).
+The DS.7 outline (5 px, i.e. 2.5 dp, in the focus role, outside the shape) and its shadow are the `border` and `glow` of tv-material's interactive components, with `scale` set to none and the same colours at rest and in focus. This replaces the 1.03 scale. tv-material switches border and glow at once, so `tsuyuFocus(interactionSource, shape)` supplies them with an animated opacity (§9); it is the only custom focus code.
 
-Focus targets are typed keys held in a `FocusRegistry` per screen; a screen declares its main action and its fallback order, and `FocusPolicy.neighbour` resolves the next target when the focused one disappears (next row, previous row, active chip, rail, as the specs order it). Both are pure and unit-tested.
+Focus targets are typed keys, and a screen declares its main action and its fallback order. Compose `focusRestorer` returns to the last focused child of a list, grid or chip row. It does not cover a focused item that disappeared: there, `FocusPolicy.neighbour` from the code refactor resolves the next target (next row, previous row, active chip, rail, as the specs order it). It gains two things for the redesign: `before` defaults to an empty list, so a static list passes only its current items; and `fallback` is told whether the wanted key was known, so callers stop testing « unknown key » and « no neighbour left » themselves. It stays pure and unit-tested.
 
 ### 3. Components with variants
 
-One composable per Penpot component, each with a stable `testTag`:
+One composable per Penpot component, each with a stable `testTag`. Each is a thin variant over tv-material where that can render the approved mockup:
+
+| Component | Built on |
+|---|---|
+| `ActionButton`, `IconButton` | `Button`, `IconButton` |
+| `AppCard`, `AppRow` | `Card`, `ListItem` |
+| `ActionTile`, `Tile`, `DiscoverBanner` | clickable `Surface`: no tv-material component has their layout |
+| `FilterChip` | selectable `Surface`: tv-material's `FilterChip` is still experimental |
+| `Rail`, `RailItem` | `ModalNavigationDrawer`, `NavigationDrawerItem` |
+| `StatusHero`, `StatusLine`, `ConnectionStep`, `HintBar`, `MascotBadge`, `SectionTitle` | non-interactive `Surface` and `Text`: no equivalent |
 
 - `ActionButton(variant = Primary | Tonal | Danger | Text | Hero)`. `Hero` is the filled hero button; there is no separate hero button component.
-- `ActionGrid` / `ActionTile`, `Tile`, `AppRow`, `AppCard`, `FilterChip`, `SectionTitle`, `IconButton`, `MascotBadge`, `DiscoverBanner`.
 - `StatusHero`, which refuses the `Error` tone by API.
 - `StatusLine`, which replaces the old status surface. It colours only its icon and line, never a whole card.
-- `ConnectionStep`, `Rail` / `RailItem`, `HintBar` / `Hint` / `HintKey`.
+- `Rail`: the drawer opens when it takes focus. Its scrim appears at once and it does not handle Back, so the scaffold passes an animated 60 % scrim and closes it on Back.
 - `QrImage`, which encodes its bitmap off the main thread and shows a placeholder until it is ready.
 
 Components take already-derived text, tone, icon and availability. They hold no logic and launch nothing.
@@ -67,17 +76,20 @@ Icons are Material Symbols Rounded (weight 400), imported as vector drawables fo
 ### 4. Scaffold, host and back stack
 
 - `TsuyuScaffold(section, chrome = None | Full | Dimmed, title, hints, focus, onSection, onBack, content)` is the only owner of the rail, the header, the safe area and the hint bar. Home uses `None`, sections use `Full`, and consent and the first-launch assistant use `Dimmed`, where rail items are not focusable and the hint bar omits « Menu ».
-- One host activity renders every section from a `Navigator`, a back stack of typed destinations of about 70 lines, with no navigation library:
-  - `push(destination)` records the opener's focus key;
+- One host activity renders every section with Navigation 3 (`navigation3-runtime`, `navigation3-ui`, `lifecycle-viewmodel-navigation3`; stable, minSdk 24, below our 28). `NavDisplay` shows the top of a list of `@Serializable` typed keys kept by `rememberNavBackStack`, so the path survives recreation and process death.
+- Navigation 3 leaves D-pad focus to the app. `TsuyuBackStack`, a thin layer over that list, holds the rules:
+  - `open(destination)` records the opener's focus key;
   - `back()` pops and restores that key;
-  - `section(entry)` resets the stack to Home plus that section;
+  - `section(entry)` resets the stack to Home plus that section, with Home's focus key set to the matching block;
   - `back()` on Home finishes the activity.
+- **ViewModels are scoped per destination** with `rememberViewModelStoreNavEntryDecorator`, after the default saved-state decorator: created when the destination opens, cleared when it leaves the stack. Each `AccessViewModel` and `DiagnosticsViewModel` therefore still gets its own `screenIo()`, and calls stuck since an earlier visit cannot block the next one.
+- **Opening a screen is a back-stack change.** The screen-opening events of the code refactor go away; closing, opening Android settings and the diagnostics result stay one-shot events.
 - The consent activity stays separate and uses the same scaffold with `Chrome.Dimmed`.
-- Android settings and external pages are opened with intents from the host. On return, the `Navigator` top stays and focus is restored from its key.
+- Android settings and external pages are opened with intents from the host. On return, the top of the stack stays and focus is restored from its key.
 - Rail state (collapsed, expanded) is UI state in the scaffold. Left at the content edge enters the rail through `focusProperties`; there is no global key interception.
-- Hint bar content comes from the focused region and the screen's `hints`, which name the center action and the Back destination taken from the `Navigator` (the opener).
+- Hint bar content comes from the focused region and the screen's `hints`, which name the center action and the Back destination taken from the back stack (the opener).
 
-Alternative considered: one activity per section with clear-top intents. It duplicates chrome per activity, makes « Back returns to the opener » depend on task flags, and keeps five manifest entries for no user-visible gain.
+Alternative considered: one activity per section with clear-top intents. It duplicates chrome per activity, makes « Back returns to the opener » depend on task flags, and keeps five manifest entries for no user-visible gain. A hand-written `Navigator` was also rejected: it would need its own ViewModel store and saved state per destination, and its own transitions.
 
 ### 5. Typed screens
 
@@ -85,9 +97,9 @@ Each screen has its own UI state type and typed callbacks, produced by a pure pr
 
 ### 6. Screen families
 
-- **Applications:** list with « Autorisées », « Refusées » and « Autres » chips, and a detail page per access group. One diagnostics snapshot, refreshed on entry, on « Actualiser l'état » and on live-state change, feeds the list and every detail page, so opening a page does not scan installed packages again.
-- **Découvrir:** a presentation-level selected category applied to already-loaded entries; refresh moves to « Gérer les sources », with a retry on empty or unavailable lists.
-- **Paramètres:** an overview with « Détails », « Au démarrage », « Pause », « Mises à jour » (standalone only) and « Langue », each a destination of the host. « Pause » opens the existing stop confirmation.
+- **Applications:** list with « Autorisées », « Refusées » and « Autres » chips, and a detail page per access group. One diagnostics snapshot, refreshed on entry, on « Actualiser l'état » and on live-state change, feeds the list and every detail page, so opening a page does not scan installed packages again. The graph holds the snapshot value, because a detail page opened from Home has no list below it; each ViewModel refreshes it through its own `screenIo()`.
+- **Découvrir:** a presentation-level selected category applied to already-loaded entries; refresh moves to « Gérer les sources », with a retry on empty or unavailable lists. « Ouvrir la page officielle » opens nothing until the source and domain of that destination were shown. The screen reports what is visible, and the ViewModel decides at the click from its live state, never from a value captured by an earlier frame. The identity counts as shown once each part of it was visible, so a block taller than the visible area no longer blocks the action. A changed destination must be shown again.
+- **Paramètres:** an overview with « Détails », « Au démarrage », « Pause », « Mises à jour » (standalone only) and « Langue », each a destination of the host. « Pause » opens the existing stop confirmation. « Détails » ends with the « À propos » card, whose « Afficher le QR code » opens a page built on `QrImage` (SET.3 to SET.6 and SET.33). The address is a constant; nothing is fetched.
 - **Aide:** help content plus « Dépannage », a static list of eight failure kinds, each rendering the existing explanation and a link to the owning screen. A page runs no recovery operation.
 - **First launch:** the existing setup states become assistant steps on the scaffold with `Chrome.Dimmed`. The step counter is derived from the steps that will actually be shown. The help screen is a presentation state shown before the existing authentication call while no successful authentication has been recorded; « J'ai compris » makes the call that exists today. The restart-at-boot offer moves after the verified start by reordering the existing persistence explanation; persistence operations are unchanged.
 - **Home:** the hub reads the same flows as today plus the access projection and the catalog count; hero state is derived from service, persistence, pause and caller-return state, with exactly one action except during the Android dialog wait.
@@ -113,35 +125,46 @@ Durations and easings are tokens in `ui/theme`, next to the colours, so every sc
 
 - **Focus:** the outline and glow cross-fade between elements in about 150 ms. Focus itself moves at once; only its drawing is animated, so holding a direction never lags.
 - **State:** the hero's colour family and `StatusLine` cross-fade in about 300 ms.
-- **Navigation:** opening a screen slides and fades it in, Back plays the reverse, and a rail section change fades. Each takes about 250 ms. The rail animates its width and scrim.
+- **Navigation:** opening a screen slides and fades it in, Back plays the reverse, and a rail section change fades. Each takes about 250 ms and is set through `NavDisplay`'s `transitionSpec` and `popTransitionSpec`, which read the last `TsuyuBackStack` operation to tell Back from « Accueil » in the rail. `NavDisplay` does not block input meanwhile; the new screen takes focus as soon as it is composed, so a press never reaches the leaving one. The rail's scrim fades in the same time; its width follows the drawer's own animation, which has no duration setting.
 - **Mascot:** one reaction per pause, resume or verified start, under one second. At rest, one gesture (a blink or a slight tilt) every 20 to 40 s, scheduled by a delay between gestures rather than an infinite animation, so nothing is drawn in between. It runs only while Home is resumed.
 
 Compose reads the system animator duration scale; at 0 the transitions snap and the mascot scheduler does not start. The artwork is moved as a whole or shows closed eyes; it is never stretched or recoloured.
 
 Alternatives considered: a permanent idle loop (rejected: it redraws continuously on a TV that stays on for hours) and an animation library such as Lottie (rejected: a new dependency for a few gestures).
 
+### 10. Language
+
+`AppCompatDelegate.setApplicationLocales` with `autoStoreLocales` replaces the language gateway, its store, its write barrier and `LocalizedActivity`. The locale is applied before the first frame, so screens no longer wait for an asynchronous read. AppCompat uses the platform's per-app languages from Android 13 and its own storage on Android 9–12. It requires the activities to extend `AppCompatActivity` with an AppCompat theme.
+
+**Condition:** measured first (task 2.1), it may add at most 0.5 MB to each release APK, about 12 % of today's 4 MB. Above that, the current code stays, and so does the current text of the scenario « Language persistence fails or times out ».
+
+**Migration:** the old store is read once, with a bounded wait. On Android 9–12 its choice is applied before the activity is created. From Android 13 it is applied after creation, and only if it was never handed to the platform and the platform has no choice. The old store is deleted once the choice reads back as applied, or as soon as the user picks a language; until then the next launch tries again.
+
+Alternative considered: keeping the current code. It reports a failed or late save, which AppCompat cannot, but at the price of about 460 production lines and an asynchronous gate on every screen.
+
 ## Risks / Trade-offs
 
-- [Motion makes a low-end TV drop frames] → only alpha, offset and colour are animated, with no blur; task 8.4 checks it on the reference TV, and durations are changed in one place.
+- [Motion makes a low-end TV drop frames] → only alpha, offset and colour are animated, with no blur; task 9.4 checks it on the reference TV, and durations are changed in one place.
 
 - [Larger visual change than earlier rounds] → each task group is releasable and tested before the next one starts.
-- [Back-stack regressions] → the `Navigator` rules (push, back with focus restore, rail reset, exit from Home) are covered by a pure `NavigatorTest`, and `FocusPolicy.neighbour` by its own unit test.
+- [Back-stack regressions] → the `TsuyuBackStack` rules (open, back with focus restore, rail reset, exit from Home) are covered by a pure `TsuyuBackStackTest`, and `FocusPolicy.neighbour` by its own unit test.
 - [Default focus on « Toujours autoriser » makes granting faster than before] → Sygix decided it explicitly; the verified identity, shared-group note and access explanation stay visible before any choice, Back still refuses, and an early key press cannot grant.
-- [Smaller type roles on a 3 m screen] → open question 2; until it is answered, the 16 sp minimum holds and a test checks it on every text style.
-- [Mockup still changing] → the specs bind behavior; boards are refreshed before implementation (open question 3).
+- [Text raised to 16 sp takes more room than on the boards] → blocks grow and scroll as the specs require; sizes are judged on the reference TV from the first migrated screens.
+- [AppCompat reports no failure and reads its store on the main thread, without a deadline] → accepted for a few bytes of local data; « Langue » marks the language actually in use, so a lost choice is visible and can be made again.
+- [Mockup still changing] → the specs bind behavior; boards are refreshed before implementation (open question 2).
 
 ## Migration Plan
 
-No data migration.
+The only data migration is the language choice (§10).
 
 1. The `code-refactor` change (PR #60) is merged first.
-2. This change adds tokens and components, then the scaffold, host and `Navigator`, then sections, first launch, the Home hub and consent. Each step keeps not-yet-migrated screens working through the host, as tasks.md states.
+2. This change adds tokens and components, then the language change, the scaffold, host and back stack, then sections, first launch, the Home hub and consent. Each step keeps not-yet-migrated screens working through the host, as tasks.md states.
 3. The final task removes the five section activities (persistence, diagnostics, discovery, language, update) with their manifest entries, the old presentation types, unused strings and the old layout tests. It also updates `scripts/check-artifacts.sh` to detect the standalone updater from its dex marker instead of the update activity's manifest entry.
 
-Rollback restores the previous UI only; consent, persistence and language storage are untouched.
+Rollback restores the previous UI only; consent and persistence storage are untouched. A version from before this change no longer finds the migrated language and follows the system on Android 9–12.
 
 Archive order: `multi-store-distribution`, `manual-service-stop`, `temporary-client-access` and `client-connection-diagnostics`, then this change.
 
 ## Open Questions
 
-See proposal.md, « Open questions ». None of them changes the component or navigation structure. Question 1 affects release notes, question 2 the type tokens, question 3 the board references.
+See proposal.md, « Open questions ». None of them changes the component or navigation structure. Question 1 affects release notes, question 2 the board references.

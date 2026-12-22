@@ -63,7 +63,7 @@ The request screen SHALL open over the requesting app, identify it with verified
 
 #### Scenario: Refused group is listed
 - **WHEN** an installed client whose request was refused is present
-- **THEN** its group appears under « Refusées » with status « Accès refusé », and its detail page focuses « Permettre une nouvelle demande », with the note that the app must ask again
+- **THEN** its group appears under « Refusées » with status « Accès refusé », in the sun role in the row and on its page, and its detail page focuses « Permettre une nouvelle demande », with the note that the app must ask again
 
 #### Scenario: Detail page actions and focus
 - **WHEN** the detail page of an authorized group opens
@@ -71,7 +71,7 @@ The request screen SHALL open over the requesting app, identify it with verified
 
 #### Scenario: Row notices
 - **WHEN** binder delivery to a group failed, or its temporary grant ended because its connection could not be verified
-- **THEN** its row shows « Accès non transmis » or « Accès temporaire terminé » as text with the error role on that line only, and its detail page explains what to do
+- **THEN** its row shows « Accès non transmis » in the error role or « Accès temporaire terminé » in the sun role, on that line only, and its detail page shows the same state in the same colour and explains what to do
 
 #### Scenario: User leaves without revoking
 - **WHEN** the user presses Back in a detail page or the list before activating an action

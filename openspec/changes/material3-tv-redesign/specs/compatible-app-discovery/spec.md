@@ -7,6 +7,10 @@ Each entry SHALL identify the app, what it does and the destination domain. Its 
 - **WHEN** the user selects an app and chooses « Ouvrir la page officielle »
 - **THEN** a platform handler receives the validated HTTPS destination; the community source and destination are visible before activation, and no Tsuyu consent action is taken
 
+#### Scenario: Source or destination not shown yet
+- **WHEN** the user chooses « Ouvrir la page officielle » before the source and domain of the current destination were shown, including after the destination changed
+- **THEN** nothing opens and focus moves to them; once each part of them was visible, at once or by scrolling when they are taller than the visible area, the action opens the page
+
 #### Scenario: User prefers the QR code
 - **WHEN** the TV has a suitable HTTPS handler and the user chooses « Afficher le QR code »
 - **THEN** Tsuyu displays the same destination as a QR code with a readable domain, launches no external app, and Back restores focus to « Afficher le QR code »
@@ -46,7 +50,7 @@ Each entry SHALL identify the app, what it does and the destination domain. Its 
 
 #### Scenario: Empty category or failed refresh
 - **WHEN** a selected category has no entry, or a refresh fails while a filter is selected
-- **THEN** the list states that the category is empty or shows the last valid list under the same filter with the unavailable status, and focus stays on the selected chip
+- **THEN** the list states that the category is empty or shows the last valid list under the same filter with the unavailable status in the sun role, and focus stays on the selected chip
 
 #### Scenario: Filter after return or reboot
 - **WHEN** the user returns from an entry's details, or reopens « Découvrir » after leaving it or after a TV reboot
