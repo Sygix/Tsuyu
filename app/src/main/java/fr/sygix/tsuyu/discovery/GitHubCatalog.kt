@@ -7,8 +7,7 @@ package fr.sygix.tsuyu.discovery
 
 import fr.sygix.tsuyu.GitHubHttp
 import fr.sygix.tsuyu.bytesWithin
-import fr.sygix.tsuyu.quotaSpent
-import fr.sygix.tsuyu.retryAfter
+import fr.sygix.tsuyu.rateLimited
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -58,14 +57,10 @@ internal class GitHubCatalog(
         } ?: throw CatalogException(CatalogProblem.TIMEOUT)
 
     private fun read(response: Response): CatalogDocument {
+        if (response.rateLimited) throw CatalogException(CatalogProblem.RATE_LIMIT)
         when (response.code) {
             200 -> Unit
-            429 -> throw CatalogException(CatalogProblem.RATE_LIMIT)
-            403 -> throw CatalogException(
-                if (response.quotaSpent || response.retryAfter != null)
-                    CatalogProblem.RATE_LIMIT else CatalogProblem.NOT_PUBLIC,
-            )
-            401, 404 -> throw CatalogException(CatalogProblem.NOT_PUBLIC)
+            401, 403, 404 -> throw CatalogException(CatalogProblem.NOT_PUBLIC)
             in 500..599 -> throw CatalogException(CatalogProblem.NETWORK)
             else -> throw CatalogException(CatalogProblem.RESPONSE)
         }

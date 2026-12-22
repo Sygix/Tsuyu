@@ -7,12 +7,12 @@ package fr.sygix.tsuyu.update
 
 import fr.sygix.tsuyu.GitHubHttp
 import fr.sygix.tsuyu.bytesWithin
-import fr.sygix.tsuyu.quotaSpent
-import fr.sygix.tsuyu.retryAfter
+import fr.sygix.tsuyu.rateLimited
 import okhttp3.Call
 import okhttp3.Response
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.util.concurrent.TimeUnit
 
 enum class UpdateCause { NETWORK, TIMEOUT, UNREADABLE, LIMITED, WITHDRAWN, SIZE, DIGEST, PACKAGE, VERSION, CERTIFICATE, INSTALLER, INSTALL_UNCONFIRMED, STORAGE, SERVICE, PREPARATION, BUSY }
 
@@ -47,15 +47,16 @@ class GitHubReleases(
             val body = response.bytesWithin(MAX_BODY_BYTES)?.toString(Charsets.UTF_8) ?: return Fetch.Failed(UpdateCause.UNREADABLE)
             try { Fetch.Found(Releases.parse(body)) } catch (unreadable: IllegalArgumentException) { Fetch.Failed(UpdateCause.UNREADABLE) }
         }
-        403, 429 -> if (response.code == 429 || response.quotaSpent) Fetch.Limited(retryAt(response)) else Fetch.Failed(UpdateCause.NETWORK)
-        else -> Fetch.Failed(UpdateCause.NETWORK)
+        else -> if (response.rateLimited) Fetch.Limited(retryAt(response)) else Fetch.Failed(UpdateCause.NETWORK)
     }
 
     private fun retryAt(response: Response): Long {
-        response.retryAfter?.toLongOrNull()?.let { return clock() + it * 1000 }
-        response.header("X-RateLimit-Reset")?.toLongOrNull()?.let { return it * 1000 }
-        return clock() + 3_600_000
+        val now = clock()
+        val wait = response.millis("Retry-After") ?: response.millis("X-RateLimit-Reset")?.let { it - now } ?: 3_600_000
+        return now + wait.coerceAtMost(UpdateController.DAY_MS)
     }
+
+    private fun Response.millis(header: String) = header(header)?.toLongOrNull()?.takeIf { it >= 0 }?.let(TimeUnit.SECONDS::toMillis)
 
     companion object {
         private const val MAX_BODY_BYTES = 2 * 1024 * 1024

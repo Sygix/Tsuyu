@@ -20,5 +20,5 @@ internal fun Response.bytesWithin(limit: Int): ByteArray? {
     return if (source.request(limit + 1L)) null else source.readByteArray()
 }
 
-internal val Response.quotaSpent get() = header("X-RateLimit-Remaining") == "0"
-internal val Response.retryAfter get() = header("Retry-After")
+internal val Response.rateLimited
+    get() = code == 429 || code == 403 && (header("X-RateLimit-Remaining") == "0" || header("Retry-After") != null)

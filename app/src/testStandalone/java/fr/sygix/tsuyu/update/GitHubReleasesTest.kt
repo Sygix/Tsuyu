@@ -47,12 +47,14 @@ class GitHubReleasesTest {
         }
     }
 
-    @Test fun aLimitIsA429OrA403WithoutRemainingQuota() {
+    @Test fun aLimitIsA429OrA403WithoutRemainingQuotaOrWithARetryTime() {
         val inOneHour = Fetch.Limited(NOW + 3_600_000)
         assertEquals(inOneHour, fetch(Answer(429)))
         assertEquals(inOneHour, fetch(Answer(403, headers = mapOf("X-RateLimit-Remaining" to "0"))))
+        assertEquals(Fetch.Limited(NOW + 60_000), fetch(Answer(403, headers = mapOf("X-RateLimit-Remaining" to "12", "Retry-After" to "60"))))
+        assertEquals(inOneHour, fetch(Answer(403, headers = mapOf("Retry-After" to "soon"))))
         assertEquals(Fetch.Failed(UpdateCause.NETWORK), fetch(Answer(403)))
-        assertEquals(Fetch.Failed(UpdateCause.NETWORK), fetch(Answer(403, headers = mapOf("X-RateLimit-Remaining" to "12", "Retry-After" to "60"))))
+        assertEquals(Fetch.Failed(UpdateCause.NETWORK), fetch(Answer(403, headers = mapOf("X-RateLimit-Remaining" to "12", "X-RateLimit-Reset" to "5000"))))
     }
 
     @Test fun theRetryTimeComesFromRetryAfterThenTheResetThenOneHour() {
@@ -60,8 +62,20 @@ class GitHubReleasesTest {
             mapOf("Retry-After" to "60", "X-RateLimit-Reset" to "5000") to NOW + 60_000,
             mapOf("X-RateLimit-Reset" to "5000") to 5_000_000L,
             mapOf("Retry-After" to "Tue, 22 Dec 2026 10:00:00 GMT", "X-RateLimit-Reset" to "5000") to 5_000_000L,
+            mapOf("Retry-After" to "-60", "X-RateLimit-Reset" to "5000") to 5_000_000L,
             mapOf("Retry-After" to "soon", "X-RateLimit-Reset" to "later") to NOW + 3_600_000,
+            mapOf("Retry-After" to "-60", "X-RateLimit-Reset" to "-1") to NOW + 3_600_000,
         )) assertEquals("$headers", Fetch.Limited(retryAt), fetch(Answer(429, headers = headers)))
+    }
+
+    @Test fun theRetryTimeIsAtMostOneDayAway() {
+        val day = 86_400L
+        val resetInOneDay = NOW / 1000 + day
+        for ((header, seconds) in listOf("Retry-After" to day, "X-RateLimit-Reset" to resetInOneDay)) {
+            for (value in listOf(seconds, seconds + 1, Long.MAX_VALUE)) {
+                assertEquals("$header: $value", Fetch.Limited(NOW + day * 1000), fetch(Answer(429, headers = mapOf(header to "$value"))))
+            }
+        }
     }
 
     @Test fun timeoutsAndDroppedConnectionsAreToldApart() {

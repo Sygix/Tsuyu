@@ -489,6 +489,37 @@ class UpdateControllerTest {
         assertTrue(UpdateController.due(UpdateSaved(checkedAt = now + hour), now))
     }
 
+    @Test fun aLimitAnnouncedOnlyByRetryAfterBlocksAutomaticChecksButNotManualOnes() = runTest {
+        val transport = ScriptedTransport(
+            Answer(403, headers = mapOf("X-RateLimit-Remaining" to "12", "Retry-After" to "7200")),
+            Answer(body = "[]".byteInputStream()),
+            Answer(body = "[]".byteInputStream()),
+        )
+        val limited = UpdateController(storage, GitHubReleases("Tsuyu", { now }, transport.client), files, host, { now }, direct)
+        val retryAt = now + 2 * hour
+        limited.check(manual = false)
+        assertEquals("LIMITED", limited.state.value.result)
+        assertEquals(retryAt, storage.saved.retryAt)
+        storage.saved = storage.saved.copy(checkedAt = null)
+        now = retryAt - 1
+        limited.check(manual = false)
+        assertEquals(1, transport.sent.size)
+        limited.check(manual = true)
+        assertEquals(2, transport.sent.size)
+        storage.saved = storage.saved.copy(checkedAt = null)
+        now = retryAt
+        limited.check(manual = false)
+        assertEquals(3, transport.sent.size)
+    }
+
+    @Test fun aStoredRetryTimeMoreThanADayAwayDoesNotBlockAutomaticChecks() {
+        val day = UpdateController.DAY_MS
+        assertFalse(UpdateController.due(UpdateSaved(retryAt = now + day), now))
+        assertTrue(UpdateController.due(UpdateSaved(retryAt = now + day + 1), now))
+        assertTrue(UpdateController.due(UpdateSaved(retryAt = Long.MAX_VALUE), now))
+        assertFalse(UpdateController.due(UpdateSaved(checkedAt = now - hour, retryAt = Long.MAX_VALUE), now))
+    }
+
     @Test fun failedCheckKeepsTheKnownOfferAndRecordsItsCause() = runTest {
         controller.check(manual = true)
         fetched = Fetch.Failed(UpdateCause.NETWORK)

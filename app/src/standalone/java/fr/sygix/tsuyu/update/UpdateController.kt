@@ -409,7 +409,7 @@ class UpdateController(
 
         fun due(saved: UpdateSaved, now: Long): Boolean {
             val checked = saved.checkedAt
-            return (checked == null || checked > now || now - checked >= DAY_MS) && now >= saved.retryAt
+            return (checked == null || checked > now || now - checked >= DAY_MS) && (now >= saved.retryAt || saved.retryAt - now > DAY_MS)
         }
     }
 }
