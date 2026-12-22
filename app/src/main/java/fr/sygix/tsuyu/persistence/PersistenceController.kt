@@ -40,7 +40,7 @@ class PersistenceController(
     private val store: PersistenceStorage,
     private val coordinator: StartCoordinator,
     private val server: () -> ITsuyuServer?,
-    private val io: BoundedIo = BoundedIo(),
+    private val io: BoundedIo,
     private val scheduleKeyRefresh: suspend () -> Unit = {},
     private val currentEvent: (String) -> Boolean = { true },
     private val renewKey: suspend (awaiting: () -> Unit) -> Unit = {},

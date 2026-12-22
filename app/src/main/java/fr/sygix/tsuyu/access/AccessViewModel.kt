@@ -62,7 +62,7 @@ class AccessViewModel(
     private val context: Context,
     private val server: () -> ITsuyuServer?,
     private val token: String?,
-    private val io: BoundedIo = BoundedIo(),
+    private val io: BoundedIo,
     ended: Flow<ConsentEnd> = emptyFlow(),
     accessRevisions: Flow<Long> = emptyFlow(),
     serverUpdates: Flow<ITsuyuServer?> = emptyFlow(),

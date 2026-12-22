@@ -8,7 +8,7 @@ Feature after feature, the app and server code drifted from the original structu
 
 App (`:app`), each step shipping a working app:
 
-- **P1 – Graph and dead resources:** remove the unused strings `access_revoke_effect`, `access_revoke_named` and `diagnostics_allowed` in all five languages; replace the graph's fully qualified names with imports; build one shared `BoundedIo` and the workers' runners, `CatalogStore` and `GitHubCatalog` in `TsuyuGraph` only.
+- **P1 – Graph and dead resources:** remove the unused strings `access_revoke_effect`, `access_revoke_named` and `diagnostics_allowed` in all five languages; replace the graph's fully qualified names with imports; build the `BoundedIo` pools (one shared by the start path and the update host, separate ones for work a frozen server must not block), the workers' runners, `CatalogStore` and `GitHubCatalog` in `TsuyuGraph` only.
 - **P2 – Shared helpers:** `BoundedIo.attempt(timeout): Result<T>` at the ViewModel boundaries, one `tsuyuViewModel { graph -> }` helper instead of the seven factory call sites, `RestartEvents.now(context)` instead of the inline boot-count and update-time reads.
 - **P3 – One focus policy:** `FocusPolicy.neighbour(wanted, before, after, fallback)` with pure tests replaces the four fallback algorithms in Home, Access, Diagnostics and Discovery.
 - **P4 – Routing out of activities:** Home, Persistence and Diagnostics emit one-shot navigation events from their ViewModels; `HomeViewModel` loses its test-only defaults and the null-`manual` path; `AccessUi.presentation` becomes lazy; `CatalogSource.entries` is stored instead of rebuilt.

@@ -51,7 +51,7 @@ internal data class DiagnosticsUi(
 internal class DiagnosticsViewModel(
     private val servers: StateFlow<ITsuyuServer?>,
     private val label: (String) -> String,
-    private val io: BoundedIo = BoundedIo(),
+    private val io: BoundedIo,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(DiagnosticsUi())
     val ui = mutable.asStateFlow()

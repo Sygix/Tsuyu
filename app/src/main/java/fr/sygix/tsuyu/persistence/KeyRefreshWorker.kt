@@ -15,8 +15,6 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import fr.sygix.tsuyu.TsuyuGraph
 import fr.sygix.tsuyu.start.Phase
-import fr.sygix.tsuyu.start.LocalAdbClient
-import fr.sygix.tsuyu.start.BoundedIo
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
@@ -24,14 +22,10 @@ class KeyRefreshWorker(context: Context, parameters: WorkerParameters) : Corouti
     override suspend fun doWork(): Result {
         val graph = TsuyuGraph.get(applicationContext)
         if (graph.coordinator.state.value.phase in listOf(Phase.CONNECTING, Phase.AUTHORIZING, Phase.LAUNCHING)) return Result.success()
-        val io = BoundedIo()
-        val adb = LocalAdbClient(applicationContext, io)
         val generation = inputData.getLong("generation", 0)
         return try {
             val result = graph.activation.activate(generation) {
-                KeyRefreshRunner(graph.persistence, graph.settings, adb::refreshKey, io, report = {
-                    Log.e("Tsuyu", "ADB key refresh failed", it)
-                }).run(generation)
+                graph.keyRefreshRunner.run(generation)
             }
             when (result) {
                 KeyRefreshResult.SUCCESS, null -> Result.success()

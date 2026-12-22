@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
 enum class RestartResult { SUCCESS, FAILURE, RETRY, SKIPPED }
-class RestartRunner(private val store: PersistenceStorage, private val coordinator: StartCoordinator, private val settings: SystemSettings, private val clock: () -> Long, private val io: BoundedIo = BoundedIo()) {
+class RestartRunner(private val store: PersistenceStorage, private val coordinator: StartCoordinator, private val settings: SystemSettings, private val clock: () -> Long, private val io: BoundedIo) {
     suspend fun run(event: String, generation: Long = 0): RestartResult {
         var record: RestartRecord? = null
         try {

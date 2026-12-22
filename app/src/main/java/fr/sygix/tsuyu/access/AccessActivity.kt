@@ -32,7 +32,7 @@ class AccessActivity : LocalizedActivity() {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
                 return AccessViewModel(
-                    applicationContext, { graph.broker.server.value }, token,
+                    applicationContext, { graph.broker.server.value }, token, graph.screenIo(),
                     ended = graph.requestEnded, accessRevisions = graph.accessRevision, serverUpdates = graph.broker.server,
                     fromDiagnostics = intent.getBooleanExtra(FROM_DIAGNOSTICS, false),
                 ) as T

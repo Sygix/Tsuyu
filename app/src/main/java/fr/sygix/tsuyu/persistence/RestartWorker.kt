@@ -6,7 +6,6 @@
 package fr.sygix.tsuyu.persistence
 
 import android.content.Context
-import android.os.SystemClock
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import fr.sygix.tsuyu.TsuyuGraph
@@ -20,7 +19,7 @@ class RestartWorker(context: Context, parameters: WorkerParameters) : CoroutineW
         if (!RestartEvents.current(event, boot, update)) return Result.success()
         val generation = inputData.getLong("generation", 0)
         val result = graph.activation.activate(generation) {
-            RestartRunner(graph.persistence, graph.coordinator, graph.settings, SystemClock::elapsedRealtime).run(event, generation)
+            graph.restartRunner.run(event, generation)
         }
         return when (result) {
             RestartResult.SUCCESS, RestartResult.SKIPPED, null -> Result.success()

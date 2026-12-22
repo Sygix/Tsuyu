@@ -11,11 +11,11 @@ import android.content.Context
 import android.content.Intent
 import fr.sygix.tsuyu.TsuyuGraph
 import fr.sygix.tsuyu.ipc.ITsuyuServer
-import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.update.AndroidUpdateFiles
 import fr.sygix.tsuyu.update.AndroidUpdateHost
 import fr.sygix.tsuyu.update.ForegroundTracker
 import fr.sygix.tsuyu.update.GitHubReleases
+import fr.sygix.tsuyu.update.ReleaseSource
 import fr.sygix.tsuyu.update.UpdateActivity
 import fr.sygix.tsuyu.update.UpdateController
 import fr.sygix.tsuyu.update.UpdateStore
@@ -23,11 +23,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
-class StandaloneDistribution(context: Context, private val graph: TsuyuGraph) : Distribution {
+class StandaloneDistribution(
+    context: Context,
+    private val graph: TsuyuGraph,
+    releases: (String) -> ReleaseSource = { GitHubReleases(it) },
+) : Distribution {
     private val tracker = ForegroundTracker().also { (context.applicationContext as Application).registerActivityLifecycleCallbacks(it) }
     private val storage = UpdateStore(context)
-    val host = AndroidUpdateHost(context, graph.coordinator, graph.activation, { graph.broker.server.value }, graph.broker::authenticateServer, tracker, storage, BoundedIo())
-    val updates = UpdateController(storage, GitHubReleases("Tsuyu/${host.installedVersion}"), AndroidUpdateFiles(context), host)
+    val host = AndroidUpdateHost(context, graph.coordinator, graph.activation, { graph.broker.server.value }, graph.broker::authenticateServer, tracker, storage, io = graph.io, commitIo = graph.updateCommitIo)
+    val updates = UpdateController(storage, releases("Tsuyu/${host.installedVersion}"), AndroidUpdateFiles(context), host, io = graph.updateIo)
     override val offersUpdates = true
     override val notice = updates.notice
     override val updateBlocked = updates.state.map { it.blocked }

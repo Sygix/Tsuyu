@@ -22,7 +22,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.sync.withLock
 
-class StartCoordinator(private val settings: SystemSettings, private val server: ServerAccess, private val launcher: ServerLauncher, private val io: BoundedIo = BoundedIo(), private val report: (Exception) -> Unit = {}) {
+class StartCoordinator(private val settings: SystemSettings, private val server: ServerAccess, private val launcher: ServerLauncher, private val io: BoundedIo, private val report: (Exception) -> Unit = {}) {
     private val mutex = Mutex()
     private val starting = AtomicBoolean(false)
     private val mutable = MutableStateFlow(StartState())

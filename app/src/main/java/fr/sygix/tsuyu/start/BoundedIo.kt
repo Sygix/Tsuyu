@@ -11,8 +11,8 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
-open class BoundedIo {
-    private val workers = ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS, ArrayBlockingQueue(2)).apply { allowCoreThreadTimeOut(true) }
+open class BoundedIo(threads: Int = 2, queue: Int = 2) {
+    private val workers = ThreadPoolExecutor(threads, threads, 30, TimeUnit.SECONDS, ArrayBlockingQueue(queue)).apply { allowCoreThreadTimeOut(true) }
     open suspend fun <T> call(timeout: Long, cancel: () -> Unit = {}, block: () -> T): T = withTimeout(timeout) {
         suspendCancellableCoroutine { continuation ->
             val task = try { workers.submit {

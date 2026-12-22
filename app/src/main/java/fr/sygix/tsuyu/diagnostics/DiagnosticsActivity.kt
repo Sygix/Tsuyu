@@ -28,7 +28,7 @@ internal class DiagnosticsActivity : LocalizedActivity() {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val manager = applicationContext.packageManager
                 @Suppress("UNCHECKED_CAST")
-                return DiagnosticsViewModel(graph.broker.server, { manager.getApplicationInfo(it, 0).loadLabel(manager).toString() }) as T
+                return DiagnosticsViewModel(graph.broker.server, { manager.getApplicationInfo(it, 0).loadLabel(manager).toString() }, graph.screenIo()) as T
             }
         })[DiagnosticsViewModel::class.java]
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { model.observe() } }

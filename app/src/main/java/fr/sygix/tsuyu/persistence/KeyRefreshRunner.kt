@@ -21,7 +21,7 @@ class KeyRefreshRunner(
     private val store: PersistenceStorage,
     private val settings: SystemSettings,
     private val refresh: suspend () -> Unit,
-    private val io: BoundedIo = BoundedIo(),
+    private val io: BoundedIo,
     private val report: (Exception) -> Unit = {},
 ) {
     suspend fun run(generation: Long = 0): KeyRefreshResult {

@@ -61,7 +61,7 @@ class UpdateController(
     private val files: UpdateFiles,
     private val host: UpdateHost,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val io: BoundedIo = BoundedIo(),
+    private val io: BoundedIo,
 ) {
     private val mutable = MutableStateFlow(UpdateUi(installed = host.installedVersion))
     val state = mutable.asStateFlow()

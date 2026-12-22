@@ -58,9 +58,9 @@ class AndroidUpdateHost(
     private val authenticateServer: (Int) -> Unit,
     private val tracker: ForegroundTracker,
     private val storage: UpdateStorage,
-    private val io: BoundedIo = BoundedIo(),
+    private val io: BoundedIo,
+    private val commitIo: BoundedIo,
 ) : UpdateHost {
-    private val commitIo = BoundedIo()
     private val info get() = context.packageManager.getPackageInfo(context.packageName, 0)
     override val installed: Long get() = info.longVersionCode
     override val installedVersion: String get() = info.versionName.orEmpty()

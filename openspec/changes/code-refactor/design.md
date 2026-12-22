@@ -37,15 +37,23 @@ These files are taken from Shizuku and carry the "Modified by Sygix from …" he
 
 Other code may call them with new arguments only where their existing signatures already allow it. The AIDL files are not edited; the legacy manager methods `confirm`, `revoke`, `resetRefusal` and `installUpdate` stay, as `multi-store-distribution` decided.
 
-### 1. One graph, one shared `BoundedIo` (P1)
+### 1. One graph, one shared `BoundedIo` for the start path and the update host (P1)
 
-`TsuyuGraph` becomes the only place that builds long-lived objects: the shared `io`, `RestartRunner`, `KeyRefreshRunner` (with the adb client it uses), `CatalogStore` and `GitHubCatalog`. Workers and activities read them from the graph, and the standalone distribution, built by `createDistribution(context, graph)`, takes the graph's I/O instead of creating its own. Every `= BoundedIo()` default parameter goes away, so a missed construction fails to compile.
+`TsuyuGraph` becomes the only place that builds long-lived objects: the I/O pools, `RestartRunner`, `KeyRefreshRunner` (with the adb client it uses), `CatalogStore` and `GitHubCatalog`. Workers and activities read them from the graph, and the standalone distribution, built by `createDistribution(context, graph)`, takes the graph's pools instead of creating its own. Every `= BoundedIo()` default parameter goes away, so a missed construction fails to compile.
 
-Today each feature has its own two-thread pool with a two-task queue, and a full pool fails fast with `Failure.BUSY`. Merging them into one two-thread pool would make that failure reachable where it is not today. The shared instance therefore takes explicit `threads` and `queue` parameters and the graph sizes it at 4 threads and 8 queued tasks. `AndroidUpdateHost.commitIo` stays a separate graph-owned instance named `updateCommitIo`: the install call holds a worker for up to 180 s while the commit handoff must still run. `LanguageWriteBarrier` also keeps its own instance: it is a process-wide barrier held by `AppLanguageGateway`'s companion and serializes platform locale writes independently of the graph.
+Today each feature has its own two-thread pool with a two-task queue, and a full pool fails fast with `Failure.BUSY`. The shared `io` replaces two of them: the graph's own, used by the start path, manual stop and persistence, and the one behind `AndroidUpdateHost`'s calls to the server. `BoundedIo` takes explicit `threads` and `queue` parameters, and `io` has 4 threads and 4 queued tasks, the sum of the two pools it replaces, so everything they could hold together still fits without `Failure.BUSY`. Three threads are not enough: an installation holds one for up to 180 s and needs a second for its commit checks, and a key renewal can hold a third for up to 125 s while a start or a refresh must still run. `AndroidUpdateHost.commitIo` stays a separate graph-owned instance named `updateCommitIo`: the commit handoff must run while the install call holds its worker. `LanguageWriteBarrier` also keeps its own instance: it is a process-wide barrier held by `AppLanguageGateway`'s companion and serializes platform locale writes independently of the graph.
+
+**Isolation rule:** work that does not depend on the server, and the start path that recovers it, must not share threads with other features' calls that can hang on the server. A timeout cannot interrupt a binder transaction, so when the server stops answering without dying, each call to it keeps its thread until the server answers or dies, and a full pool times out everything else on it. The graph therefore also provides, each with 2 threads and 2 queued tasks as before this change:
+
+- `updateIo` for `UpdateController`'s release check, download and local reads.
+- `workerIo` for `RestartRunner`'s settings read and all of `KeyRefreshRunner`, adb client included.
+- `screenIo()`, a new instance for each `AccessViewModel` and `DiagnosticsViewModel`. One instance shared by every visit would let calls stuck from an earlier visit block the next one, which today starts with free threads.
+
+The start path, manual stop and persistence share `io` with their own server calls, as they already did. A start or a stop checks that the server is ready before doing anything else to it, so a frozen server times them out in any case, and they recover when it answers or dies. The update host's calls are the one exception to the rule: they depend on the server and join that pool, because the update mutex runs them one at a time, apart from the commit checks and the readiness check behind the update buttons.
 
 The graph's fully qualified names become imports; nothing else in it changes.
 
-Alternative considered: one `BoundedIo` per feature built by the graph. It keeps the duplication this change removes and still leaves one pool per feature in the same process.
+Alternative considered: a single pool for everything. It is simpler, but a frozen server then breaks the update check, the key refresh and the automatic restart, which work today.
 
 ### 2. `attempt`, `tsuyuViewModel` and `RestartEvents.now` (P2)
 
@@ -136,7 +144,7 @@ This step is high risk, so it is a task group on its own with emulator or TV che
 
 ## Risks / Trade-offs
 
-- [A shared pool changes saturation behavior] → Sized above any single old pool, `updateCommitIo` kept separate, and a test runs a blocked long call, a start and a ViewModel read concurrently without `BUSY`.
+- [A shared pool changes saturation behavior] → `io` has the threads and queue of the two pools it replaces, everything else is isolated per §1, and tests fill `io` or hang the server while a start, an update check, both background runners and a new visit to Access and Diagnostics must still complete.
 - [Navigation events lost or duplicated across lifecycle] → Buffered channel, collected under `STARTED`; Robolectric tests recreate and stop the activity between emit and collect.
 - [Skipping a flow's first value misses a real change between `onCreate` and `onResume`] → `onResume` reads the current state anyway, so the change is still shown; the counting test covers it.
 - [ServerMain split breaks start, handoff, update or reconnect] → Separate task group, pure tests for args and link, and emulator or TV checks of all four paths before the group is done.

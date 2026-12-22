@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import fr.sygix.tsuyu.TsuyuGraph
 import fr.sygix.tsuyu.language.LocalizedActivity
 
 class DiscoveryActivity : LocalizedActivity() {
@@ -24,8 +25,9 @@ class DiscoveryActivity : LocalizedActivity() {
         super.onCreate(savedInstanceState)
         val saved = savedInstanceState?.getBundle("discovery-external-return")
         val restored = saved?.getString("entry")?.let { DiscoveryReturn(it, saved.getStringArrayList("fallbacks").orEmpty()) }
+        val graph = TsuyuGraph.get(this)
         val factory = viewModelFactory {
-            initializer { DiscoveryViewModel(CatalogStore(applicationContext), GitHubCatalog(), restored) }
+            initializer { DiscoveryViewModel(graph.catalogStore, graph.catalogReader, restored) }
         }
         model = ViewModelProvider(this, factory)[DiscoveryViewModel::class.java]
         returningFromPage = restored

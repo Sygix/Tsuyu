@@ -6,22 +6,49 @@
 package fr.sygix.tsuyu
 
 import android.content.Context
+import android.os.DeadObjectException
+import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
+import fr.sygix.tsuyu.access.ConsentStorage
+import fr.sygix.tsuyu.discovery.CatalogStore
+import fr.sygix.tsuyu.discovery.GitHubCatalog
+import fr.sygix.tsuyu.distribution.Distribution
+import fr.sygix.tsuyu.distribution.createDistribution
+import fr.sygix.tsuyu.ipc.ConsentEnd
 import fr.sygix.tsuyu.persistence.ActivationPolicy
+import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
+import fr.sygix.tsuyu.persistence.KeyRefreshRunner
 import fr.sygix.tsuyu.persistence.KeyRefreshWorker
+import fr.sygix.tsuyu.persistence.PersistenceController
+import fr.sygix.tsuyu.persistence.PersistenceStore
+import fr.sygix.tsuyu.persistence.RestartEvents
+import fr.sygix.tsuyu.persistence.RestartRunner
 import fr.sygix.tsuyu.start.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 class TsuyuGraph private constructor(private val context: Context) {
-    val consent = fr.sygix.tsuyu.access.ConsentStorage(context)
-    val persistence = fr.sygix.tsuyu.persistence.PersistenceStore(context)
+    val consent = ConsentStorage(context)
+    val persistence = PersistenceStore(context)
     val activation = ActivationPolicy(persistence) { Log.e("Tsuyu", "Automatic activation policy unavailable", it) }
-    val requestEnded = kotlinx.coroutines.flow.MutableSharedFlow<fr.sygix.tsuyu.ipc.ConsentEnd>(extraBufferCapacity = 16)
-    val accessRevision = kotlinx.coroutines.flow.MutableStateFlow(0L)
-    val compatibility = kotlinx.coroutines.flow.MutableStateFlow(true)
+    val requestEnded = MutableSharedFlow<ConsentEnd>(extraBufferCapacity = 16)
+    val accessRevision = MutableStateFlow(0L)
+    val compatibility = MutableStateFlow(true)
     val broker = ServerBroker(context)
     val settings = AndroidSettings(context)
-    private val io = BoundedIo()
+    internal val io = BoundedIo(threads = 4, queue = 4)
+    internal fun screenIo() = BoundedIo()
+    internal val updateIo = BoundedIo()
+    internal val updateCommitIo = BoundedIo()
+    private val workerIo = BoundedIo()
     val coordinator = StartCoordinator(settings, ServerReadiness(io) {
         val server = broker.server.value
         try {
@@ -31,29 +58,33 @@ class TsuyuGraph private constructor(private val context: Context) {
                 server.isReady -> ServerStatus.READY
                 else -> ServerStatus.PENDING
             }
-        } catch (gone: android.os.DeadObjectException) {
-            android.util.Log.w("Tsuyu", "Server died during status check", gone)
+        } catch (gone: DeadObjectException) {
+            Log.w("Tsuyu", "Server died during status check", gone)
             ServerStatus.ABSENT
         }
     }, AuthorizationRecordingLauncher(LocalAdbLauncher(context, broker, io)) {
-        persistence.keyRefreshed(fr.sygix.tsuyu.persistence.KeyRefreshOutcome.CURRENT)
-    }, io) { failure -> android.util.Log.e("Tsuyu", "Startup operation failed", failure) }
+        persistence.keyRefreshed(KeyRefreshOutcome.CURRENT)
+    }, io) { failure -> Log.e("Tsuyu", "Startup operation failed", failure) }
     private val shutdown = ServerShutdown(io) { broker.server.value }
     suspend fun stopReplacedServer() = shutdown.stop()
     private suspend fun scheduleKeyRefresh() = activation.scheduleIfEnabled { KeyRefreshWorker.schedule(context, it) }
-    val persistenceController = fr.sygix.tsuyu.persistence.PersistenceController(persistence, coordinator, { broker.server.value }, io,
+    val persistenceController = PersistenceController(persistence, coordinator, { broker.server.value }, io,
         scheduleKeyRefresh = ::scheduleKeyRefresh,
         renewKey = { awaiting -> LocalAdbClient(context, io).renewKey(awaiting) },
-        cancelKeyRefresh = { fr.sygix.tsuyu.persistence.KeyRefreshWorker.cancel(context) },
+        cancelKeyRefresh = { KeyRefreshWorker.cancel(context) },
         activation = activation,
         currentEvent = { event ->
-            fr.sygix.tsuyu.persistence.RestartEvents.current(event,
-                android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT),
+            RestartEvents.current(event,
+                Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT),
                 context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime)
         },
     )
-    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default +
-        kotlinx.coroutines.CoroutineExceptionHandler { _, failure -> android.util.Log.e("Tsuyu", "Background operation failed", failure) })
+    internal val restartRunner = RestartRunner(persistence, coordinator, settings, SystemClock::elapsedRealtime, workerIo)
+    internal val keyRefreshRunner = KeyRefreshRunner(persistence, settings, LocalAdbClient(context, workerIo)::refreshKey, workerIo, report = { Log.e("Tsuyu", "ADB key refresh failed", it) })
+    internal val catalogStore by lazy { CatalogStore(context) }
+    internal val catalogReader by lazy { GitHubCatalog() }
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default +
+        CoroutineExceptionHandler { _, failure -> Log.e("Tsuyu", "Background operation failed", failure) })
     val manualService = ManualService(coordinator, activation, broker.server, shutdown, scope, io,
         onPause = { KeyRefreshWorker.cancel(context) },
         onResume = ::scheduleKeyRefresh,
@@ -64,13 +95,13 @@ class TsuyuGraph private constructor(private val context: Context) {
         scope.launch {
             try {
                 scheduleKeyRefresh()
-            } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
-                android.util.Log.e("Tsuyu", "ADB key refresh scheduling timed out", timeout)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-            catch (failure: Exception) { android.util.Log.e("Tsuyu", "ADB key refresh scheduling failed", failure) }
+            } catch (timeout: TimeoutCancellationException) {
+                Log.e("Tsuyu", "ADB key refresh scheduling timed out", timeout)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { Log.e("Tsuyu", "ADB key refresh scheduling failed", failure) }
         }
     }
-    val distribution: fr.sygix.tsuyu.distribution.Distribution = fr.sygix.tsuyu.distribution.createDistribution(context, this)
+    val distribution: Distribution = createDistribution(context, this)
     companion object {
         @Volatile private var graph: TsuyuGraph? = null
         fun get(context: Context): TsuyuGraph = graph ?: synchronized(this) {
