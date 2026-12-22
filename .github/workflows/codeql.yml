@@ -49,6 +49,8 @@ jobs:
           packages: 'platforms;android-37.1 build-tools;37.0.0'
       - if: matrix.build-mode == 'manual'
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: 1
       - if: matrix.build-mode == 'manual'
         run: ./gradlew compileDebugUnitTestKotlin --no-daemon
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
