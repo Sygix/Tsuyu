@@ -27,7 +27,7 @@ object ServerMain {
     }
     internal fun socketName(userId: Int, token: String): String {
         val digest = java.security.MessageDigest.getInstance("SHA-256").digest(token.toByteArray())
-        return "$PACKAGE.server.$userId." + digest.joinToString("") { "%02x".format(it) }.take(32)
+        return "$PACKAGE.server.$userId." + digest.toHexString().take(32)
     }
     private fun run(arguments: Array<String>) {
         check(Os.getuid() == 2000) { "Shell uid required" }

@@ -45,18 +45,16 @@ internal class ClientIdentity(private val deadline: Deadline, private val lookup
                 packageChanged(intent)
             }
         }
-        val registering = AtomicBoolean()
+        val claimed = AtomicBoolean()
         return {
             if (!observing) {
                 try {
                     deadline.call(Deadline.Use.IDENTITY) {
-                        if (!observing && registering.compareAndSet(false, true)) {
+                        if (claimed.compareAndSet(false, true)) {
                             try {
-                                if (!observing) {
-                                    register(receiver, filter, userId)
-                                    observing = true
-                                }
-                            } finally { registering.set(false) }
+                                register(receiver, filter, userId)
+                                observing = true
+                            } finally { claimed.set(observing) }
                         }
                     }
                 } catch (cancelled: InterruptedException) {
@@ -84,7 +82,7 @@ internal class ClientIdentity(private val deadline: Deadline, private val lookup
             check(installation.uid == uid)
             installations[name] = installation
             requireNotNull(info.signingInfo).apkContentsSigners.map {
-                MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { byte -> "%02x".format(byte) }
+                MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).toHexString()
             }.sorted().joinToString(":")
         }
         InstalledClientGroup(AccessGroup(uid, members), installations)

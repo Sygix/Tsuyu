@@ -16,12 +16,14 @@ import java.io.FileDescriptor
 import kotlin.system.exitProcess
 
 object ProcessSupervisor {
+    private val SOCKET_NAME = Regex("fr\\.sygix\\.tsuyu\\.process\\.[a-f0-9]{32}")
+
     @JvmStatic
     fun main(args: Array<String>) {
         try {
             check(Os.getuid() == 2000)
             HiddenApiAccess.enable()
-            require(args.size == 1 && args[0].matches(Regex("fr\\.sygix\\.tsuyu\\.process\\.[a-f0-9]{32}")))
+            require(args.size == 1 && args[0].matches(SOCKET_NAME))
             Os.setsid()
             LocalSocket().use { socket ->
                 Deadline().use { LocalSocketConnection.connect(socket, args[0], it) }

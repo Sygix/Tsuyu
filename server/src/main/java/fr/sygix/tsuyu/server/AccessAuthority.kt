@@ -46,7 +46,6 @@ class AccessAuthority(
         decisions.any { it.group.uid == group.uid && it.group != group }
 
     fun allowed(uid: Int): Boolean = decision(uid)?.allowed == true
-    fun rationale(uid: Int): Boolean = decision(uid)?.allowed == false
     @Synchronized fun decide(uid: Int, allowed: Boolean) {
         val group = resolve(uid)
         write(read().filterNot { it.group.uid == uid } + AccessDecision(group, allowed))

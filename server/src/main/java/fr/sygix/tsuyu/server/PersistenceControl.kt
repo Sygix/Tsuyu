@@ -61,7 +61,7 @@ class PersistenceControl(
         val result = try { commands.execute(appops("get", uid)) }
         catch (failure: Exception) { return Preparation.FAILED }
         if (result.timeout) return Preparation.TIMEOUT
-        if (Regex("unknown (operation|op)|not a valid op", RegexOption.IGNORE_CASE).containsMatchIn(result.output)) return Preparation.UNSUPPORTED
+        if (UNKNOWN_OP.containsMatchIn(result.output)) return Preparation.UNSUPPORTED
         if (result.exit != 0) {
             return if (result.output.contains("SecurityException") || result.output.contains("Permission denied", true)) {
                 Preparation.DENIED
@@ -98,6 +98,7 @@ class PersistenceControl(
         return status()
     }
     companion object {
+        private val UNKNOWN_OP = Regex("unknown (operation|op)|not a valid op", RegexOption.IGNORE_CASE)
         private val MODE = Regex("AUTO_START:\\s*(allow|ignore|deny|default|foreground)", RegexOption.IGNORE_CASE)
         private const val UID_OPTION_SDK = 29
     }

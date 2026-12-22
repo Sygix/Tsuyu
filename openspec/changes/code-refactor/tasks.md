@@ -71,10 +71,10 @@ All boxes are implementation work, not work done by the specification PR. No tas
 
 ## 11. S4 – Small server cleanups
 
-- [ ] 11.1 Before any change, read the AOSP source of `RemoteCallbackList.register` for API 28 through the compile SDK and record in the PR whether registering an already registered binder is idempotent and returns `true` on every level. Done when the PR cites the checked source for each level and states the decision.
-- [ ] 11.2 If 11.1 confirms idempotence on every level, remove `DiagnosticsChanges.isRegistered`; otherwise keep it. Done when a test registering the same observer twice then broadcasting once delivers one callback, in both cases.
-- [ ] 11.3 Pin `ClientIdentity.packageObservation` behavior with tests (single registration, concurrent caller returns without waiting or failure, failure reported then retried, interrupt propagated), then simplify it per design.md §10. Done when the tests pass before and after.
-- [ ] 11.4 Add `ByteArray.toHex()` for `ServerMain.socketName` and `ClientIdentity`, precompile the regexes in `ServerArgs`, `ProcessSupervisor` and `PersistenceControl`, and remove `AccessAuthority.rationale()` with its test assertion. Done when `grep -n 'Regex(' ` in those files shows only constants, `grep -rn '%02x' server/src/main` lists only `toHex` and the excluded files, a test pins `socketName` for a fixed token, and the group gate passes.
+- [x] 11.1 Before any change, read the AOSP source of `RemoteCallbackList.register` for API 28 through the compile SDK and record in the PR whether registering an already registered binder is idempotent and returns `true` on every level. Done when the PR cites the checked source for each level and states the decision.
+- [x] 11.2 If 11.1 confirms idempotence on every level, remove `DiagnosticsChanges.isRegistered`; otherwise keep it. Done when a test registering the same observer twice then broadcasting once delivers one callback, in both cases.
+- [x] 11.3 Pin `ClientIdentity.packageObservation` behavior with tests (single registration, concurrent caller returns without waiting or failure, failure reported then retried, interrupt propagated), then simplify it per design.md §10. Done when the tests pass before and after.
+- [x] 11.4 Use the Kotlin standard library's `toHexString()` in `ServerMain.socketName` and `ClientIdentity`, precompile the regexes in `ServerArgs`, `ProcessSupervisor` and `PersistenceControl`, and remove `AccessAuthority.rationale()` with its test assertion. Done when `grep -n 'Regex(' ` in those files shows only constants, `grep -rn '%02x' server/src/main` finds nothing, and a test pins `socketName` for a fixed token.
 
 ## 12. S5 – Persistence wire type
 

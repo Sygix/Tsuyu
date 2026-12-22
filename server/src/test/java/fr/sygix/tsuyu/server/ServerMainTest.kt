@@ -18,4 +18,7 @@ class ServerMainTest {
         assertFalse(name.contains(token))
         assertTrue(name.startsWith("fr.sygix.tsuyu.server.0."))
     }
+    @Test fun handoffSocketNameKeepsTheFormatARunningServerListensOn() {
+        assertEquals("fr.sygix.tsuyu.server.10.3eb1bd439947eb762998e566ccc2e099", ServerMain.socketName(10, "0123456789abcdef0123456789abcdef"))
+    }
 }

@@ -140,7 +140,7 @@ This step is high risk, so it is a task group on its own with emulator or TV che
 ### 10. Small server cleanups (S4)
 
 - `ClientIdentity.packageObservation`: one single-flight registration instead of three nested `observing` checks. Behavior is pinned first: registered once, a concurrent caller returns the current state without waiting or reporting failure, a failure is reported and retried on the next call, an interrupt propagates.
-- One `ByteArray.toHex()` in `:server` for `ServerMain.socketName` and the signing digests in `ClientIdentity`.
+- The Kotlin standard library's `ByteArray.toHexString()` (lowercase by default) in `ServerMain.socketName` and for the signing digests in `ClientIdentity`, instead of formatting each byte by hand.
 - Regexes compiled once as constants in `ServerArgs`, `ProcessSupervisor` and `PersistenceControl`.
 - `AccessAuthority.rationale()` has no production caller; it is removed with its test assertion.
 - `DiagnosticsChanges.isRegistered` scans the list before `register`. It is removed only if the AOSP source of `RemoteCallbackList.register` for every supported API level (28 to the compile SDK) shows that registering an already registered binder is idempotent and returns `true`. The task records the checked source; if any level differs, the scan stays.

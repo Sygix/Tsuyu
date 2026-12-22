@@ -49,7 +49,6 @@ class AccessAuthorityTest {
         assertTrue(AccessAuthority({ group }, storage).allowed(group.uid))
         authority.decide(group.uid, false)
         assertFalse(authority.allowed(group.uid))
-        assertTrue(authority.rationale(group.uid))
     }
     @Test fun changedSignerMembershipAndUidReuseCannotInheritConsent() {
         val storage = Storage()
