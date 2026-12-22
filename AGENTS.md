@@ -140,10 +140,10 @@ Any other assumption about the device must be checked on the TV before it is spe
 ## CI and release
 - **`test`:** the required check for merging. `scripts/check-scope.sh` compares a PR with the default branch and picks what `scripts/run-checks.sh` runs:
   - `docs` (only documentation or `openspec/`): no Gradle, and the job still succeeds;
-  - `code` (only files in `src/main`, `src/standalone`, `src/test`, `src/testStandalone` or `src/testStore`, manifests excluded): `./gradlew test`;
+  - `code` (only files in `src/main`, `src/standalone`, `src/test`, `src/testStandalone` or `src/testStore`, manifests excluded): `./gradlew test`, with the store variant limited to the tests in `src/testStore`, since standalone already runs the shared ones;
   - `full` (anything else: Gradle files, keep rules, manifests, store sources, scripts, workflows, version): `./gradlew test assembleRelease bundleStoreRelease`, then `scripts/check-artifacts.sh` with its negative checks (`scripts/test-artifacts.sh`).
 
-  Every push to main is `full`, so R8, release lint and artifact failures that a `code` PR cannot show appear there. Check main after each merge.
+  Every push to main is `full`, so what a `code` PR cannot show appears there: R8, release lint and artifact failures, and shared tests that fail only in the store variant. Check main after each merge.
 - **Variants:** a `distribution` flavor dimension with `standalone` (GitHub build with the self-updater) and `store` (Google Play and F-Droid, no updater code). Tasks are named per variant, for example `assembleStandaloneDebug`, `testStoreDebugUnitTest`, `lintStandaloneDebug`; `./gradlew test` and `./gradlew lint` cover all of them.
 - **`codeql`:** runs only while the repository is public, because code scanning is unavailable on a private repository.
 - **`release`:**
