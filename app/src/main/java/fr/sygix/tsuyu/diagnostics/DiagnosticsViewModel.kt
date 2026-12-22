@@ -204,7 +204,7 @@ internal class DiagnosticsViewModel(
         val wanted = listFocus
         if (wanted == DiagnosticsUi.REFRESH || wanted == DiagnosticsUi.BACK) return wanted
         return FocusPolicy.neighbour(wanted, previousOrder, order) {
-            order.firstOrNull().takeIf { wanted !in previousOrder } ?: DiagnosticsUi.REFRESH
+            if (wanted in previousOrder) DiagnosticsUi.REFRESH else order.firstOrNull() ?: DiagnosticsUi.REFRESH
         }
     }
 

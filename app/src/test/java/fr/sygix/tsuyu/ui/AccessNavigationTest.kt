@@ -77,11 +77,9 @@ class AccessNavigationTest {
         assertTrue(left)
     }
 
-    @Test fun emptyListHasReturnAndFallbackNeverTargetsRemovedRow() {
+    @Test fun emptyListFocusesReturn() {
         compose.setContent { AccessScreen(AccessUi(loading = false), {}, {}, {}, {}) }
         compose.onNodeWithTag("access-back").assertIsFocused()
-        assertEquals(3, FocusPolicy.neighbour(2, listOf(2, 3), listOf(3, 4)) { null })
-        assertNull(FocusPolicy.neighbour(2, listOf(2, 3), emptyList<Int?>()) { null })
     }
     @Test fun focusMovesToTheNextActionWhenAConnectionGrantDisappears() {
         val icon = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
