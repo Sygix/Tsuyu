@@ -16,9 +16,9 @@ import java.util.concurrent.atomic.AtomicReference
 
 class UpdateInstaller(
     private val userId: Int,
+    private val abandonSession: (Int) -> Unit,
     private val launch: (List<String>) -> Process = { ProcessBuilder(it).redirectErrorStream(true).start() },
     private val stepTimeoutMs: Long = 60_000,
-    private val abandonSession: ((Int) -> Unit)? = null,
 ) {
     init { require(userId in 0..21474) }
 
@@ -81,7 +81,7 @@ class UpdateInstaller(
                 ?: return InstallOutcome(InstallStatus.TIMEOUT)
             val id = Regex("""\[(\d+)]""").find(created)?.groupValues?.get(1)?.toIntOrNull()
                 ?: return InstallOutcome(InstallStatus.INSTALLER, failure(created))
-            Prepared(id, ::abandon).also { pending += it }
+            Prepared(id, abandonSession).also { pending += it }
         }
         try {
             if (!stage(session.id)) return InstallOutcome(InstallStatus.BLOCKED)
@@ -101,11 +101,6 @@ class UpdateInstaller(
             }
             catch (cleanup: Exception) { android.util.Log.e("TsuyuServer", "Update session abandon failed", cleanup) }
         }
-    }
-
-    private fun abandon(id: Int) {
-        if (abandonSession != null) abandonSession.invoke(id)
-        else check(step(listOf(PM, "install-abandon", id.toString())) != null) { "Update session abandon timed out" }
     }
 
     private fun step(command: List<String>, input: ((java.io.OutputStream) -> Unit)? = null): String? {

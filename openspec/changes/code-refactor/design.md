@@ -142,7 +142,9 @@ This step is high risk, so it is a task group on its own with emulator or TV che
 - `ClientIdentity.packageObservation`: one single-flight registration instead of three nested `observing` checks. Behavior is pinned first: registered once, a concurrent caller returns the current state without waiting or reporting failure, a failure is reported and retried on the next call, an interrupt propagates.
 - The Kotlin standard library's `ByteArray.toHexString()` (lowercase by default) in `ServerMain.socketName` and for the signing digests in `ClientIdentity`, instead of formatting each byte by hand.
 - Regexes compiled once as constants in `ServerArgs`, `ProcessSupervisor` and `PersistenceControl`.
-- `AccessAuthority.rationale()` has no production caller; it is removed with its test assertion.
+- `AccessAuthority.rationale()` has no production caller; it is removed with its test assertion. `allowed(uid)` has none either; the tests that use it go through `decision(uid)`, which production calls.
+- `UpdateInstaller.abandonSession` becomes required: production always passes it, so the `pm install-abandon` fallback never runs.
+- The cleanup after `Looper.loop()` in `ServerMain.run` is removed: the main looper cannot quit, and every exit goes through `exitProcess`.
 - `DiagnosticsChanges.isRegistered` scans the list before `register`. It is removed only if the AOSP source of `RemoteCallbackList.register` for every supported API level (28 to the compile SDK) shows that registering an already registered binder is idempotent and returns `true`. The task records the checked source; if any level differs, the scan stays.
 
 ### 11. `PersistenceWire` (S5)

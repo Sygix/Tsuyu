@@ -21,7 +21,7 @@ Server and IPC (`:server`, `:ipc`), never touching the files taken from Shizuku:
 - **S1 – Manager contract:** a `ManagerContract` in `:ipc` holds the manager authority, the manager method names, `SHELL_UID` and `userIdOf(uid)`.
 - **S2 – ServerControl:** an `asManager { }` helper, non-null collaborators and a test fixture builder.
 - **S3 – ServerMain split:** `ServerArgs`, `ServerHandoff`, `ManagerLink` and `ServerGraph`, using `Deadline` instead of the ad-hoc executor.
-- **S4 – Small server cleanups:** simpler `ClientIdentity.packageObservation`, no new `Deadline` in `LocalSocketConnection.connect`, the standard library for hex output, precompiled regexes, no `AccessAuthority.rationale()`, and `DiagnosticsChanges.isRegistered` removed only if the platform's `RemoteCallbackList.register` already makes it redundant.
+- **S4 – Small server cleanups:** simpler `ClientIdentity.packageObservation`, no new `Deadline` in `LocalSocketConnection.connect`, the standard library for hex output, precompiled regexes, no code that production never reaches (`AccessAuthority.rationale()` and `allowed()`, the `pm install-abandon` fallback, the cleanup after `Looper.loop()`), and `DiagnosticsChanges.isRegistered` removed only if the platform's `RemoteCallbackList.register` already makes it redundant.
 - **S5 – Persistence wire type:** a typed `PersistenceWire` in `:ipc` with the same keys and wire format.
 
 No user-visible behavior, string, stored data, AIDL method or wire format changes. The change declares `skip_specs: true`: it modifies no requirement.

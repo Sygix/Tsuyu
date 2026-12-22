@@ -31,6 +31,7 @@ class UpdateInstallerTest {
     private val apk = ByteArray(1000) { it.toByte() }
     private val sha = MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it) }
     private val commands = mutableListOf<List<String>>()
+    private val abandoned = mutableListOf<Int>()
     private val processes = mutableListOf<FakeProcess>()
     private val submissions = mutableListOf<Int>()
     private fun submit(session: UpdateInstaller.Prepared): Boolean {
@@ -38,7 +39,7 @@ class UpdateInstallerTest {
         return true
     }
 
-    private fun installer(vararg outputs: Pair<String, Boolean>) = UpdateInstaller(0, { command ->
+    private fun installer(vararg outputs: Pair<String, Boolean>) = UpdateInstaller(0, abandoned::add, { command ->
         commands += command
         val (output, finishes) = outputs.getOrElse(commands.size - 1) { "Success" to true }
         FakeProcess(output, finishes).also { processes += it }
@@ -51,6 +52,7 @@ class UpdateInstallerTest {
         assertEquals(listOf("/system/bin/pm", "install-create", "-r", "--user", "0", "--pkg", "fr.sygix.tsuyu", "-S", "1000"), commands[0])
         assertEquals(listOf("/system/bin/pm", "install-write", "-S", "1000", "42", "base.apk", "-"), commands[1])
         assertEquals(listOf(42), submissions)
+        assertTrue(abandoned.isEmpty())
         assertEquals(2, commands.size)
         assertArrayEquals(apk, processes[1].written.toByteArray())
     }
@@ -59,7 +61,7 @@ class UpdateInstallerTest {
         val outcome = installer("Success: created install session [7]" to true, "Success" to true)
             .install(ByteArrayInputStream(apk), apk.size.toLong(), "0".repeat(64), submit = ::submit)
         assertEquals(InstallStatus.DIGEST, outcome.status)
-        assertEquals(listOf("/system/bin/pm", "install-abandon", "7"), commands.last())
+        assertEquals(listOf(7), abandoned)
         assertTrue(submissions.isEmpty())
     }
 
@@ -67,21 +69,21 @@ class UpdateInstallerTest {
         val outcome = installer("Success: created install session [9]" to true, "Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE: storage]" to true)
             .install(ByteArrayInputStream(apk), apk.size.toLong(), sha, submit = ::submit)
         assertEquals(InstallOutcome(InstallStatus.INSTALLER, "INSTALL_FAILED_INSUFFICIENT_STORAGE"), outcome)
-        assertEquals(listOf("/system/bin/pm", "install-abandon", "9"), commands.last())
+        assertEquals(listOf(9), abandoned)
     }
 
     @Test fun stalledWriteTimesOutAndAbandons() {
         val outcome = installer("Success: created install session [5]" to true, "" to false)
             .install(ByteArrayInputStream(apk), apk.size.toLong(), sha, submit = ::submit)
         assertEquals(InstallStatus.TIMEOUT, outcome.status)
-        assertEquals(listOf("/system/bin/pm", "install-abandon", "5"), commands.last())
+        assertEquals(listOf(5), abandoned)
     }
 
     @Test fun refusalAtCommitAbandonsTheStillOpenSession() {
         val outcome = installer("Success: created install session [11]" to true, "Success" to true)
             .install(ByteArrayInputStream(apk), apk.size.toLong(), sha) { false }
         assertEquals(InstallStatus.BLOCKED, outcome.status)
-        assertEquals(listOf("/system/bin/pm", "install-abandon", "11"), commands.last())
+        assertEquals(listOf(11), abandoned)
     }
 
     @Test fun shutdownAbandonsPreparedSessionsButLetsSubmittedSessionsContinue() {
@@ -92,7 +94,7 @@ class UpdateInstallerTest {
             false
         }
         assertEquals(InstallStatus.BLOCKED, blocked.status)
-        assertEquals(listOf("/system/bin/pm", "install-abandon", "7"), commands.last())
+        assertEquals(listOf(7), abandoned)
 
         commands.clear()
         val committed = installer("Success: created install session [8]" to true, "Success" to true)
@@ -103,6 +105,7 @@ class UpdateInstallerTest {
         }
         assertEquals(InstallStatus.SUBMITTED, result.status)
         assertEquals(listOf(8), submissions)
+        assertEquals(listOf(7), abandoned)
         assertEquals(2, commands.size)
     }
 
@@ -114,8 +117,8 @@ class UpdateInstallerTest {
             false
         }) { error("Untracked session was submitted") }
         assertEquals(InstallStatus.BLOCKED, result.status)
-        assertEquals(listOf("/system/bin/pm", "install-abandon", "7"), commands.last())
-        assertEquals(2, commands.size)
+        assertEquals(listOf(7), abandoned)
+        assertEquals(1, commands.size)
     }
 
     @Test fun anUncertainCommitRemainsForReconciliationInsteadOfBeingAbandoned() {
@@ -126,6 +129,7 @@ class UpdateInstallerTest {
         }
         assertEquals(InstallStatus.INSTALLER, result.status)
         assertEquals(2, commands.size)
+        assertTrue(abandoned.isEmpty())
     }
 
     @Test fun revocationWhileOpenSessionIsStalledPreventsTheAlreadyEnteredSubmitFromCommitting() {
@@ -156,7 +160,7 @@ class UpdateInstallerTest {
         assertEquals(InstallStatus.INSTALLER, binderCall.get(5, TimeUnit.SECONDS).status)
         assertFalse(committed.get())
         assertTrue(closed.get())
-        assertEquals(listOf("/system/bin/pm", "install-abandon", "7"), commands.last())
+        assertEquals(listOf(7), abandoned)
     }
 
     @Test fun anEnteredPlatformCommitCannotBeRevokedEvenBeforeItsReply() {
@@ -167,6 +171,7 @@ class UpdateInstallerTest {
         }
         assertEquals(InstallStatus.SUBMITTED, outcome.status)
         assertEquals(2, commands.size)
+        assertTrue(abandoned.isEmpty())
     }
 
     @Test fun failedAbandonmentCanBeRetried() {
@@ -182,7 +187,7 @@ class UpdateInstallerTest {
 
     @Test fun outputReadFailureIsReportedWithoutEscapingTheReaderThread() {
         val uncaught = java.util.concurrent.atomic.AtomicReference<Throwable>()
-        val installer = UpdateInstaller(0, { command ->
+        val installer = UpdateInstaller(0, abandoned::add, { command ->
             commands += command
             if ("install-write" !in command) FakeProcess("Success: created install session [12]")
             else object : FakeProcess("") {
@@ -197,12 +202,12 @@ class UpdateInstallerTest {
         val outcome = installer.install(ByteArrayInputStream(apk), apk.size.toLong(), sha, submit = ::submit)
         assertEquals(InstallOutcome(InstallStatus.INSTALLER, "InterruptedIOException"), outcome)
         assertNull(uncaught.get())
-        assertEquals(listOf("/system/bin/pm", "install-abandon", "12"), commands.last())
+        assertEquals(listOf(12), abandoned)
         assertTrue(submissions.isEmpty())
     }
 
     @Test fun sessionCreationReadFailureIsAnInstallerOutcomeWithNothingToAbandon() {
-        val installer = UpdateInstaller(0, { command ->
+        val installer = UpdateInstaller(0, abandoned::add, { command ->
             commands += command
             object : FakeProcess("") {
                 override fun getInputStream() = object : java.io.InputStream() {
@@ -213,6 +218,7 @@ class UpdateInstallerTest {
         val outcome = installer.install(ByteArrayInputStream(apk), apk.size.toLong(), sha, submit = ::submit)
         assertEquals(InstallOutcome(InstallStatus.INSTALLER, "InterruptedIOException"), outcome)
         assertEquals(1, commands.size)
+        assertTrue(abandoned.isEmpty())
     }
 
     @Test fun timeoutInducedReadFailureDoesNotKillTheServerAndStillAbandons() {
@@ -220,7 +226,7 @@ class UpdateInstallerTest {
         val destroyed = java.util.concurrent.CountDownLatch(1)
         val reader = java.util.concurrent.atomic.AtomicReference<Thread>()
         val uncaught = java.util.concurrent.atomic.AtomicReference<Throwable>()
-        val installer = UpdateInstaller(0, { command ->
+        val installer = UpdateInstaller(0, abandoned::add, { command ->
             commands += command
             if ("install-write" !in command) FakeProcess("Success: created install session [13]")
             else object : FakeProcess("") {
@@ -244,7 +250,7 @@ class UpdateInstallerTest {
         reader.get().join(5_000)
         assertFalse(reader.get().isAlive)
         assertNull(uncaught.get())
-        assertEquals(listOf("/system/bin/pm", "install-abandon", "13"), commands.last())
+        assertEquals(listOf(13), abandoned)
         assertTrue(submissions.isEmpty())
     }
 

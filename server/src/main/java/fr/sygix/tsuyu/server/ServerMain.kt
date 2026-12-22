@@ -59,9 +59,6 @@ object ServerMain {
         Log.i("TsuyuServer", "Server ready uid=${Process.myUid()}")
         println("TSUYU_READY_${args.generation}")
         Looper.loop()
-        socket.close()
-        deadline.close()
-        graph.events.shutdownNow()
     }
     private fun systemContext(): Context {
         Looper.prepareMainLooper()

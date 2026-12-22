@@ -75,6 +75,7 @@ All boxes are implementation work, not work done by the specification PR. No tas
 - [x] 11.2 If 11.1 confirms idempotence on every level, remove `DiagnosticsChanges.isRegistered`; otherwise keep it. Done when a test registering the same observer twice then broadcasting once delivers one callback, in both cases.
 - [x] 11.3 Pin `ClientIdentity.packageObservation` behavior with tests (single registration, concurrent caller returns without waiting or failure, failure reported then retried, interrupt propagated), then simplify it per design.md §10. Done when the tests pass before and after.
 - [x] 11.4 Use the Kotlin standard library's `toHexString()` in `ServerMain.socketName` and `ClientIdentity`, precompile the regexes in `ServerArgs`, `ProcessSupervisor` and `PersistenceControl`, and remove `AccessAuthority.rationale()` with its test assertion. Done when `grep -n 'Regex(' ` in those files shows only constants, `grep -rn '%02x' server/src/main` finds nothing, and a test pins `socketName` for a fixed token.
+- [ ] 11.5 Remove code production never reaches: the `pm install-abandon` fallback in `UpdateInstaller`, whose `abandonSession` becomes a required parameter; `AccessAuthority.allowed(uid)`; and the cleanup after `Looper.loop()` in `ServerMain.run`. Done when `grep -rn 'install-abandon' server/src` finds nothing, `UpdateInstallerTest` checks every abandoned and every kept session through `abandonSession`, the access tests keep their assertions through `decision(uid)`, and the group gate passes.
 
 ## 12. S5 – Persistence wire type
 

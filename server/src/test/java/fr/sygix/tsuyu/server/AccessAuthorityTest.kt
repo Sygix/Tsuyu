@@ -8,6 +8,8 @@ package fr.sygix.tsuyu.server
 import org.junit.Assert.*
 import org.junit.Test
 
+internal fun AccessAuthority.allowed(uid: Int): Boolean = decision(uid)?.allowed == true
+
 class AccessAuthorityTest {
     @Test fun repeatedPrivilegeChecksDoNotReadTheManagerAgain() {
         val group = AccessGroup(10001, mapOf("client" to "signer"))
