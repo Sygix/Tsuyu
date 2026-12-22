@@ -45,6 +45,6 @@ None.
 - **A target number** of lines or tests, a coverage threshold, or mutation testing in the build or in CI.
 - **New libraries for dependency injection, HTTP or mocking.**
 
-## Open questions
+## Decided for a later change
 
-- **Corrupted storage:** if the file behind automatic startup, app authorizations or added catalogs is damaged, today Tsuyu fails until its data is cleared; with damaged authorizations the server cannot start at all. Updates and language already restart from empty. Should these three do the same? Effect of an empty restart: automatic startup off, every app asks again (no access is ever granted by it), added catalogs lost. Recommended: yes, for all three, in a separate change.
+- **Corrupted storage:** today, if the file behind automatic startup, app authorizations or added catalogs is damaged, Tsuyu fails until its data is cleared; with damaged authorizations the server cannot start at all. Each of these files will restart from empty on its own, as updates and language already do. Automatic startup is then off, every app asks again, and added catalogs are lost; an empty restart never grants access. This changes behavior, so it gets its own change after step 5.

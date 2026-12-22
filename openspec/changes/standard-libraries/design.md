@@ -122,7 +122,7 @@ A broken updater cannot repair itself with an update. Before a stable release, t
 ### 5. Shared utilities
 
 - `DataStore<Preferences>.transact { }` returns the block's value from inside `edit`. Used by `PersistenceStore.resume` and `reserve`, `UpdateStore.update`, and `CatalogStore.beginRefresh`, `replace` and `add`.
-- `emptyOnCorruption`, one value for the stores that already restart from empty: language, updates, and the store build's cleanup. It is not added to the other stores (proposal.md, Open questions).
+- `emptyOnCorruption`, one value for the stores that already restart from empty: language, updates, and the store build's cleanup. It is not added to the other stores (proposal, "Decided for a later change").
 - `RestartEvents` builds both event names for `BootReceiver` and offers the boot count. `AndroidUpdateHost.boot()` keeps its default of 0, where the others fail if the count is missing.
 - `toHexString()` in `UpdateInstaller`.
 - `ManagerContract.Key` holds the keys exchanged with the manager provider. `INSTALL_STATUS` and `DIAGNOSTICS_TOTAL` do not pass through it: they move to a separate object, with the same values. `ServerControl` builds `PersistenceWire` with named arguments, since adjacent fields share a type.
