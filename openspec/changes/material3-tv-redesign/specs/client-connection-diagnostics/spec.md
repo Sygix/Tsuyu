@@ -1,11 +1,23 @@
 ## MODIFIED Requirements
 
 ### Requirement: Current installed client diagnostics
-Each access group's detail page in « Applications » SHALL show a « Connexion » card. With a verified service, « Applications » SHALL list every detected current-user app requesting the upstream API permission; apps without a consent record SHALL appear under « Autres ». The card SHALL show delivery, attachment and consent as separate steps, attributing attachment to an app only with verified package evidence. Missing evidence SHALL NOT imply success, incompatibility or refusal.
+Each access group's detail page in « Applications » SHALL show a « Connexion » card. With a verified service, « Applications » SHALL list every current-user app requesting the upstream API permission and follow installs and uninstalls; apps without a consent record SHALL appear under « Autres ». The card SHALL show delivery, attachment and consent separately, naming an attached app only with verified package evidence. Missing evidence SHALL NOT imply success, incompatibility or refusal.
 
 #### Scenario: Newly installed and undecided client
 - **WHEN** a detected app is installed and has never contacted Tsuyu or requested consent
 - **THEN** it appears under « Autres » with no confirmed attachment and no decision; its « Connexion » card suggests opening the app and using its relevant feature, without calling `requestPermission` on the app's behalf
+
+#### Scenario: App installed or updated while the list is shown
+- **WHEN** an app requesting the permission is installed or updated while « Applications » is on screen
+- **THEN** its row and the chip counts appear or change without « Actualiser l'état » and without replacing the list by a loading state, and focus stays on the same app even if its row moves
+
+#### Scenario: App uninstalled while shown
+- **WHEN** an app is uninstalled while « Applications » or its detail page is on screen
+- **THEN** its row disappears by itself, and focus moves only if it was on that row; an open detail page closes to its opener when its group has no installed app left
+
+#### Scenario: Install or uninstall not reported
+- **WHEN** the TV does not report an install or uninstall, or it happens while « Applications » is not on screen
+- **THEN** the next opening of « Applications », or « Actualiser l'état », shows the installed apps
 
 #### Scenario: Delivery without attachment
 - **WHEN** `sendBinder` completes for an app but it has not completed `attachApplication`
@@ -36,7 +48,7 @@ Each access group's detail page in « Applications » SHALL show a « Connexion 
 - **THEN** old live evidence is discarded; while the service is unavailable « Applications » explains that it cannot check apps under `client-access`, and a new service reports only its own live observations and matching current consent
 
 ### Requirement: Read-only diagnostic navigation
-Diagnosis SHALL use manager-only local evidence without writing to the consent store, triggering delivery or sending data off the TV. Opening a detail page SHALL NOT start a new scan of installed apps. Navigation of the list, detail pages and recovery links SHALL follow "Authorized apps and effective revocation" in `client-access`, with « Actualiser l'état » refreshing the snapshot.
+Diagnosis SHALL use manager-only local evidence without writing to the consent store, triggering delivery or sending data off the TV. Opening a detail page SHALL NOT start a new scan of installed apps. Only entering « Applications », a reported install, update or uninstall, a live-state change and « Actualiser l'état » SHALL refresh the snapshot. Navigation SHALL follow "Authorized apps and effective revocation" in `client-access`.
 
 #### Scenario: Consent belongs to an old identity
 - **WHEN** the user opens or refreshes a detail page after an identity change and a stored decision only matches the previous identity
@@ -44,7 +56,7 @@ Diagnosis SHALL use manager-only local evidence without writing to the consent s
 
 #### Scenario: List, detail and return
 - **WHEN** the user opens « Applications », selects a group or returns from another screen
-- **THEN** focus, edges and Back follow `client-access`; opening several detail pages in a row shows the same observations until « Actualiser l'état » or a live-state change refreshes them
+- **THEN** focus, edges and Back follow `client-access`; opening several detail pages in a row shows the same observations until one of the refresh causes above occurs
 
 #### Scenario: Focused evidence disappears
 - **WHEN** a focused app is removed or its recovery action is no longer available

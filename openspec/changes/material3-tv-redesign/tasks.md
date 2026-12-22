@@ -1,14 +1,15 @@
 # Tasks
 
-All boxes are implementation work, not work done by the specification PR. Each group ends with a working, releasable app. Compose tests run at `@Config(qualifiers = "w960dp-h540dp-xhdpi")`. Board codes refer to the Penpot file « Tsuyu · Material 3 TV ».
+All boxes are implementation work, not work done by the specification PR. Each group ends with a working app. The redesign ships in one release, after the last group: no version is published from main in between. Compose tests run at `@Config(qualifiers = "w960dp-h540dp-xhdpi")`. Board codes refer to the Penpot file « Tsuyu · Material 3 TV ».
 
 **Bridge until the Home hub lands (group 7):** the current Home keeps its action column, and each of its entries opens the matching host destination as soon as that destination exists. Screens not yet migrated keep their current look and behavior.
 
 ## 0. Prerequisites
 
-- [ ] 0.1 The `code-refactor` change (PR #60) is merged on main. Done when its PR is merged and `./gradlew test` passes on main.
+- [ ] 0.1 The `code-refactor` change (PR #60) is merged on main. `damaged-storage` and `damaged-adb-key` are merged too. Done when their PRs are merged and `./gradlew test` passes on main.
 - [ ] 0.2 Before any UI code, open the Android « Autoriser le débogage USB ? » dialog on the TCL Google TV running Android 14 with an unknown key. Record, as text with no personal data, the position of « Toujours autoriser » and « Autoriser » and which control has initial focus. Done when the result is in the PR description and the help-screen diagram follows it.
 - [ ] 0.3 Refresh every board code cited in proposal.md, design.md and the specs against the finished mockup. Done when each cited code names an existing board with the described content, or the documents are updated in the same PR.
+- [ ] 0.4 On the TCL Google TV running Android 14, check with a debug build that a receiver registered by the app gets the package broadcasts when another app is installed, updated and uninstalled. Done when the result is in the PR. If a broadcast is missing, stop and report before task 4.1.
 
 ## 1. Theme tokens and components
 
@@ -68,7 +69,9 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - « Permettre une nouvelle demande » and « Terminer le retrait »;
   - the stopped-service and timeout states;
   - a test showing that opening several detail pages, from the list or from Home, runs a single snapshot;
-  - the same status colour for a group in the list and on its page.
+  - the same status colour for a group in the list and on its page;
+  - an install, an update and an uninstall followed without « Actualiser l'état », with no loading state, focus kept on the same app when rows move, the next → previous → chip → rail fallback when the focused app is gone, and a detail page closed when its app is gone;
+  - several package changes in a row merged, and no receiver left once « Applications » is closed.
 - [ ] 4.2 Add the Applications strings in five languages. Done when a resource test finds every new key in `values`, `values-fr`, `values-de`, `values-es` and `values-it`, and README's access section matches.
 
 ## 5. Découvrir, Paramètres and Aide
@@ -80,12 +83,14 @@ All boxes are implementation work, not work done by the specification PR. Each g
 - [ ] 5.2 Build « Paramètres » with its overview, « Détails », « Au démarrage », expiry, « Mises à jour » (standalone only) and « Langue ». Done when presenter tests and `<Screen>ScreenTest`s cover:
   - the initial focus of each screen, with « Au démarrage » focusing renewal, « Activer » or the expiry entry, and « Désactiver » never focused;
   - the QR code of the offered version and « Dernière vérification » present and not focusable;
+  - the failure reason next to the offer for a cut connection and for GitHub asking to wait, cleared by a new attempt, with « Mettre à jour vers X » still focused;
   - toggle tiles keeping focus;
   - the « À propos » card in each state of « Détails »: main action focused first, the QR code encoding `https://github.com/Sygix`, and Back to « Afficher le QR code »;
   - « Pause » while running, paused and stopped;
   - Back to the opener, Home tile or overview;
   - the store build without the updates tile.
 - [ ] 5.3 Build « Aide » and « Dépannage » with its eight entries. Done when:
+  - the page « La TV ne reconnaît plus Tsuyu » explains the new authorization request;
   - `HelpScreenTest` covers focus on « Dépannage », list order without wrap, each page's link target and Back to the list with the problem focused;
   - the diff adds no recovery operation.
 - [ ] 5.4 Add these strings in five languages. Done when the resource test passes and README's discovery, settings and update sections match.
@@ -97,6 +102,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - skipped steps, skipped on Back too, and the step counter counting only shown steps;
   - the help screen shown only before the first recorded authentication;
   - Back during the dialog wait cancelling, Back after the service runs opening Home, and Back held during preparation;
+  - the « Android asks again » sentence only when a successful authentication is already recorded;
   - refusal and cancel, settings unavailable and deadline;
   - the final step's « Aller à l'accueil » or « Revenir à <label> »;
   - no persistence mutation before « Activer ».
@@ -106,16 +112,22 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 7. Home hub
 
-- [ ] 7.1 Replace the bridge Home with the hub (HOME.1–HOME.16). Done when presenter tests cover:
+- [ ] 7.1 Replace the bridge Home with the hub (HOME.1–HOME.23). Done when presenter tests cover:
   - every hero state of the "Home hub" requirement and its single action, plus the two actions during the dialog wait;
-  - the notices;
+  - the notices and their order in the header, one at a time and never focused;
+  - « Android asks again » with and without an earlier authorization or start;
+  - each lost setting and several at once;
   - the authorization-required focus;
   - the apps block with zero groups, stopped or paused service and lookup timeout;
   - caller return on Android 14+ and its absence on Android 9–13.
 
   `HomeScreenTest` covers spatial navigation without wrap, focus restoration per block, « Tout voir », « Tous les paramètres », the store build without « Mises à jour » and Back leaving the app.
 - [ ] 7.2 Animate the hero mascot per design.md §9. Done when tests with a controlled clock show one reaction per pause, resume and verified start, a gesture only after the idle delay, no frame requested between gestures, and no gesture while Home is not resumed, while Tsuyu is paused or when the animator scale is 0.
-- [ ] 7.3 Add the Home strings in five languages. Done when the resource test passes and README describes the new Home.
+- [ ] 7.3 Record a lost setting as design.md §11 states. Done when:
+  - a test per store writes an undecodable file and reads back an empty content with its marker, still granting nothing and starting nothing;
+  - tests show the notice kept until Home was displayed, including after a restart, kept on activity recreation, and gone once Home was left;
+  - a failed or late marker write blocks nothing.
+- [ ] 7.4 Add the Home strings in five languages. Done when the resource test passes and README describes the new Home.
 
 ## 8. Consent
 
@@ -132,15 +144,16 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - `scripts/check-artifacts.sh` passes on both variants.
 - [ ] 9.2 Update `DESIGN.md` (screens, navigation tree, Back rule, rail and hint bar, focus, colour families, typography, error-role rule). Done when it states no rule that contradicts this change's specs.
 - [ ] 9.3 Run `./gradlew test lint assembleRelease bundleStoreRelease`, `scripts/check-artifacts.sh`, `openspec validate --all --strict` and the OpenSpec verify workflow, and check that `git ls-files '*.kt' '*.kts' '*.java' '*.aidl' | xargs grep -L 'SPDX-License-Identifier'` is empty. Done when all pass and the results are in the PR.
-- [ ] 9.4 Validate a `./gradlew assembleRelease` build on a TCL Google TV running Android 14, in two passes.
-  - Journeys: first launch from a fresh install; consent from the Shizuku-API demo app (each of the four choices, then Back); Applications with revoke and reset; Découvrir filters and QR; every Paramètres screen; Aide; rail and hint bar on every non-Home screen; focus restored after Android settings; transitions smooth while holding a direction; mascot reactions and idle gesture; reduced motion.
+- [ ] 9.4 Check every problem message in the five languages. Done when a review of the strings, listed in the PR, finds no key, file, error code or network term outside « Détails », no advice to reinstall Tsuyu, and no lost setting worded as Tsuyu's choice.
+- [ ] 9.5 Validate a `./gradlew assembleRelease` build on a TCL Google TV running Android 14, in two passes.
+  - Journeys: first launch from a fresh install; consent from the Shizuku-API demo app (each of the four choices, then Back); Applications with revoke and reset, and with an app installed then uninstalled while the list is open; Découvrir filters and QR; every Paramètres screen; Aide; rail and hint bar on every non-Home screen; focus restored after Android settings; transitions smooth while holding a direction; mascot reactions and idle gesture; reduced motion.
   - Legibility: text that must be read at least 16 sp and secondary aids at least 12 sp, and the overall size judged from the couch, first on the screens of group 4 and again on the finished app.
 
   Done when sanitized captures per screen family and any remaining gaps are in the PR.
-- [ ] 9.5 With the Shizuku-API demo app on the TV, verify:
+- [ ] 9.6 With the Shizuku-API demo app on the TV, verify:
   - the `requestPermission` callbacks for the four choices;
   - `checkSelfPermission()` after a revoke;
   - temporary grants after a service restart.
 
   Done when the observed results match `client-access` and are recorded in the PR.
-- [ ] 9.6 After merge and TV validation, and after the four changes it depends on are archived, run `openspec archive material3-tv-redesign`. Done when `openspec validate --all --strict` passes on main.
+- [ ] 9.7 After merge and TV validation, and after the six changes it depends on are archived, run `openspec archive material3-tv-redesign`. Done when `openspec validate --all --strict` passes on main.

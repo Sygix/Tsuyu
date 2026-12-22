@@ -21,11 +21,11 @@ The mockup « Tsuyu · Material 3 TV » defines tokens on page 00 (colour famili
 - One theme and one component set with variants that mirror the Penpot tokens and components, so a board can be checked against code element by element.
 - One scaffold that owns the rail, header, safe area and hint bar for every screen.
 - Typed state and callbacks per screen, pure presenters, and tests that name behaviors.
-- Each task group ships a working app.
+- Each task group leaves a working app on main; the redesign is published once, in one release.
 
 **Non-Goals:**
 - One host activity carries every section through an in-app back stack; only consent keeps its own activity, because it must open over the requesting app.
-- No change to domain operations, deadlines, the server, AIDL or storage, except where the language choice is kept (§10).
+- No change to domain operations, deadlines, the server, AIDL or storage, except where the language choice is kept (§10) and one marker per lost setting (§11).
 - No dynamic colour, light theme or font download.
 
 ## Decisions
@@ -97,7 +97,9 @@ Each screen has its own UI state type and typed callbacks, produced by a pure pr
 
 ### 6. Screen families
 
-- **Applications:** list with « Autorisées », « Refusées » and « Autres » chips, and a detail page per access group. One diagnostics snapshot, refreshed on entry, on « Actualiser l'état » and on live-state change, feeds the list and every detail page, so opening a page does not scan installed packages again. The graph holds the snapshot value, because a detail page opened from Home has no list below it; each ViewModel refreshes it through its own `screenIo()`.
+- **Applications:** list with « Autorisées », « Refusées » and « Autres » chips, and a detail page per access group. One diagnostics snapshot, refreshed on entry, on a package change, on « Actualiser l'état » and on live-state change, feeds the list and every detail page, so opening a page does not scan installed packages again. The graph holds the snapshot value, because a detail page opened from Home has no list below it; each ViewModel refreshes it through its own `screenIo()`.
+  - **Package changes:** while « Applications » or a detail page is on screen, the app registers its own receiver for package added, removed, changed and replaced. Each broadcast asks for one snapshot, and requests that arrive meanwhile are merged. The server's existing package watch is not enough: on the emulator (API 28 and 34) the list did not follow installs. The app already has `QUERY_ALL_PACKAGES`, so no permission is added. Task 0.4 checks the broadcasts on the TV.
+  - **During a refresh** the current rows stay on screen, and focus is kept by app identity, with `FocusPolicy.neighbour` when that app is gone.
 - **Découvrir:** a presentation-level selected category applied to already-loaded entries; refresh moves to « Gérer les sources », with a retry on empty or unavailable lists. « Ouvrir la page officielle » opens nothing until the source and domain of that destination were shown. The screen reports what is visible, and the ViewModel decides at the click from its live state, never from a value captured by an earlier frame. The identity counts as shown once each part of it was visible, so a block taller than the visible area no longer blocks the action. A changed destination must be shown again.
 - **Paramètres:** an overview with « Détails », « Au démarrage », « Pause », « Mises à jour » (standalone only) and « Langue », each a destination of the host. « Pause » opens the existing stop confirmation. « Détails » ends with the « À propos » card, whose « Afficher le QR code » opens a page built on `QrImage` (SET.3 to SET.6 and SET.33). The address is a constant; nothing is fetched.
 - **Aide:** help content plus « Dépannage », a static list of eight failure kinds, each rendering the existing explanation and a link to the owning screen. A page runs no recovery operation.
@@ -118,6 +120,7 @@ The position of « Autoriser » in the Android debugging dialog was seen on an e
 - APP.14 says « Autoriser à nouveau »; the spec uses « Permettre une nouvelle demande ».
 - Boards without a rail on CONS and SETUP predate the rail rule; the spec applies.
 - The mockup has no « Autres » chip yet; it is added with the board refresh.
+- Problem states are on HOME.20 to HOME.23, SETUP.11, SET.34, SET.35 and AIDE.6. The several-losses notice has no board: it is HOME.20 with another text.
 
 ### 9. Motion
 
@@ -142,29 +145,40 @@ Alternatives considered: a permanent idle loop (rejected: it redraws continuousl
 
 Alternative considered: keeping the current code. It reports a failed or late save, which AppCompat cannot, but at the price of about 460 production lines and an asynchronous gate on every screen.
 
+### 11. Problem messages
+
+- **Failed update attempt:** the cause is already stored with the last result; today the presenter drops it when a version is offered. It becomes a separate `StatusLine` next to the offer. No new data.
+- **Android asks again:** shown while the start waits for the Android dialog, if the existing records hold a successful authentication or start. No new data, and no need to know whether the key was replaced, expired or was revoked: the sentence is true in each case.
+- **Lost settings:** the corruption handler of the `persistence`, `consent` and `discovery` stores returns a content that holds only one boolean, `lost`, instead of an empty one. The marker is written with the reset itself, so neither can exist without the other, and a loss in the background waits for Home. Everything else reads that content as empty. The language and update stores keep `emptyOnCorruption`.
+- **When it disappears:** the markers that Home displayed are removed when Home stops being the visible screen, with a bounded write. Recreating the activity does not count as leaving.
+- **Header notice:** one non-interactive component, the pill that already shows « Mis à jour vers X », with one pure function choosing which notice is shown. An update notice that had to wait is not marked as shown.
+
+Alternatives considered: keeping the notice until the user opens the matching section (rejected: it would stay for months for someone who does not care), and a separate file for the markers (rejected: one more file that can be damaged, not written together with the reset).
+
 ## Risks / Trade-offs
 
-- [Motion makes a low-end TV drop frames] → only alpha, offset and colour are animated, with no blur; task 9.4 checks it on the reference TV, and durations are changed in one place.
+- [The notice cannot know what the damaged file held] → a user who never added a source may read that added sources were lost. Accepted: knowing it would need a second copy of the data.
+- [Motion makes a low-end TV drop frames] → only alpha, offset and colour are animated, with no blur; task 9.5 checks it on the reference TV, and durations are changed in one place.
 
-- [Larger visual change than earlier rounds] → each task group is releasable and tested before the next one starts.
+- [Larger visual change than earlier rounds, in one release] → each task group leaves a working app and is tested before the next one starts. Main is not published in between, so an urgent fix would start from the last release tag.
 - [Back-stack regressions] → the `TsuyuBackStack` rules (open, back with focus restore, rail reset, exit from Home) are covered by a pure `TsuyuBackStackTest`, and `FocusPolicy.neighbour` by its own unit test.
 - [Default focus on « Toujours autoriser » makes granting faster than before] → Sygix decided it explicitly; the verified identity, shared-group note and access explanation stay visible before any choice, Back still refuses, and an early key press cannot grant.
 - [Text raised to 16 sp takes more room than on the boards] → blocks grow and scroll as the specs require; sizes are judged on the reference TV from the first migrated screens.
 - [AppCompat reports no failure and reads its store on the main thread, without a deadline] → accepted for a few bytes of local data; « Langue » marks the language actually in use, so a lost choice is visible and can be made again.
-- [Mockup still changing] → the specs bind behavior; boards are refreshed before implementation (open question 2).
+- [Mockup still changing] → the specs bind behavior; boards are refreshed before implementation (open question 1).
 
 ## Migration Plan
 
 The only data migration is the language choice (§10).
 
-1. The `code-refactor` change (PR #60) is merged first.
+1. The `code-refactor` change (PR #60), `damaged-storage` and `damaged-adb-key` are merged first.
 2. This change adds tokens and components, then the language change, the scaffold, host and back stack, then sections, first launch, the Home hub and consent. Each step keeps not-yet-migrated screens working through the host, as tasks.md states.
 3. The final task removes the five section activities (persistence, diagnostics, discovery, language, update) with their manifest entries, the old presentation types, unused strings and the old layout tests. It also updates `scripts/check-artifacts.sh` to detect the standalone updater from its dex marker instead of the update activity's manifest entry.
 
 Rollback restores the previous UI only; consent and persistence storage are untouched. A version from before this change no longer finds the migrated language and follows the system on Android 9–12.
 
-Archive order: `multi-store-distribution`, `manual-service-stop`, `temporary-client-access` and `client-connection-diagnostics`, then this change.
+Archive order: `multi-store-distribution`, `manual-service-stop`, `temporary-client-access` and `client-connection-diagnostics`, `damaged-storage` and `damaged-adb-key` in any order, then this change.
 
 ## Open Questions
 
-See proposal.md, « Open questions ». None of them changes the component or navigation structure. Question 1 affects release notes, question 2 the board references.
+See proposal.md, « Open questions ». The remaining one only affects the board references.

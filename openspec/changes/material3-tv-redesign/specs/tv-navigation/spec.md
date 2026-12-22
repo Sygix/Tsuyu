@@ -250,7 +250,7 @@ A state SHALL use the error role when an action failed or Tsuyu cannot work unti
 - **THEN** the state's icon, badge or line uses the error role
 
 #### Scenario: Attention while Tsuyu works
-- **WHEN** a check is running, a catalog refresh failed while a saved list is shown, a temporary access ended, an app was refused, an automatic update is blocked, or « Dépannage » lists « Démarrage non confirmé », whose outcome is unknown
+- **WHEN** a check is running, a catalog refresh failed while a saved list is shown, saved settings were lost to a problem, a temporary access ended, an app was refused, an automatic update is blocked, or « Dépannage » lists « Démarrage non confirmé », whose outcome is unknown
 - **THEN** the state's icon, badge or line uses the sun role, never the error role
 
 #### Scenario: Same state on two screens
@@ -260,6 +260,21 @@ A state SHALL use the error role when an action failed or Tsuyu cannot work unti
 #### Scenario: Colours that are not states
 - **WHEN** the « Au démarrage » section, an app avatar or « Retirer l'accès » uses the sun or error role
 - **THEN** it says nothing about a state, and any state next to it is named in text with its own colour
+
+### Requirement: Problem messages
+A problem message SHALL say in one or two short everyday sentences what happened and what the user can do, if anything. It SHALL describe a problem, never a choice made by Tsuyu. It SHALL NOT mention keys, files, error codes or network terms, nor advise reinstalling Tsuyu. Technical causes SHALL appear only in « Détails ». Every message SHALL exist in the five languages with the same meaning.
+
+#### Scenario: Technical cause
+- **WHEN** an operation fails with a cause that only has a technical name
+- **THEN** the screen states its effect and the next step in everyday words, and « Détails » may name the cause
+
+#### Scenario: Problem without user action
+- **WHEN** nothing is expected from the user
+- **THEN** the message only says what happened, without an instruction or a button
+
+#### Scenario: Any language
+- **WHEN** a problem message is shown in English, French, German, Spanish or Italian
+- **THEN** it follows the same rules and addresses the user as the rest of the app does in that language
 
 ### Requirement: Author credit
 « Détails » SHALL end with a quiet « À propos » card showing the mascot, « Tsuyu », « Créée par Sygix » and github.com/Sygix, with one action, « Afficher le QR code ». The action SHALL open a page with the QR code of https://github.com/Sygix and the address as text. The card SHALL appear in every state of « Détails » without taking initial focus from its main action, and its strings SHALL exist in the five languages.
@@ -318,6 +333,10 @@ Home SHALL show, without rail or hint bar: a status hero, a help button, an « A
 - **WHEN** a start from the hero waits for the Android debugging dialog
 - **THEN** the hero shows « Redemander l'autorisation » with focus and « Annuler » next to it, and Back cancels the wait as « Annuler » does
 
+#### Scenario: Android asks again
+- **WHEN** a start from the hero waits for that dialog although Tsuyu had already been authorized or started on this TV
+- **THEN** a small notice in the header says that Android must authorize Tsuyu again; the hero keeps its instructions and actions, and the notice is absent when Tsuyu has no record of an earlier authorization or start
+
 #### Scenario: Stop not verified or pause not saved
 - **WHEN** the stop cannot be verified, the pause cannot be saved, or the service runs but its pause could not be lifted
 - **THEN** the hero explains which of the three happened, with « Vérifier l'état » focused for an unverified stop and « Réessayer » otherwise, following `local-start` and `boot-persistence`, and never starts a second server
@@ -332,7 +351,7 @@ Home SHALL show, without rail or hint bar: a status hero, a help button, an « A
 
 #### Scenario: Notices
 - **WHEN** Tsuyu was updated, an automatic update is blocked, or an app could not connect
-- **THEN** the hero body or the matching tile shows « Mis à jour vers X » once, « Bloquée » on « Mises à jour », or a sentence asking to reopen the app; a notice never replaces the hero's main action or takes focus
+- **THEN** the hero body or the matching tile shows « Mis à jour vers X » once, « Bloquée » on « Mises à jour », or a sentence asking to reopen the app; a notice never replaces the hero's main action or takes focus, and the header shows one at a time: Android asking again, then lost settings, then the update, which waits for its turn
 
 #### Scenario: Caller return
 - **WHEN** another app opened Tsuyu and "Return to the opening application" offers « Revenir à <label> »
@@ -361,6 +380,33 @@ Home SHALL show, without rail or hint bar: a status hero, a help button, an « A
 #### Scenario: Home state after reboot
 - **WHEN** Home opens after a TV reboot
 - **THEN** the hero, block and tiles show the current observed service, persistence and access state, not a cached pre-reboot state
+
+### Requirement: Lost settings notice
+When authorizations, startup settings or added sources restarted from empty because their storage was damaged, Home SHALL show one very short notice in its header. It SHALL say that a problem erased them, never that Tsuyu reset them. Tsuyu SHALL remember only that each of them was lost. The notice SHALL disappear once the user leaves Home after seeing it, and SHALL NOT take focus or replace the hero.
+
+#### Scenario: One loss
+- **WHEN** Home opens after one of the three was lost, even if that happened in the background
+- **THEN** the notice names what was lost, initial focus is the same as without it, and the tile or block shows the real state; after lost authorizations, the hero does not say that no app has asked yet
+
+#### Scenario: Several losses
+- **WHEN** more than one was lost before Home was shown
+- **THEN** a single notice says that a problem erased several settings
+
+#### Scenario: Notice disappears
+- **WHEN** Home showed the notice and the user opens another screen, presses Back or goes to another app
+- **THEN** the notice is gone when Home is shown again, and it returns only after a new loss
+
+#### Scenario: Loss not seen yet
+- **WHEN** the TV reboots or Tsuyu stops before Home showed the notice
+- **THEN** the next opening of Home shows it
+
+#### Scenario: Record cannot be read or cleared
+- **WHEN** the record of the loss cannot be read or cleared within its deadline
+- **THEN** Home works normally without the notice, or shows it once more at a later opening; no service, access or startup operation depends on it
+
+#### Scenario: Temporary read failure
+- **WHEN** one of these settings cannot be read but was not erased
+- **THEN** this notice is not shown and the owning screen reports the failure
 
 ### Requirement: Section navigation rail
 Every screen except Home SHALL show a rail with « Accueil », « Applications », « Découvrir », « Paramètres » and « Aide », each with the icon of its home block, the active section marked. It SHALL stay collapsed to icons while focus is in the content and expand with labels over a 60 % scrim while it has focus. On consent and in the first-launch assistant it SHALL be dimmed and SHALL NOT take focus, so focus cannot leave the request or the assistant.
@@ -431,12 +477,16 @@ Before the first verified start, « Configurer » SHALL open a numbered assistan
 - **THEN** « Bienvenue » leads to developer options, USB debugging, the help screen and the wait for the Android dialog, then Tsuyu starting and ready, each step detecting its own completion and showing « Étape n sur m » where m counts only the steps that will be shown
 
 #### Scenario: Help before the Android dialog
-- **WHEN** the assistant reaches authorization and Tsuyu has never recorded a successful authentication with its key
+- **WHEN** the assistant reaches authorization and Tsuyu has never recorded a successful authentication
 - **THEN** a help screen shows the mascot and a diagram of the Android dialog with « Toujours autoriser » ticked and « Autoriser » highlighted at its position in that dialog; the text names « Autoriser » without stating where it is; « J'ai compris » holds focus, and only its activation starts the authentication that shows the dialog
 
 #### Scenario: Steps already satisfied
-- **WHEN** developer options or USB debugging are already on, or the key already authenticated once
+- **WHEN** developer options or USB debugging are already on, or a successful authentication is already recorded
 - **THEN** the assistant skips those steps and the help screen without showing them as done by Tsuyu, and Back skips them too
+
+#### Scenario: Android asks again in the assistant
+- **WHEN** the wait for the Android dialog opens although a successful authentication is already recorded
+- **THEN** it adds one sentence saying that Android must authorize Tsuyu again; a normal first launch never shows it, and focus and actions are unchanged
 
 #### Scenario: User refuses or cancels
 - **WHEN** the user refuses the Android dialog, presses « Annuler » or Back while waiting, or leaves a settings step without enabling it
@@ -480,6 +530,10 @@ Before the first verified start, « Configurer » SHALL open a numbered assistan
 #### Scenario: Problem list
 - **WHEN** « Dépannage » opens
 - **THEN** it lists « Impossible d'ouvrir les paramètres », « Débogage USB introuvable », « La TV ne reconnaît plus Tsuyu », « La TV a refusé la connexion », « La TV n'a pas répondu à temps », « Vérification déjà en cours », « Démarrage non confirmé » and « Une application n'a pas pu se connecter »; the first holds focus, up/down does not wrap, Back returns to « Aide » with « Dépannage » focused
+
+#### Scenario: Authorization asked again
+- **WHEN** the user opens « La TV ne reconnaît plus Tsuyu »
+- **THEN** the page says that after a problem Android must authorize Tsuyu again, and that accepting the TV's request, with « Toujours autoriser » ticked, is enough; it does not mention a key or a reinstall
 
 #### Scenario: Problem page links to the owner
 - **WHEN** a problem page opens
