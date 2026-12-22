@@ -42,7 +42,6 @@
     <string name="access_apps">Acceso de aplicaciones</string>
     <string name="access_effect">Esta aplicación podrá controlar tu TV con los permisos de depuración. Permite solo aplicaciones de confianza.</string>
     <string name="access_group">Estas aplicaciones comparten acceso: permitirlo o retirarlo afecta a todo el grupo.</string>
-    <string name="access_revoke_effect">Retirar el acceso también detiene los procesos privilegiados y las aplicaciones afectados.</string>
     <string name="access_empty">Ninguna aplicación ha solicitado acceso.</string>
     <string name="access_error">La solicitud ha caducado o el servicio no está disponible. Abre Tsuyu, comprueba el servicio y reintenta. Una retirada incompleta debe reintentarse.</string>
     <string name="access_choose_duration">Elegir duración</string>
@@ -62,7 +61,6 @@
     <string name="access_close">Cerrar</string>
     <string name="access_deny">Denegar</string>
     <string name="access_revoke">Retirar acceso</string>
-    <string name="access_revoke_named">Retirar acceso: %1$s</string>
     <string name="access_finish_revoke">Completar retirada: %1$s</string>
     <string name="access_cleanup_error">La retirada está incompleta. Reintenta para terminar de detener los procesos y aplicaciones afectados. Actualizar la lista no basta.</string>
     <string name="access_delivery_error">Acceso no entregado: %1$s. Vuelve a abrir estas aplicaciones. Si el problema persiste, comprueba que admiten esta API o reinstálalas y reinicia Tsuyu.</string>

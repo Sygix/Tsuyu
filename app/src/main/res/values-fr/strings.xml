@@ -42,7 +42,6 @@
     <string name="access_apps">Accès des applications</string>
     <string name="access_effect">Cette application pourra agir sur votre TV avec les droits du débogage. Autorisez uniquement les applications de confiance.</string>
     <string name="access_group">Ces applications partagent un accès : autoriser ou retirer concerne tout le groupe.</string>
-    <string name="access_revoke_effect">Retirer l’accès arrête aussi les processus privilégiés et les applications concernées.</string>
     <string name="access_empty">Aucune application n’a demandé l’accès.</string>
     <string name="access_error">La demande a expiré ou le service est indisponible. Ouvrez Tsuyu, vérifiez le service et réessayez. Un retrait incomplet doit être réessayé.</string>
     <string name="access_choose_duration">Choisir la durée</string>
@@ -62,7 +61,6 @@
     <string name="access_close">Fermer</string>
     <string name="access_deny">Refuser</string>
     <string name="access_revoke">Retirer l’accès</string>
-    <string name="access_revoke_named">Retirer l’accès : %1$s</string>
     <string name="access_finish_revoke">Terminer le retrait : %1$s</string>
     <string name="access_cleanup_error">Le retrait est incomplet. Réessayez pour terminer l’arrêt des processus et applications concernés. Actualiser la liste ne suffit pas.</string>
     <string name="access_delivery_error">Accès non transmis : %1$s. Rouvrez ces applications. Si le problème persiste, vérifiez qu’elles prennent en charge cette API ou réinstallez-les, puis redémarrez Tsuyu.</string>

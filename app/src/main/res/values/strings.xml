@@ -43,7 +43,6 @@
     <string name="access_apps">App access</string>
     <string name="access_effect">This app will be able to control your TV with debugging privileges. Only allow apps you trust.</string>
     <string name="access_group">These apps share access: allowing or revoking it affects the whole group.</string>
-    <string name="access_revoke_effect">Revoking access also stops the affected privileged processes and apps.</string>
     <string name="access_empty">No app has requested access.</string>
     <string name="access_error">The request expired or the service is unavailable. Open Tsuyu, check the service and try again. An incomplete revocation must be retried.</string>
     <string name="access_choose_duration">Choose duration</string>
@@ -63,7 +62,6 @@
     <string name="access_close">Close</string>
     <string name="access_deny">Deny</string>
     <string name="access_revoke">Revoke access</string>
-    <string name="access_revoke_named">Revoke access: %1$s</string>
     <string name="access_finish_revoke">Finish revoking: %1$s</string>
     <string name="access_cleanup_error">Revocation is incomplete. Try again to finish stopping the affected processes and apps. Refreshing the list is not enough.</string>
     <string name="access_delivery_error">Access not delivered: %1$s. Reopen these apps. If the problem persists, check that they support this API or reinstall them, then restart Tsuyu.</string>

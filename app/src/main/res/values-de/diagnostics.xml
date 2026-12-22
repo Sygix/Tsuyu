@@ -20,7 +20,6 @@
     <string name="diagnostics_attached">App-Verbindung bestätigt</string>
     <string name="diagnostics_group">Gemeinsame Gruppe verbunden; App-Verbindung unbestätigt</string>
     <string name="diagnostics_undecided">Noch keine Entscheidung</string>
-    <string name="diagnostics_allowed">Erlaubt</string>
     <string name="diagnostics_refused">Abgelehnt</string>
     <string name="diagnostics_revocation_pending">Entzug ausstehend</string>
     <string name="diagnostics_refused_hint">Erlauben Sie unter App-Zugriff eine neue Anfrage. Die App muss Sie erneut um Erlaubnis bitten.</string>

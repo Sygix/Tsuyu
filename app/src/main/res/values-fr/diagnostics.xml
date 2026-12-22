@@ -20,7 +20,6 @@
     <string name="diagnostics_attached">Connexion de l’application confirmée</string>
     <string name="diagnostics_group">Groupe partagé connecté ; application non confirmée</string>
     <string name="diagnostics_undecided">Aucune décision</string>
-    <string name="diagnostics_allowed">Autorisé</string>
     <string name="diagnostics_refused">Refusé</string>
     <string name="diagnostics_revocation_pending">Retrait en attente</string>
     <string name="diagnostics_refused_hint">Dans les accès, autorisez une nouvelle demande. L’application devra redemander votre accord.</string>

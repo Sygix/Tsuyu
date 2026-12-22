@@ -42,7 +42,6 @@
     <string name="access_apps">App-Zugriff</string>
     <string name="access_effect">Diese App kann deinen TV mit Debugging-Rechten steuern. Erlaube nur Apps, denen du vertraust.</string>
     <string name="access_group">Diese Apps teilen einen Zugriff: Erlauben oder Entziehen betrifft die ganze Gruppe.</string>
-    <string name="access_revoke_effect">Beim Entziehen werden auch die betroffenen privilegierten Prozesse und Apps beendet.</string>
     <string name="access_empty">Keine App hat Zugriff angefordert.</string>
     <string name="access_error">Die Anfrage ist abgelaufen oder der Dienst ist nicht verfügbar. Öffne Tsuyu, prüfe den Dienst und versuche es erneut. Ein unvollständiger Entzug muss wiederholt werden.</string>
     <string name="access_choose_duration">Dauer wählen</string>
@@ -62,7 +61,6 @@
     <string name="access_close">Schließen</string>
     <string name="access_deny">Ablehnen</string>
     <string name="access_revoke">Zugriff entziehen</string>
-    <string name="access_revoke_named">Zugriff entziehen: %1$s</string>
     <string name="access_finish_revoke">Entzug abschließen: %1$s</string>
     <string name="access_cleanup_error">Der Entzug ist unvollständig. Versuche es erneut, um die betroffenen Prozesse und Apps zu beenden. Das Aktualisieren der Liste reicht nicht aus.</string>
     <string name="access_delivery_error">Zugriff nicht übermittelt: %1$s. Öffne diese Apps erneut. Prüfe bei weiteren Problemen ihre API-Unterstützung oder installiere sie neu und starte dann Tsuyu neu.</string>

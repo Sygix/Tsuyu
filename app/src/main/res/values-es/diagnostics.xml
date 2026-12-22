@@ -20,7 +20,6 @@
     <string name="diagnostics_attached">Conexión de la aplicación confirmada</string>
     <string name="diagnostics_group">Grupo compartido conectado; aplicación sin confirmar</string>
     <string name="diagnostics_undecided">Aún sin decisión</string>
-    <string name="diagnostics_allowed">Permitido</string>
     <string name="diagnostics_refused">Denegado</string>
     <string name="diagnostics_revocation_pending">Retirada pendiente</string>
     <string name="diagnostics_refused_hint">En el acceso de aplicaciones, permite una nueva solicitud. La aplicación tendrá que pedirte permiso de nuevo.</string>

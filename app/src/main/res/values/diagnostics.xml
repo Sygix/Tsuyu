@@ -20,7 +20,6 @@
     <string name="diagnostics_attached">App connection confirmed</string>
     <string name="diagnostics_group">Shared group connected; this app couldn’t be confirmed</string>
     <string name="diagnostics_undecided">No decision yet</string>
-    <string name="diagnostics_allowed">Allowed</string>
     <string name="diagnostics_refused">Refused</string>
     <string name="diagnostics_revocation_pending">Removal pending</string>
     <string name="diagnostics_refused_hint">In App access, allow a new request. The app will need to ask you again.</string>

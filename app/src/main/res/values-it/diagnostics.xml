@@ -20,7 +20,6 @@
     <string name="diagnostics_attached">Connessione dell’app confermata</string>
     <string name="diagnostics_group">Gruppo condiviso connesso; connessione dell’app non confermata</string>
     <string name="diagnostics_undecided">Nessuna decisione</string>
-    <string name="diagnostics_allowed">Consentito</string>
     <string name="diagnostics_refused">Negato</string>
     <string name="diagnostics_revocation_pending">Revoca in sospeso</string>
     <string name="diagnostics_refused_hint">Nell’accesso delle app, consenti una nuova richiesta. L’app dovrà chiederti di nuovo il permesso.</string>
