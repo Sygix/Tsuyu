@@ -126,9 +126,14 @@ The update screen encodes its QR code with a `rememberQrBitmap(content, size)` h
 - `ServerArgs.parse(args)`: APK path, token, generation and user id, with the current checks and precompiled patterns. Pure and unit-tested, including every rejected input.
 - `ServerHandoff`: socket name, claiming the socket or handing the new generation to the running server (connect, 5 s timeout, shell-uid peer check, `TSUYU_READY_` on success), and the accept loop that validates token and next generation.
 - `ManagerLink`: publishing the binder, the manager death link, the 250 ms reconnect, three attempts then exit, the package reconcile before each publish.
+- `ServerGraph`: the collaborators, built in the current order. Its two side effects, registering the package observer and adding the shutdown hook, sit in one `init` block.
 - `ServerMain.run` keeps the orchestration order exactly: shell uid check, args, hidden API, handoff or claim, system context, collaborators, first publish, delivery start, accept thread, `TSUYU_READY_`, main loop.
 
-The ad-hoc `ThreadPoolExecutor` goes away: each `executor.submit { }.get(5, SECONDS)` becomes `deadline.call(Deadline.Use.SYSTEM) { }`, which has the same 5 s timeout and cancels the task on timeout. The resulting exception type changes from `TimeoutException` to `IllegalStateException`; every caller catches both as `Throwable` or `Exception`, so the outcome (log and retry, or `TSUYU_FAILED_` and exit 1) is unchanged. `ServerHandoff` takes the `Deadline` created at the start of `run`, so `LocalSocketConnection.connect(socket, name, deadline)` no longer builds its own (S4).
+The ad-hoc `ThreadPoolExecutor` goes away: each `executor.submit { }.get(5, SECONDS)` becomes `deadline.call(Deadline.Use.LIFECYCLE) { }`, with the same 5 s timeout. The resulting exception type changes from `TimeoutException` to `IllegalStateException`; every caller catches both as `Throwable` or `Exception`, so the outcome (log and retry, or `TSUYU_FAILED_` and exit 1) is unchanged. Three rules keep today's behavior:
+
+- **Own pool.** `LIFECYCLE` is separate from `SYSTEM`, which manager events, client lookups, client stops and the consent screen share. A timeout does not free a thread stuck in a binder call, so a few stuck `SYSTEM` calls would otherwise time out every reconnection and make the server exit.
+- **One call is not cancelled on timeout.** The package check that follows a publication uses `cancelOnTimeout = false`. It can call `exitProcess(0)`, and `Runtime.exit` stops waiting for a shutdown hook when its thread is interrupted, which would cut client cleanup short.
+- **The `Deadline` is closed after a handoff.** `ServerHandoff` takes the `Deadline` created at the start of `run`, so `LocalSocketConnection.connect(socket, name, deadline)` no longer builds its own. `run` closes it when the running server took over; otherwise its idle worker would keep the second process alive for 30 s.
 
 This step is high risk, so it is a task group on its own with emulator or TV checks: first start, second launch while running, app update while running, and killing the manager process.
 
