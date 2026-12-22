@@ -12,20 +12,28 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
-import org.json.JSONObject
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 private val Context.updateData by preferencesDataStore("updates", corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler { androidx.datastore.preferences.core.emptyPreferences() })
 
+@Serializable
 data class Pending(val code: Long, val version: String, val path: String, val verifiedAt: Long, val boot: Int)
+@Serializable
 data class StagedUpdate(val id: Int, val code: Long, val committing: Boolean = false)
 
+@Serializable
 data class UpdateSaved(
     val auto: Boolean = false,
     val prereleases: Boolean = false,
     val checkedAt: Long? = null,
     val result: String? = null,
     val retryAt: Long = 0,
-    val releases: List<Release> = emptyList(),
+    @Serializable(with = ReleasesText::class) val releases: List<Release> = emptyList(),
     val pending: Pending? = null,
     val target: Long? = null,
     val targetVersion: String? = null,
@@ -57,37 +65,14 @@ class UpdateStore(private val data: DataStore<Preferences>) : UpdateStorage {
     }
 
     companion object {
-        fun encode(saved: UpdateSaved): String = JSONObject().apply {
-            put("auto", saved.auto); put("prereleases", saved.prereleases)
-            saved.checkedAt?.let { put("checkedAt", it) }
-            saved.result?.let { put("result", it) }
-            put("retryAt", saved.retryAt)
-            put("releases", Releases.encode(saved.releases))
-            saved.pending?.let { put("pending", JSONObject().put("code", it.code).put("version", it.version).put("path", it.path).put("verifiedAt", it.verifiedAt).put("boot", it.boot)) }
-            saved.target?.let { put("target", it) }
-            saved.targetVersion?.let { put("targetVersion", it) }
-            put("noticeShown", saved.noticeShown)
-            saved.observed?.let { put("observed", it) }
-            saved.session?.let { put("session", JSONObject().put("id", it.id).put("code", it.code).put("committing", it.committing)) }
-        }.toString()
+        fun encode(saved: UpdateSaved): String = updateJson.encodeToString(saved)
 
-        fun decode(value: String?): UpdateSaved {
-            if (value == null) return UpdateSaved()
-            val json = JSONObject(value)
-            return UpdateSaved(
-                auto = json.optBoolean("auto"),
-                prereleases = json.optBoolean("prereleases"),
-                checkedAt = if (json.has("checkedAt")) json.getLong("checkedAt") else null,
-                result = json.optString("result").takeIf { it.isNotEmpty() },
-                retryAt = json.optLong("retryAt"),
-                releases = Releases.parse(json.optString("releases", "[]")),
-                pending = json.optJSONObject("pending")?.let { Pending(it.getLong("code"), it.getString("version"), it.getString("path"), it.getLong("verifiedAt"), it.getInt("boot")) },
-                target = if (json.has("target")) json.getLong("target") else null,
-                targetVersion = json.optString("targetVersion").takeIf { it.isNotEmpty() },
-                noticeShown = json.optBoolean("noticeShown", true),
-                observed = if (json.has("observed")) json.getLong("observed") else null,
-                session = json.optJSONObject("session")?.let { StagedUpdate(it.getInt("id"), it.getLong("code"), it.optBoolean("committing")) },
-            )
-        }
+        fun decode(value: String?): UpdateSaved = if (value == null) UpdateSaved() else updateJson.decodeFromString(value)
     }
+}
+
+private object ReleasesText : KSerializer<List<Release>> {
+    override val descriptor = PrimitiveSerialDescriptor("fr.sygix.tsuyu.update.ReleasesText", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: List<Release>) = encoder.encodeString(Releases.encode(value))
+    override fun deserialize(decoder: Decoder): List<Release> = Releases.parse(decoder.decodeString())
 }

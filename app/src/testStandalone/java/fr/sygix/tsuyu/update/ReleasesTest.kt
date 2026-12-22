@@ -77,6 +77,6 @@ class ReleasesTest {
     @Test fun cachedReleasesSurviveEncoding() {
         val releases = Releases.parse(JSONArray().put(release("v0.2.0")).put(release("v0.3.0-rc.2", prerelease = true)).toString())
         assertEquals(releases, Releases.parse(Releases.encode(releases)))
-        assertThrows(org.json.JSONException::class.java) { Releases.parse("{oops") }
+        assertThrows(kotlinx.serialization.SerializationException::class.java) { Releases.parse("{oops") }
     }
 }

@@ -45,7 +45,7 @@ class GitHubReleases(
     private fun read(response: Response): Fetch = when (response.code) {
         200 -> {
             val body = response.bytesWithin(MAX_BODY_BYTES)?.toString(Charsets.UTF_8) ?: return Fetch.Failed(UpdateCause.UNREADABLE)
-            try { Fetch.Found(Releases.parse(body)) } catch (unreadable: org.json.JSONException) { Fetch.Failed(UpdateCause.UNREADABLE) }
+            try { Fetch.Found(Releases.parse(body)) } catch (unreadable: IllegalArgumentException) { Fetch.Failed(UpdateCause.UNREADABLE) }
         }
         403, 429 -> if (response.code == 429 || response.quotaSpent) Fetch.Limited(retryAt(response)) else Fetch.Failed(UpdateCause.NETWORK)
         else -> Fetch.Failed(UpdateCause.NETWORK)
