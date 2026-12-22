@@ -5,6 +5,10 @@
 
 package fr.sygix.tsuyu.start
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.ArrayBlockingQueue
@@ -30,4 +34,15 @@ open class BoundedIo(threads: Int = 2, queue: Int = 2) {
             }
         }
     }
+}
+
+internal suspend fun <T> BoundedIo.attempt(timeout: Long, cancel: () -> Unit = {}, block: () -> T): Result<T> = try {
+    Result.success(call(timeout, cancel, block))
+} catch (expired: TimeoutCancellationException) {
+    currentCoroutineContext().ensureActive()
+    Result.failure(expired)
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    Result.failure(failure)
 }

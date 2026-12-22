@@ -13,10 +13,9 @@ import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.start.BoundedIo
-import kotlinx.coroutines.CancellationException
+import fr.sygix.tsuyu.start.attempt
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -185,17 +184,8 @@ internal class DiagnosticsViewModel(
         mutable.value = DiagnosticsUi(DiagnosticsStatus.READY, apps, detail, focus)
     }
 
-    private suspend fun <T> bounded(timeout: Long, error: String, block: () -> T): T? = try {
-        io.call(timeout, block = block)
-    } catch (expired: TimeoutCancellationException) {
-        Log.w("Tsuyu", error, expired)
-        null
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        Log.w("Tsuyu", error, failure)
-        null
-    }
+    private suspend fun <T> bounded(timeout: Long, error: String, block: () -> T): T? =
+        io.attempt(timeout, block = block).onFailure { Log.w("Tsuyu", error, it) }.getOrNull()
 
     companion object {
         private const val WATCH_TIMEOUT = 2_000L

@@ -17,9 +17,8 @@ import fr.sygix.tsuyu.ipc.ConsentEnd
 import fr.sygix.tsuyu.ipc.ConsentOutcome
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.start.BoundedIo
-import kotlinx.coroutines.CancellationException
+import fr.sygix.tsuyu.start.attempt
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
@@ -308,16 +307,8 @@ class AccessViewModel(
         }
     }
 
-    private suspend fun <T> bounded(timeout: Long, failureMessage: String, block: () -> T): Result<T> = try {
-        Result.success(io.call(timeout, block = block))
-    } catch (expired: TimeoutCancellationException) {
-        Log.e("Tsuyu", failureMessage, expired)
-        Result.failure(expired)
-    } catch (cancelled: CancellationException) { throw cancelled }
-    catch (failure: Exception) {
-        Log.e("Tsuyu", failureMessage, failure)
-        Result.failure(failure)
-    }
+    private suspend fun <T> bounded(timeout: Long, failureMessage: String, block: () -> T): Result<T> =
+        io.attempt(timeout, block = block).onFailure { Log.e("Tsuyu", failureMessage, it) }
 
     companion object {
         private const val RESET_TIMEOUT_MS = 10_000L
