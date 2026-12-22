@@ -21,7 +21,10 @@ interface UpdateFiles {
     fun clean(keep: File? = null)
 }
 
-class AndroidUpdateFiles(private val context: Context) : UpdateFiles {
+class AndroidUpdateFiles(
+    private val context: Context,
+    private val open: (URL) -> HttpsURLConnection = { it.openConnection() as HttpsURLConnection },
+) : UpdateFiles {
     private val directory get() = File(context.cacheDir, "update").apply { mkdirs() }
 
     override fun file(release: Release) = File.createTempFile("tsuyu-${release.code}-", ".apk", directory)
@@ -31,7 +34,7 @@ class AndroidUpdateFiles(private val context: Context) : UpdateFiles {
         repeat(MAX_REDIRECTS) {
             if (cancelled()) return UpdateCause.WITHDRAWN
             if (url.protocol != "https") return UpdateCause.NETWORK
-            val connection = url.openConnection() as HttpsURLConnection
+            val connection = open(url)
             try {
                 connection.connectTimeout = 10_000
                 connection.readTimeout = 15_000

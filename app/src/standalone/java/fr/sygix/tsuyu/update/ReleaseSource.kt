@@ -23,9 +23,13 @@ fun interface ReleaseSource {
     fun fetch(): Fetch
 }
 
-class GitHubReleases(private val agent: String, private val clock: () -> Long = System::currentTimeMillis) : ReleaseSource {
+class GitHubReleases(
+    private val agent: String,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val open: (URL) -> HttpsURLConnection = { it.openConnection() as HttpsURLConnection },
+) : ReleaseSource {
     override fun fetch(): Fetch {
-        val connection = try { URL(URL_RELEASES).openConnection() as HttpsURLConnection } catch (failure: IOException) { return Fetch.Failed(UpdateCause.NETWORK) }
+        val connection = try { open(URL(URL_RELEASES)) } catch (failure: IOException) { return Fetch.Failed(UpdateCause.NETWORK) }
         return try {
             connection.connectTimeout = 10_000
             connection.readTimeout = 10_000
