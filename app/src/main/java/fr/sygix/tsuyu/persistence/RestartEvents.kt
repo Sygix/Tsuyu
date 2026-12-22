@@ -13,10 +13,16 @@ object RestartEvents {
         require(event.matches(Regex("boot:[0-9]+|update:[0-9]+:[0-9]+")))
         return "tsuyu-restart:$event"
     }
-    fun current(event: String, boot: Int, update: Long): Boolean = event == "boot:$boot" || event == "update:$boot:$update"
-    fun now(context: Context, event: String): Boolean = current(
-        event,
-        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT),
-        context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime,
-    )
+    fun boot(context: Context): String = boot(bootCount(context))
+    fun update(context: Context): String = update(bootCount(context), updateTime(context))
+    fun current(event: String, bootCount: Int, updateTime: Long): Boolean =
+        event == boot(bootCount) || event == update(bootCount, updateTime)
+    fun now(context: Context, event: String): Boolean = current(event, bootCount(context), updateTime(context))
+    fun bootCount(context: Context, missing: Int): Int =
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, missing)
+
+    private fun boot(count: Int) = "boot:$count"
+    private fun update(count: Int, time: Long) = "update:$count:$time"
+    private fun bootCount(context: Context) = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT)
+    private fun updateTime(context: Context) = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
 }

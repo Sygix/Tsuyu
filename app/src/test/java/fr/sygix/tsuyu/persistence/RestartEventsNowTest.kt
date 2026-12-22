@@ -7,8 +7,10 @@ package fr.sygix.tsuyu.persistence
 
 import android.content.Context
 import android.provider.Settings
+import android.provider.Settings.SettingNotFoundException
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,5 +30,17 @@ class RestartEventsNowTest {
         }
         assertTrue(RestartEvents.now(context, "boot:7"))
         assertTrue(RestartEvents.now(context, "update:7:99"))
+    }
+
+    @Test fun eventsNameTheBootCountAndUpdateTimeAndFailWithoutABootCount() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, 7)
+        shadowOf(context.packageManager).getInternalMutablePackageInfo(context.packageName).lastUpdateTime = 99
+        assertEquals("boot:7", RestartEvents.boot(context))
+        assertEquals("update:7:99", RestartEvents.update(context))
+        Settings.Global.putString(context.contentResolver, Settings.Global.BOOT_COUNT, null)
+        assertThrows(SettingNotFoundException::class.java) { RestartEvents.boot(context) }
+        assertThrows(SettingNotFoundException::class.java) { RestartEvents.update(context) }
+        assertThrows(SettingNotFoundException::class.java) { RestartEvents.now(context, "boot:7") }
     }
 }

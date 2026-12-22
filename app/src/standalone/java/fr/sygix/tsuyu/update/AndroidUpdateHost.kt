@@ -16,7 +16,6 @@ import android.content.pm.PackageInstaller
 import android.os.Binder
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
-import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.work.*
@@ -28,6 +27,7 @@ import fr.sygix.tsuyu.ipc.ManagerContract.Key
 import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import fr.sygix.tsuyu.ipc.PersistenceWire
 import fr.sygix.tsuyu.persistence.ActivationPolicy
+import fr.sygix.tsuyu.persistence.RestartEvents
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartCoordinator
@@ -68,7 +68,7 @@ class AndroidUpdateHost(
     private val info get() = context.packageManager.getPackageInfo(context.packageName, 0)
     override val installed: Long get() = info.longVersionCode
     override val installedVersion: String get() = info.versionName.orEmpty()
-    override fun boot() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
+    override fun boot() = RestartEvents.bootCount(context, missing = 0)
     override fun foreground() = tracker.foreground
 
     override fun online(): Boolean {
