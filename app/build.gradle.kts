@@ -98,7 +98,6 @@ dependencies {
     implementation(project(":server"))
     implementation(libs.tv.material)
     implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.coroutines.android)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

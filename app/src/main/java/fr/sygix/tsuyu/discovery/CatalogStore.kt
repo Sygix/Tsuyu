@@ -16,7 +16,6 @@ import androidx.datastore.preferences.core.MutablePreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
@@ -29,7 +28,6 @@ internal enum class AddCatalogResult { ADDED, DUPLICATE, LIMIT }
 
 internal interface CatalogStorage {
     val catalogs: Flow<List<SavedCatalog>>
-    suspend fun read(): List<SavedCatalog> = catalogs.first()
     suspend fun beginRefresh(repository: CatalogRepository): Long?
     suspend fun replace(repository: CatalogRepository, token: Long, text: String, updatedAt: Long): Boolean
     suspend fun add(repository: CatalogRepository, text: String, updatedAt: Long): AddCatalogResult

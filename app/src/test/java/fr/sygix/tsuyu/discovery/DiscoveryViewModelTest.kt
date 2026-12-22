@@ -71,19 +71,19 @@ internal class DiscoveryViewModelTest {
             runCurrent()
             assertEquals(CatalogProblem.NETWORK, ui.value.sources.first().problem)
             assertEquals(CatalogSnapshot(first.apps, 100), ui.value.sources.first().snapshot)
-            assertEquals(CatalogSnapshot(first.apps, 100), store.read().first().snapshot)
+            assertEquals(CatalogSnapshot(first.apps, 100), store.catalogs.first().first().snapshot)
 
             problem = CatalogProblem.FEED
             model.refresh(official)
             runCurrent()
             assertEquals(CatalogProblem.FEED, ui.value.sources.first().problem)
-            assertEquals(CatalogSnapshot(first.apps, 100), store.read().first().snapshot)
+            assertEquals(CatalogSnapshot(first.apps, 100), store.catalogs.first().first().snapshot)
 
             problem = null
             model.refresh(official)
             ui.first { it.sources.first().snapshot?.updatedAt == 300L }
-            assertEquals(CatalogSnapshot(emptyList(), 300), store.read().first().snapshot)
-            assertEquals(CatalogSnapshot(replacement.apps, 200), store.read().last().snapshot)
+            assertEquals(CatalogSnapshot(emptyList(), 300), store.catalogs.first().first().snapshot)
+            assertEquals(CatalogSnapshot(replacement.apps, 200), store.catalogs.first().last().snapshot)
             assertNull(ui.value.sources.first().problem)
             assertEquals(listOf(official, official, official), requested)
         } finally {
@@ -119,7 +119,7 @@ internal class DiscoveryViewModelTest {
             result.complete(first)
             runCurrent()
             assertEquals(listOf(official), model.ui.value.sources.map { it.repository })
-            assertEquals(listOf(official), store.read().map { it.repository })
+            assertEquals(listOf(official), store.catalogs.first().map { it.repository })
             assertEquals(DiscoveryPage.Sources, model.ui.value.page)
             assertEquals("discovery-add", model.ui.value.focus)
         } finally {
@@ -157,7 +157,7 @@ internal class DiscoveryViewModelTest {
             model.confirm()
             runCurrent()
             assertEquals(CatalogProblem.FEED, model.ui.value.problem)
-            assertEquals(listOf(official), store.read().map { it.repository })
+            assertEquals(listOf(official), store.catalogs.first().map { it.repository })
         } finally {
             model.close()
             Dispatchers.resetMain()
@@ -192,7 +192,7 @@ internal class DiscoveryViewModelTest {
             other.remove(community)
             other.ui.first { it.sources.size == 1 }
             original.ui.first { it.page == DiscoveryPage.List && it.sources.size == 1 }
-            assertEquals(listOf(official), store.read().map { it.repository })
+            assertEquals(listOf(official), store.catalogs.first().map { it.repository })
             other.openSources()
             other.openAdd()
             other.setInput(community.id)
@@ -202,7 +202,7 @@ internal class DiscoveryViewModelTest {
             pending.complete(first)
             assertFalse(staleWrite.await())
             runCurrent()
-            assertEquals(CatalogSnapshot(replacement.apps, 500), store.read().last().snapshot)
+            assertEquals(CatalogSnapshot(replacement.apps, 500), store.catalogs.first().last().snapshot)
             assertEquals(CatalogSnapshot(replacement.apps, 500), original.ui.value.sources.last().snapshot)
         } finally {
             original.close()

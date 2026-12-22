@@ -41,29 +41,19 @@ class PersistenceStore(private val data: DataStore<Preferences>) : PersistenceSt
     private val enabled = booleanPreferencesKey("enabled")
     private val current = stringPreferencesKey("event")
     private val ledger = stringPreferencesKey("ledger")
-    private val legacyStarted = longPreferencesKey("started")
-    private val legacyAttempts = intPreferencesKey("attempts")
-    private val legacyOutcome = stringPreferencesKey("outcome")
     private val keyRefresh = stringPreferencesKey("key_refresh")
     private val paused = booleanPreferencesKey("manual_pause")
     private val generation = longPreferencesKey("activation_generation")
 
     private fun records(value: Preferences): Map<String, RestartRecord> {
         val json = JSONObject(value[ledger] ?: "{}")
-        val records = json.keys().asSequence().associateWith { id ->
+        return json.keys().asSequence().associateWith { id ->
             val item = json.getJSONObject(id)
             RestartRecord(id, item.getLong("started"), item.getInt("attempts"), RestartOutcome.decode(item.getString("outcome")))
-        }.toMutableMap()
-        val event = value[current]
-        if (event != null && event !in records && value[legacyOutcome] != null) {
-            records[event] = RestartRecord(event, value[legacyStarted] ?: 0, value[legacyAttempts] ?: 0, RestartOutcome.decode(value[legacyOutcome]))
         }
-        if (value[legacyOutcome] == RestartOutcome.RECOVERED.name) records[MANUAL] = RestartRecord(MANUAL, outcome = RestartOutcome.RECOVERED)
-        return records
     }
 
-    private fun currentEvent(value: Preferences): String =
-        if (value[legacyOutcome] == RestartOutcome.RECOVERED.name) MANUAL else value[current] ?: ""
+    private fun currentEvent(value: Preferences): String = value[current] ?: ""
 
     private fun encode(records: Map<String, RestartRecord>): String = JSONObject().apply {
         records.forEach { (id, record) ->
@@ -74,9 +64,6 @@ class PersistenceStore(private val data: DataStore<Preferences>) : PersistenceSt
     private fun save(value: MutablePreferences, records: Map<String, RestartRecord>, selected: String) {
         value[ledger] = encode(records)
         value[current] = selected
-        value.remove(legacyStarted)
-        value.remove(legacyAttempts)
-        value.remove(legacyOutcome)
     }
 
     private fun decode(value: Preferences, event: String = currentEvent(value)) = StoredPersistence(

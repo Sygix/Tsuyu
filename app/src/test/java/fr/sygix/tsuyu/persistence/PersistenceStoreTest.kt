@@ -67,27 +67,6 @@ class PersistenceStoreTest {
         }
     }
 
-    @Test fun legacyDuplicatedRecordsMigrateWithoutLosingRecoveryOrBudgets() = runTest {
-        val data = PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { temporary.newFile("legacy.preferences_pb") })
-        data.edit { value ->
-            value[booleanPreferencesKey("enabled")] = true
-            value[stringPreferencesKey("event")] = "boot:2"
-            value[longPreferencesKey("started")] = 1000
-            value[intPreferencesKey("attempts")] = 3
-            value[stringPreferencesKey("outcome")] = "RECOVERED"
-            value[stringPreferencesKey("ledger")] = """{"boot:2":{"started":1000,"attempts":3,"outcome":"EXHAUSTED"}}"""
-        }
-        val store = PersistenceStore(data)
-        assertFalse(store.read().paused)
-        assertEquals(0L, store.read().generation)
-        assertEquals(RestartOutcome.RECOVERED, store.read().record.outcome)
-        assertEquals(RestartOutcome.EXHAUSTED, store.readEvent("boot:2").record.outcome)
-        store.enable()
-        assertEquals(setOf("enabled", "event", "ledger"), data.data.first().asMap().keys.map { it.name }.toSet())
-        assertEquals(RestartOutcome.RECOVERED, store.read().record.outcome)
-        assertNull(store.reserve("boot:2", 2000))
-    }
-
     @Test fun pauseIsDurableAndIndependentFromPreferencesAndBackgroundRecords() = runTest {
         val data = PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { temporary.newFile("manual-stop.preferences_pb") })
         val store = PersistenceStore(data)
