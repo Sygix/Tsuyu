@@ -96,7 +96,7 @@ class PersistenceViewModel(private val controller: PersistenceController) : View
                 state.unsupported -> R.string.persistence_standard
                 else -> R.string.persistence_unverified
             }
-            val wanted = if (optional) "expiry-keep" else FocusPolicy.restore(focus ?: controls.first().id, controls.map { it.id })
+            val wanted = if (optional) "expiry-keep" else FocusPolicy.neighbour(focus, emptyList(), controls.map { it.id }) { controls.first().id }
             return PersistenceScreenUi(
                 screen = if (optional) Screen.EXPIRY else Screen.PERSISTENCE,
                 title = when {

@@ -21,8 +21,8 @@ All boxes are implementation work, not work done by the specification PR. No tas
 
 ## 3. P3 – One focus policy
 
-- [ ] 3.1 Before any change, add characterization tests that pin the outputs of `FocusPolicy.restore`, `AccessViewModel.fallback`, `DiagnosticsViewModel.restore` and the fallback in `DiscoveryViewModel.changeSources`: kept item, next item, previous item, first and last removed, everything removed, unknown id, empty lists and Diagnostics' `REFRESH`/`BACK`. Done when they pass on the current code.
-- [ ] 3.2 Add `FocusPolicy.neighbour(wanted, before, after, fallback)` per design.md §3 with its own pure test class (kept, next, previous, fallback, no wrap-around). Done when the tests pass.
+- [x] 3.1 Before any change, add characterization tests that pin the outputs of `FocusPolicy.restore`, `AccessViewModel.fallback`, `DiagnosticsViewModel.restore` and the fallback in `DiscoveryViewModel.changeSources`: kept item, next item, previous item, first and last removed, everything removed, unknown id, empty lists and Diagnostics' `REFRESH`/`BACK`. Done when they pass on the current code.
+- [x] 3.2 Add `FocusPolicy.neighbour(wanted, before, after, fallback)` per design.md §3 with its own pure test class (kept, next, previous, fallback, no wrap-around). Done when the tests pass.
 - [ ] 3.3 Replace the four algorithms with `neighbour`, keeping each site's edge handling at the call site. Done when the characterization tests from 3.1 pass unchanged, the old functions are gone, `NavigationTest`, `AccessNavigationTest`, `DiagnosticsNavigationTest` and `DiscoveryNavigationTest` pass, and the group gate passes.
 
 ## 4. P4 – Routing events and ViewModel cleanups

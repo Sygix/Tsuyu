@@ -69,10 +69,6 @@ private data class Navigation(val screen: Screen = Screen.HOME, val returnFocus:
 
 private data class ServiceUi(val status: ManualServiceStatus, val pause: ManualPause, val server: ITsuyuServer?)
 
-object FocusPolicy {
-    fun restore(wanted: String, controls: List<String>): String = if (wanted in controls) wanted else controls.first()
-}
-
 class HomeViewModel(
     private val coordinator: StartCoordinator,
     compatibility: StateFlow<Boolean>,
@@ -332,7 +328,8 @@ class HomeViewModel(
                 else -> restore
             }
             val busy = stopping || state.phase in listOf(Phase.CHECKING, Phase.CONNECTING, Phase.AUTHORIZING, Phase.LAUNCHING)
-            return HomeUi(screen, title, body, controls, FocusPolicy.restore(wanted, controls.map { it.id }), busy = busy, stopTarget = stopTarget)
+            val focus = FocusPolicy.neighbour(wanted, emptyList(), controls.map { it.id }) { controls.first().id }
+            return HomeUi(screen, title, body, controls, focus, busy = busy, stopTarget = stopTarget)
         }
     }
 }

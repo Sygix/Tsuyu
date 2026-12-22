@@ -21,6 +21,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
 import com.google.zxing.WriterException
+import fr.sygix.tsuyu.ui.FocusPolicy
 import fr.sygix.tsuyu.ui.QrCode
 import java.io.IOException
 import java.security.MessageDigest
@@ -326,12 +327,8 @@ internal class DiscoveryViewModel(
         val entries = sources.flatMap { it.entries }
         val after = entries.map { it.id }
         val wanted = listFocus
-        val index = before.indexOf(wanted)
-        val fallback = if (index >= 0 && wanted !in after) {
-            val remaining = after.toSet()
-            before.drop(index + 1).firstOrNull { it in remaining }
-                ?: before.take(index).lastOrNull { it in remaining }
-                ?: updated.mainAction
+        val fallback = if (wanted in before && wanted !in after) {
+            FocusPolicy.neighbour(wanted, before, after) { updated.mainAction }
         } else null
         if (fallback != null) listFocus = fallback
         state.value = if (old.page == DiscoveryPage.List && (fallback != null || wanted == null)) {

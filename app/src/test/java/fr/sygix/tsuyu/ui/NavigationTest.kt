@@ -113,7 +113,7 @@ class NavigationTest {
         compose.onNodeWithTag("action-settings").assertIsFocused()
         compose.runOnIdle { state.value = HomeViewModel.present(StartState(Phase.STOPPED, true, Debugging.ENABLED), Screen.SETUP, "action-settings") }
         compose.onNodeWithTag("action-main").assertIsFocused()
-        assertEquals("action-main", FocusPolicy.restore("removed", listOf("action-main", "action-help")))
+        assertEquals("action-main", HomeViewModel.present(StartState(Phase.STOPPED), Screen.HOME, "removed").focus)
     }
 
     @Test fun stopConfirmationTrapsFocusAndRestoresStopOnBackAndKeepRunning() {

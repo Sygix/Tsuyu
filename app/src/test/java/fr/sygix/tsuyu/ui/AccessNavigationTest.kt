@@ -80,8 +80,8 @@ class AccessNavigationTest {
     @Test fun emptyListHasReturnAndFallbackNeverTargetsRemovedRow() {
         compose.setContent { AccessScreen(AccessUi(loading = false), {}, {}, {}, {}) }
         compose.onNodeWithTag("access-back").assertIsFocused()
-        assertEquals(3, AccessViewModel.fallback(2, listOf(3, 4)))
-        assertNull(AccessViewModel.fallback(2, emptyList()))
+        assertEquals(3, FocusPolicy.neighbour(2, listOf(2, 3), listOf(3, 4)) { null })
+        assertNull(FocusPolicy.neighbour(2, listOf(2, 3), emptyList<Int?>()) { null })
     }
     @Test fun focusMovesToTheNextActionWhenAConnectionGrantDisappears() {
         val icon = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
@@ -101,7 +101,7 @@ class AccessNavigationTest {
         compose.onNodeWithTag("status-revoke-10002").assertTextEquals("Accès jusqu’à la déconnexion")
         compose.runOnIdle {
             val remaining = rows.filterNot { it.uid == 10002 }
-            val focus = AccessViewModel.fallback(state.value.focus, remaining.map { it.uid }, rows.map { it.uid })
+            val focus = FocusPolicy.neighbour(state.value.focus, rows.map { it.uid }, remaining.map { it.uid }) { null }
             state.value = state.value.copy(rows = remaining, focus = focus)
         }
         compose.onNodeWithTag("revoke-10002").assertDoesNotExist()

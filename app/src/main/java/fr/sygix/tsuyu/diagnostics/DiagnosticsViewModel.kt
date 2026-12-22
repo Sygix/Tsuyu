@@ -14,6 +14,7 @@ import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.attempt
+import fr.sygix.tsuyu.ui.FocusPolicy
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -194,9 +195,17 @@ internal class DiagnosticsViewModel(
             if (detail.evidence.consent == DiagnosticConsent.REFUSED &&
                 detailFocus != DiagnosticsUi.BACK
             ) DiagnosticsUi.RECOVERY else DiagnosticsUi.BACK
-        } else restore(listFocus, previousOrder, order)
+        } else restoredFocus(order)
         previousOrder = order
         mutable.value = DiagnosticsUi(DiagnosticsStatus.READY, apps, detail, focus)
+    }
+
+    private fun restoredFocus(order: List<String>): String {
+        val wanted = listFocus
+        if (wanted == DiagnosticsUi.REFRESH || wanted == DiagnosticsUi.BACK) return wanted
+        return FocusPolicy.neighbour(wanted, previousOrder, order) {
+            order.firstOrNull().takeIf { wanted !in previousOrder } ?: DiagnosticsUi.REFRESH
+        }
     }
 
     private suspend fun <T> bounded(timeout: Long, error: String, block: () -> T): T? =
@@ -205,15 +214,6 @@ internal class DiagnosticsViewModel(
     companion object {
         private const val WATCH_TIMEOUT = 2_000L
         private const val SNAPSHOT_TIMEOUT = 8_000L
-
-        fun restore(focus: String?, old: List<String>, current: List<String>): String {
-            if (focus in current || focus == DiagnosticsUi.REFRESH || focus == DiagnosticsUi.BACK) return requireNotNull(focus)
-            val index = old.indexOf(focus)
-            return if (index < 0) current.firstOrNull() ?: DiagnosticsUi.REFRESH
-            else old.drop(index + 1).firstOrNull { it in current }
-                ?: old.take(index).lastOrNull { it in current }
-                ?: DiagnosticsUi.REFRESH
-        }
     }
 }
 

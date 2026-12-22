@@ -18,6 +18,7 @@ import fr.sygix.tsuyu.ipc.ConsentOutcome
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.attempt
+import fr.sygix.tsuyu.ui.FocusPolicy
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
@@ -171,7 +172,11 @@ class AccessViewModel(
     }
 
     private fun withRows(current: AccessUi, rows: List<AccessRow>): AccessUi {
-        val focus = if (current.returnFocused) null else fallback(current.focus, rows.map { it.uid }, current.rows.map { it.uid })
+        val previous = current.rows.map { it.uid }
+        val uids = rows.map { it.uid }
+        val focus = if (current.returnFocused) null else FocusPolicy.neighbour(current.focus, previous, uids) {
+            if (current.focus in previous) null else uids.firstOrNull()
+        }
         return current.copy(
             rows = rows,
             focus = focus,
@@ -315,12 +320,5 @@ class AccessViewModel(
         private const val LOOKUP_TIMEOUT_MS = 10_000L
         private const val CONFIRM_TIMEOUT_MS = 5_000L
         private const val REVOKE_TIMEOUT_MS = 60_000L
-        fun fallback(wanted: Int?, uids: List<Int>, previous: List<Int> = emptyList()): Int? {
-            if (wanted in uids) return wanted
-            val index = previous.indexOf(wanted)
-            if (index < 0) return uids.firstOrNull()
-            return previous.drop(index + 1).firstOrNull { it in uids }
-                ?: previous.take(index).lastOrNull { it in uids }
-        }
     }
 }
