@@ -23,7 +23,7 @@ class StoreInstallationTest {
     @Test fun storeServerRefusesStrangersAndAnswersTheManagerWithUnsupportedAfterClosingTheFile() {
         var caller = 10100
         val context = RuntimeEnvironment.getApplication()
-        val server = ServerControl(10100, { true }, {}, { caller }, { 2000 }, updates = updateInstallation(context, 0, 10100))
+        val server = serverControl(caller = { caller }, updates = updateInstallation(context, 0, 10100))
         val status = PendingIntent.getBroadcast(context, 0, Intent("test.status"), PendingIntent.FLAG_IMMUTABLE).intentSender
         val gate = object : IUpdateCommitGate.Stub() {
             override fun commit(operation: IUpdateCommit): Boolean = error("Store build must never commit a session")

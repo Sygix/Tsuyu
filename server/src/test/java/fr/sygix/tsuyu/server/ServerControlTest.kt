@@ -19,7 +19,7 @@ class ServerControlTest {
         var caller = 10100
         var ready = false
         var stopped = false
-        val server = ServerControl(10100, { ready }, { stopped = true }, { caller }, { 2000 })
+        val server = serverControl(ready = { ready }, stop = { stopped = true }, caller = { caller })
         assertEquals(2000, server.uid)
         assertFalse(server.isReady)
         ready = true
@@ -48,7 +48,7 @@ class ServerControlTest {
         assertTrue(stopped)
     }
     @Test fun checkedPlatformFailuresAreMarshalableBinderErrors() {
-        val server = ServerControl(10100, { true }, {}, { 10100 }, { throw java.io.IOException("Platform lookup failed") })
+        val server = serverControl(caller = { 10100 }, processUid = { throw java.io.IOException("Platform lookup failed") })
         val request = android.os.Parcel.obtain()
         val reply = android.os.Parcel.obtain()
         try {
