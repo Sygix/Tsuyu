@@ -28,10 +28,10 @@ class StartCoordinator(private val settings: SystemSettings, private val server:
     private val starting = AtomicBoolean(false)
     private val mutable = MutableStateFlow(StartState())
     val state = mutable.asStateFlow()
-    @Volatile private var attempt: Job? = null
-    fun cancel() { attempt?.cancel() }
+    @Volatile private var startJob: Job? = null
+    fun cancel() { startJob?.cancel() }
     suspend fun cancelAndJoin() {
-        attempt?.cancelAndJoin()
+        startJob?.cancelAndJoin()
         mutex.withLock { }
     }
     suspend fun refresh(clearStartFailure: Boolean = false) {
@@ -57,10 +57,10 @@ class StartCoordinator(private val settings: SystemSettings, private val server:
             mutex.withLock {
                 supervisorScope {
                     val work = async(start = CoroutineStart.LAZY) { performStart() }
-                    attempt = work
+                    startJob = work
                     try { work.await() }
                     catch (cancelled: CancellationException) { currentCoroutineContext().ensureActive() }
-                    finally { attempt = null }
+                    finally { startJob = null }
                 }
             }
         } finally { starting.set(false) }
