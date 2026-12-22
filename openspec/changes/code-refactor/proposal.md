@@ -13,7 +13,7 @@ App (`:app`), each step shipping a working app:
 - **P3 – One focus policy:** `FocusPolicy.neighbour(wanted, before, after, fallback)` with pure tests replaces the four fallback algorithms in Home, Access, Diagnostics and Discovery.
 - **P4 – Routing out of activities:** Home, Persistence and Diagnostics emit one-shot navigation events from their ViewModels; `HomeViewModel` loses its test-only defaults and the null-`manual` path; `AccessUi.presentation` becomes lazy; `CatalogSource.entries` is stored instead of rebuilt.
 - **P5 – Discovery logic out of composables:** the Discovery screen takes a `DiscoveryActions` interface instead of the ViewModel; the storage-unavailable decision moves into the ViewModel.
-- **P6 – Tests:** five misplaced tests move to their feature packages; the focus and state policy assertions held by Compose layout tests are copied into pure tests so they survive the redesign's screen rewrite.
+- **P6 – Tests:** moved to the test audit of `standard-libraries` (tasks 8.2 and 8.3).
 - **P7 – Work per resume:** one state refresh per resume instead of three at cold start; the update QR code is encoded off the main thread.
 
 Server and IPC (`:server`, `:ipc`), never touching the files taken from Shizuku:

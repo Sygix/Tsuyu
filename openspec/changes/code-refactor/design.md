@@ -57,8 +57,8 @@ Alternative considered: a single pool for everything. It is simpler, but a froze
 
 ### 2. `attempt`, `tsuyuViewModel` and `RestartEvents.now` (P2)
 
-- `suspend fun <T> BoundedIo.attempt(timeout: Long, cancel: () -> Unit = {}, block: () -> T): Result<T>` wraps `call`. A timeout and any exception become `Result.failure`; a `CancellationException` that is not a timeout is rethrown. ViewModels use it where they now repeat `try { io.call } catch (timeout) … catch (cancelled) { throw } catch (failure)`. Each call site keeps its own mapping from failure to UI state; `attempt` only removes the boilerplate. Coordinators keep `call`: they already have tests and exceptions are their contract.
-- `inline fun <reified VM : ViewModel> ComponentActivity.tsuyuViewModel(crossinline create: (TsuyuGraph) -> VM): VM` uses `viewModelFactory { initializer { … } }` with `TsuyuGraph.get(application)`. The lambda keeps any side effect the old factory had, such as `distribution.homeCreated()`, so it still runs once per ViewModel creation.
+- `suspend fun <T> BoundedIo.attempt(timeout: Long, cancel: () -> Unit = {}, block: () -> T): Result<T>` wraps `call`. A timeout and any exception become `Result.failure`; a `CancellationException` that is not a timeout is rethrown, and so is the caller's own cancellation when it comes with a timeout. `AccessViewModel` and `DiagnosticsViewModel` use it, each through a private `bounded` that logs the failure and keeps its own mapping to UI state. `LanguageViewModel` and `UpdateViewModel` keep their `try`/`catch`: they call suspending functions of the language gateway and the update host, not `io.call`. Coordinators keep `call`: they already have tests and exceptions are their contract.
+- `inline fun <reified VM : ViewModel> ComponentActivity.tsuyuViewModel(crossinline create: (TsuyuGraph) -> VM): VM` passes `TsuyuGraph.get(application)` to `create`. It is built on `activityViewModel { }`, which holds the only `viewModelFactory { initializer { … } }`; `LocalizedActivity` calls that one directly, because its language model needs no graph. The lambda keeps any side effect the old factory had, such as `distribution.homeCreated()`, so it still runs once per ViewModel creation.
 - `RestartEvents.now(context, event)` reads `BOOT_COUNT` and the package's `lastUpdateTime` and calls the existing pure `RestartEvents.current`. The graph and `RestartWorker` use it; `current` and its tests are unchanged.
 
 ### 3. One `FocusPolicy.neighbour` (P3)
@@ -98,6 +98,8 @@ A buffered channel keeps an event emitted while the activity is stopped until it
 
 ### 6. Tests (P6)
 
+Not done in this change: `standard-libraries` replaces this section with its tasks 8.2 (the two ViewModel tests move) and 8.3 (pure tests for the rules that outlive their screen). The original plan was:
+
 Package moves, no content change: `ui/AccessNavigationTest` and `ui/AccessViewModelTest` to `access/`, `ui/DiagnosticsNavigationTest` and `ui/DiagnosticsViewModelTest` to `diagnostics/`, `ui/PersistenceNavigationTest` to `persistence/`.
 
 The redesign deletes the Compose layout tests with the old screens. Before that, each focus or state policy they assert (initial focus per state, safe defaults such as refusal on consent and keeping the current policy on persistence, fallback after removal, Back targets) gets a pure counterpart on the presenter or ViewModel state. The Compose tests stay unchanged in this change. The PR lists each asserted policy and the pure test that now covers it.
@@ -107,17 +109,17 @@ The redesign deletes the Compose layout tests with the old screens. Before that,
 The checked specs bind when state is read, not how often. `local-start` requires current state after a reboot and on return from settings; `tv-navigation` requires focus restoration on return from settings or a sub-screen; `boot-persistence` and `self-update` require focus on return from their explanation and settings. All are met by one refresh on resume.
 
 - `onResume` stays the single trigger for `model.resume()` and `persistenceController.refresh()`.
-- The server collector skips the flow's current value and reacts to later changes only: `null` still calls `died()` and a new server still calls `resume()`.
-- The persistence-state collector also skips the current value; a later change and the `catch` path still refresh.
-- The settings observer registered in `onStart` keeps calling `resume()` on change. If it fires once at registration, that call is suppressed the same way.
+- The server collector ignores a server that is the flow's current value; a later one still calls `resume()`. `null` always calls `died()`, even as the current value, so a server lost while Home was closed is not shown running before the refresh.
+- The persistence-state collector passes every value to `PersistenceController.storageChanged`, which inspects again only when the value differs from the one last inspected successfully. After a failed inspection, or one that ended in the `ERROR` phase, the next value is always inspected. The `catch` path still refreshes.
+- The settings observer registered in `onStart` is unchanged: Android does not call it at registration.
 
 A Robolectric test drives `MainActivity` through a cold start and counts one coordinator refresh and one persistence refresh; a later server change, persistence change and resume each add exactly one.
 
-The update screen encodes its QR code with a `rememberQrBitmap(content, size)` helper in `ui/QrCode.kt`, which uses `produceState` and `Dispatchers.Default`. The non-focusable QR area appears once encoding finishes, as the Discovery QR already does. The redesign's `QrImage` builds on this helper.
+The update screen encodes its QR code with a `rememberQrBitmap(content, size)` helper in `ui/QrCode.kt`, which uses `produceState` and `Dispatchers.Default`. The non-focusable area keeps its size from the start and the code appears in it once encoded, so the layout does not move. A new page never shows the previous page's code. The redesign's `QrImage` builds on this helper.
 
 ### 8. Manager contract and `ServerControl` (S1, S2)
 
-`:ipc` gets `ManagerContract`: `AUTHORITY = "fr.sygix.tsuyu.manager"`, one constant per manager method (`sendServer`, `readAccess`, `writeAccess`, `attachUserService`, `requestEnded`, `accessChanged`, `compatibilityFailure`, `compatibilitySuccess`), `SHELL_UID = 2000`, `PER_USER_RANGE = 100_000` and `userIdOf(uid)`. It is used by Tsuyu-authored files only (`ManagerProvider`, `TsuyuGraph`, `LocalAdbLauncher`, `AndroidUpdateHost`, `ProviderBridge`, `ManagerStorage`, `ServerMain`, `ClientCatalog`, `ClientRevocations`, `ClientIdentity`). The excluded files keep their literals. The manifest keeps its literal authority; a test asserts it equals `ManagerContract.AUTHORITY`.
+`:ipc` gets `ManagerContract`: `AUTHORITY = "fr.sygix.tsuyu.manager"`, `SHELL_UID = 2000`, `userIdOf(uid)` with its private 100,000 range, and two nested objects. `Method` has one constant per manager method (`sendServer`, `readAccess`, `writeAccess`, `attachUserService`, `requestEnded`, `accessChanged`, `compatibilityFailure`, `compatibilitySuccess`). `Key` has the keys exchanged with the provider, plus `status` of an install result and `total` of a diagnostics page, which do not go through it. It is used by Tsuyu-authored files only: in `:app`, `ManagerProvider`, `ServerBroker`, `TsuyuGraph`, `LocalAdbLauncher`, `ManualService`, `DiagnosticsViewModel` and `AndroidUpdateHost`; in `:server`, `ProviderBridge`, `ManagerStorage`, `ServerMain`, `ServerGraph`, `ServerHandoff`, `ServerControl`, `ProcessSupervisor`, `ProcessSession`, `ClientCatalog`, `ClientDiagnostics`, `ClientRevocations` and `ClientIdentity`. The excluded files keep their literals. The manifest keeps its literal authority; a test asserts it equals `ManagerContract.AUTHORITY`.
 
 `ServerControl` gets `private inline fun <T> asManager(block: () -> T): T` (enforce the manager uid, then run), and `asManagerCleared { }` for the methods that also clear the calling identity. Collaborators become non-null constructor parameters without defaults. Server tests build it through a `serverControl(...)` fixture with fakes, so a test states only what it uses.
 

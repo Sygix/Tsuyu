@@ -15,8 +15,8 @@ All boxes are implementation work, not work done by the specification PR. No tas
 ## 2. P2 – Shared helpers
 
 - [x] 2.1 Add `BoundedIo.attempt(timeout, cancel, block): Result<T>` per design.md §2. Done when tests show success, an exception and a timeout returned as `Result`, and an outer cancellation rethrown, not wrapped.
-- [x] 2.2 Use `attempt` at the ViewModel boundaries that repeat the `io.call` try/catch (`AccessViewModel`, `DiagnosticsViewModel`, `LanguageViewModel` and `UpdateViewModel`), keeping each site's failure mapping. Done when no ViewModel catches `TimeoutCancellationException` around `io.call` and `AccessViewModelTest`, `DiagnosticsViewModelTest`, `UpdateViewModelTest` and the language tests pass unchanged.
-- [x] 2.3 Add `tsuyuViewModel { graph -> }` and replace the factories in `MainActivity`, `AccessActivity`, `DiagnosticsActivity`, `PersistenceActivity`, `DiscoveryActivity`, `LocalizedActivity` and `UpdateActivity`, keeping `distribution.homeCreated()` inside Home's creation lambda. Done when `grep -rn 'ViewModelProvider.Factory\|viewModelFactory' app/src/main app/src/standalone` finds only the helper, and a test shows `homeCreated()` runs once per Home ViewModel creation and not on recreation.
+- [x] 2.2 Use `attempt` at the ViewModel boundaries that repeat the `io.call` try/catch (`AccessViewModel` and `DiagnosticsViewModel`; `LanguageViewModel` and `UpdateViewModel` have no `io.call`), keeping each site's failure mapping. Done when no ViewModel catches `TimeoutCancellationException` around `io.call` and `AccessViewModelTest`, `DiagnosticsViewModelTest`, `UpdateViewModelTest` and the language tests pass unchanged.
+- [x] 2.3 Add `tsuyuViewModel { graph -> }` on top of `activityViewModel { }` and replace the factories in `MainActivity`, `AccessActivity`, `DiagnosticsActivity`, `PersistenceActivity`, `DiscoveryActivity` and `UpdateActivity`, and with `activityViewModel` in `LocalizedActivity`, keeping `distribution.homeCreated()` inside Home's creation lambda. Done when `grep -rn 'ViewModelProvider.Factory\|viewModelFactory' app/src/main app/src/standalone` finds only `TsuyuViewModel.kt`, and a test shows `homeCreated()` runs once per Home ViewModel creation and not on recreation.
 - [ ] 2.4 Add `RestartEvents.now(context, event)` and use it in `TsuyuGraph` and `RestartWorker`. Done when neither file reads `BOOT_COUNT` or `lastUpdateTime` directly, a Robolectric test shows `now` matches `current` for the device's boot count and update time, `RestartEventsTest` passes unchanged, and the group gate passes.
 
 ## 3. P3 – One focus policy
@@ -41,20 +41,20 @@ All boxes are implementation work, not work done by the specification PR. No tas
 
 ## 6. P6 – Tests that survive the screen rewrite
 
-- [ ] 6.1 Move `ui/AccessNavigationTest` and `ui/AccessViewModelTest` to `access/`, `ui/DiagnosticsNavigationTest` and `ui/DiagnosticsViewModelTest` to `diagnostics/`, and `ui/PersistenceNavigationTest` to `persistence/`, changing only package and imports. Done when `git diff -M --stat` shows renames with package-line changes only and the test count is unchanged.
-- [ ] 6.2 For every focus or state policy asserted by a Compose layout test (initial focus per state, safe defaults, fallback after removal, Back targets), add a pure assertion on the presenter or ViewModel state. Done when the PR lists each Compose assertion with its pure counterpart, every listed policy has one, the Compose tests are unchanged, and the group gate passes.
+- 6.1 Replaced by task 8.2 of `standard-libraries`: only `AccessViewModelTest` and `DiagnosticsViewModelTest` move.
+- 6.2 Replaced by task 8.3 of `standard-libraries`: only the rules that outlive their screen get a pure test.
 
 ## 7. P7 – One refresh per resume, QR off the main thread
 
-- [x] 7.1 Add a Robolectric test that counts coordinator and persistence refreshes for a `MainActivity` cold start, a later server change, a later persistence change and a later resume. Done when it records today's counts (three at cold start) on the current code.
-- [x] 7.2 Change the server, persistence and settings collectors to skip their current value per design.md §7. Done when the test from 7.1 shows one refresh of each at cold start and exactly one more for each later event, and `HomeViewModelTest` and `NavigationTest` pass unchanged.
+- [x] 7.1 Add a Robolectric test that counts coordinator and persistence refreshes for a `MainActivity` cold start, a later server change, a later persistence change and a later resume. Done when it records today's counts (two of each at cold start) on the current code.
+- [x] 7.2 Stop the server and persistence collectors from refreshing again for a value already read, per design.md §7. Done when the test from 7.1 shows one refresh of each at cold start and exactly one more for each later event, and `HomeViewModelTest` and `NavigationTest` pass unchanged.
 - [x] 7.3 Add `rememberQrBitmap(content, size)` to `ui/QrCode.kt` and use it in `UpdateActivity`. Done when no `QrCode.bitmap` call remains in a composable body, and a test shows the update QR appears after encoding while focus stays on the main action and the QR area is never focusable.
 - [ ] 7.4 On the Android TV emulator: cold start, return from Android settings with debugging toggled, return from each sub-screen, reboot then open the app, and open the update screen with release notes. Done when the shown state is current each time, the QR code appears, recorded in the PR, and the group gate passes.
 
 ## 8. S1 – Manager contract
 
 - [x] 8.1 Add `ManagerContract` to `:ipc` per design.md §8 with a test for `userIdOf` at 0, 99 999, 100 000 and 1 010 000. Done when the test passes.
-- [ ] 8.2 Use it in the Tsuyu-authored files listed in design.md §8. Done when `grep -rn '"fr.sygix.tsuyu.manager"\|== 2000\|!= 2000\|/ 100000\|100_000' app/src server/src/main ipc/src` finds only `ManagerContract`, the manifest and the excluded files, a test asserts the manifest provider authority equals `ManagerContract.AUTHORITY`, `ManagerProviderTest` and the server tests pass unchanged, and the group gate passes.
+- [ ] 8.2 Use it in the Tsuyu-authored files listed in design.md §8. Done when `grep -rn '"fr.sygix.tsuyu.manager"\|== 2000\|!= 2000\|/ 100000\|100_000' app/src server/src/main ipc/src` finds only `ManagerContract`, the manifest, the excluded files and the version arithmetic of `Releases.kt`, a test asserts the manifest provider authority equals `ManagerContract.AUTHORITY`, `ManagerProviderTest` and the server tests pass unchanged, and the group gate passes.
 
 ## 9. S2 – ServerControl
 
