@@ -90,7 +90,7 @@ class UpdateInstaller(
                 copy(apk, size) { buffer, count -> digest.update(buffer, 0, count); output.write(buffer, 0, count) }
             } ?: return InstallOutcome(InstallStatus.TIMEOUT)
             if (!success(written)) return InstallOutcome(InstallStatus.INSTALLER, failure(written))
-            if (digest.digest().joinToString("") { "%02x".format(it) } != sha256) return InstallOutcome(InstallStatus.DIGEST)
+            if (digest.digest().toHexString() != sha256) return InstallOutcome(InstallStatus.DIGEST)
             return InstallOutcome(if (submit(session)) InstallStatus.SUBMITTED else InstallStatus.BLOCKED)
         } catch (failure: Exception) {
             return InstallOutcome(InstallStatus.INSTALLER, failure.javaClass.simpleName)

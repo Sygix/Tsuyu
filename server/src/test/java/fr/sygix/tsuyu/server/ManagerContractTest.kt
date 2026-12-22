@@ -8,6 +8,7 @@ package fr.sygix.tsuyu.server
 import fr.sygix.tsuyu.ipc.ManagerContract
 import fr.sygix.tsuyu.ipc.ManagerContract.Key
 import fr.sygix.tsuyu.ipc.ManagerContract.Method
+import fr.sygix.tsuyu.ipc.ManagerContract.ResultKey
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -32,8 +33,8 @@ class ManagerContractTest {
         assertEquals("saved", Key.SAVED)
         assertEquals("request", Key.REQUEST)
         assertEquals("outcome", Key.OUTCOME)
-        assertEquals("status", Key.INSTALL_STATUS)
-        assertEquals("total", Key.DIAGNOSTICS_TOTAL)
+        assertEquals("status", ResultKey.INSTALL_STATUS)
+        assertEquals("total", ResultKey.DIAGNOSTICS_TOTAL)
     }
 
     @Test fun userIdChangesEveryHundredThousandUids() {

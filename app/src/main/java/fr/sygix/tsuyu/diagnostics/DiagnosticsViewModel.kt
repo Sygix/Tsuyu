@@ -12,7 +12,7 @@ import fr.sygix.tsuyu.ipc.ClientDiagnostic
 import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
 import fr.sygix.tsuyu.ipc.ITsuyuServer
-import fr.sygix.tsuyu.ipc.ManagerContract.Key
+import fr.sygix.tsuyu.ipc.ManagerContract.ResultKey
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.tryCall
 import fr.sygix.tsuyu.ui.FocusPolicy
@@ -142,7 +142,7 @@ internal class DiagnosticsViewModel(
         do {
             if (Thread.currentThread().isInterrupted) throw InterruptedException()
             val page = snapshot.getPage(apps.size)
-            val total = page.getInt(Key.DIAGNOSTICS_TOTAL, -1)
+            val total = page.getInt(ResultKey.DIAGNOSTICS_TOTAL, -1)
             val count = page.size() - 1
             check(total >= apps.size && (expected == null || total == expected))
             check(count <= total - apps.size && (count > 0 || total == apps.size))

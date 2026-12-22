@@ -18,7 +18,7 @@ import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsSnapshot
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.IUpdateCommitGate
-import fr.sygix.tsuyu.ipc.ManagerContract.Key
+import fr.sygix.tsuyu.ipc.ManagerContract.ResultKey
 import fr.sygix.tsuyu.ipc.PersistenceWire
 import java.io.FileInputStream
 
@@ -82,13 +82,19 @@ internal class ServerControl(
     override fun reconcileUpdateSession(sessionId: Int): Boolean = asManagerCleared { updates.reconcile(sessionId) }
     override fun settleUpdateCommit(sessionId: Int): Int = asManagerCleared { updates.settleCommit(sessionId) }
     private fun installationResult(outcome: InstallOutcome) =
-        Bundle().apply { putString(Key.INSTALL_STATUS, outcome.status.name); putString("detail", outcome.detail) }
+        Bundle().apply { putString(ResultKey.INSTALL_STATUS, outcome.status.name); putString("detail", outcome.detail) }
 
     override fun getPersistence(): Bundle = asManagerCleared { persistenceResult(persistence.status()) }
     override fun preparePersistence(): Bundle = asManagerCleared { persistenceResult(persistence.prepare()) }
     override fun disableKeyExpiry(): Bundle = asManagerCleared { persistenceResult(persistence.disableExpiry()) }
     private fun persistenceResult(result: PersistenceSnapshot) =
-        PersistenceWire(result.uid, result.pkg, result.expiry, result.ready, result.schedulable).toBundle()
+        PersistenceWire(
+            uid = result.uid,
+            pkg = result.pkg,
+            expiry = result.expiry,
+            ready = result.ready,
+            schedulable = result.schedulable,
+        ).toBundle()
 
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
         try { return super.onTransact(code, data, reply, flags) }

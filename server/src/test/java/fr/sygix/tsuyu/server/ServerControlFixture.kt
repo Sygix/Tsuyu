@@ -55,6 +55,8 @@ internal fun clientDiagnostics(observePackages: () -> Boolean) = ClientDiagnosti
     { emptyList() }, DiagnosticDeliveryEvidence {}, observePackages,
 )
 
+internal fun AccessAuthority.allowed(uid: Int): Boolean = decision(uid)?.allowed == true
+
 internal class MemoryStorage(var decisions: List<AccessDecision> = emptyList()) : AccessStorage {
     override fun read() = decisions
     override fun write(decisions: List<AccessDecision>) { this.decisions = decisions }

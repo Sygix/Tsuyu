@@ -33,6 +33,9 @@ object ManagerContract {
         const val SAVED = "saved"
         const val REQUEST = "request"
         const val OUTCOME = "outcome"
+    }
+
+    object ResultKey {
         const val INSTALL_STATUS = "status"
         const val DIAGNOSTICS_TOTAL = "total"
     }

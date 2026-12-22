@@ -23,7 +23,7 @@ import fr.sygix.tsuyu.attempt
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.IUpdateCommit
 import fr.sygix.tsuyu.ipc.IUpdateCommitGate
-import fr.sygix.tsuyu.ipc.ManagerContract.Key
+import fr.sygix.tsuyu.ipc.ManagerContract.ResultKey
 import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import fr.sygix.tsuyu.ipc.PersistenceWire
 import fr.sygix.tsuyu.persistence.ActivationPolicy
@@ -171,7 +171,7 @@ class AndroidUpdateHost(
                     }
                     null
                 }
-                val operation = submission.operation ?: return when (result?.getString(Key.INSTALL_STATUS)) {
+                val operation = submission.operation ?: return when (result?.getString(ResultKey.INSTALL_STATUS)) {
                     "BLOCKED" -> rejected.get()
                     "DIGEST" -> UpdateCause.DIGEST
                     "TIMEOUT" -> UpdateCause.TIMEOUT
