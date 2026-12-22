@@ -64,16 +64,16 @@ Alternative considered: a single pool for everything. It is simpler, but a froze
 ### 3. One `FocusPolicy.neighbour` (P3)
 
 ```
-fun <T> neighbour(wanted: T?, before: List<T>, after: List<T>, fallback: () -> T?): T?
+fun <T> neighbour(wanted: T?, before: List<T>, after: List<T>, fallback: () -> T): T
 ```
 
-If `wanted` is in `after`, it is kept. If it is in `before`, the result is the first later item of `before` still in `after`, else the nearest earlier one, else `fallback()`. Otherwise the result is `fallback()`. No wrap-around.
+If `wanted` is in `after`, it is kept. If it is in `before`, the result is the first later item of `before` still in `after`, else the nearest earlier one, else `fallback()`. Otherwise the result is `fallback()`. No wrap-around. The result is nullable only where the caller's `T` is, as in Access (`T = Int?`). `FocusPolicy` lives in its own file, `ui/FocusPolicy.kt`.
 
-The four call sites differ at the edges, and those differences stay at the call site, not in the policy:
+The call sites differ at the edges, and those differences stay at the call site, not in the policy:
 
-- Home: `before = emptyList()`, `fallback = { controls.first() }`.
-- Access: an unknown `wanted` falls back to the first uid, a known one with no neighbour to `null`; the call site checks `wanted in previous` before calling.
-- Diagnostics: `REFRESH` and `BACK` are always kept; the call site returns them before calling, with `fallback = { REFRESH }` when the list is empty or exhausted.
+- Home and Persistence, which shared `FocusPolicy.restore`: `before = emptyList()`, `fallback = { controls.first().id }`.
+- Access: an unknown `wanted` falls back to the first uid, a known one with no neighbour to `null`; the call site's `fallback` tells them apart with `wanted in previous`.
+- Diagnostics: `REFRESH` and `BACK` are always kept; the call site returns them before calling, and its `fallback` gives the first row for an unknown id, or `REFRESH` when the list is empty or a known id has no neighbour left.
 - Discovery: the call site keeps its guard (only when the focused entry disappeared from the list page) and passes `fallback = { mainAction }`.
 
 Characterization tests pin each old function's outputs first, including empty lists, a missing first and last item and an unknown id; they must pass unchanged once each site uses `neighbour`. `FocusPolicy` gets its own pure test class. The redesign's focus groups reuse this policy.
