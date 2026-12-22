@@ -1,0 +1,186 @@
+[
+  {
+    "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/491699460",
+    "html_url": "https://github.com/Sygix/Tsuyu/releases/tag/v0.8.0",
+    "id": 491699460,
+    "author": {
+      "login": "github-actions[bot]",
+      "type": "Bot"
+    },
+    "tag_name": "v0.8.0",
+    "target_commitish": "main",
+    "name": "v0.8.0",
+    "draft": false,
+    "immutable": true,
+    "prerelease": false,
+    "created_at": "2026-12-21T18:56:12Z",
+    "published_at": "2026-12-21T19:04:51Z",
+    "assets": [
+      {
+        "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/assets/917424822",
+        "id": 917424822,
+        "name": "SHA256SUMS",
+        "label": "",
+        "content_type": "application/octet-stream",
+        "state": "uploaded",
+        "size": 181,
+        "digest": "sha256:439038ab97c9404e6cb95b057dfb199722d05423a07718ca24132da5a6994212",
+        "download_count": 1,
+        "browser_download_url": "https://github.com/Sygix/Tsuyu/releases/download/v0.8.0/SHA256SUMS"
+      },
+      {
+        "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/assets/917424817",
+        "id": 917424817,
+        "name": "tsuyu-0.8.0-standalone.apk",
+        "label": "",
+        "content_type": "application/vnd.android.package-archive",
+        "state": "uploaded",
+        "size": 4169315,
+        "digest": "sha256:d7adf8a1ffddd8304e96973e33bdbe2974eed9412275673b2ea71f3d2e35f399",
+        "download_count": 11,
+        "browser_download_url": "https://github.com/Sygix/Tsuyu/releases/download/v0.8.0/tsuyu-0.8.0-standalone.apk"
+      },
+      {
+        "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/assets/917424814",
+        "id": 917424814,
+        "name": "tsuyu-0.8.0-store.apk",
+        "label": "",
+        "content_type": "application/vnd.android.package-archive",
+        "state": "uploaded",
+        "size": 4038551,
+        "digest": "sha256:dcf3a8ead415008d25f8fe61dba7798123427c14f4b6c69cd90d6c5fba861b43",
+        "download_count": 6,
+        "browser_download_url": "https://github.com/Sygix/Tsuyu/releases/download/v0.8.0/tsuyu-0.8.0-store.apk"
+      }
+    ]
+  },
+  {
+    "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/468004938",
+    "html_url": "https://github.com/Sygix/Tsuyu/releases/tag/v0.5.0",
+    "id": 468004938,
+    "author": {
+      "login": "github-actions[bot]",
+      "type": "Bot"
+    },
+    "tag_name": "v0.5.0",
+    "target_commitish": "main",
+    "name": "v0.5.0",
+    "draft": false,
+    "immutable": true,
+    "prerelease": false,
+    "created_at": "2026-12-03T16:02:56Z",
+    "published_at": "2026-12-03T16:11:05Z",
+    "assets": [
+      {
+        "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/assets/827949266",
+        "id": 827949266,
+        "name": "SHA256SUMS",
+        "label": "",
+        "content_type": "application/octet-stream",
+        "state": "uploaded",
+        "size": 257,
+        "digest": "sha256:8ea9a3829713ac4240931c8076442474c7cc8eddce39c17d0d2fe1d85d94bae0",
+        "download_count": 8,
+        "browser_download_url": "https://github.com/Sygix/Tsuyu/releases/download/v0.5.0/SHA256SUMS"
+      },
+      {
+        "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/assets/827949269",
+        "id": 827949269,
+        "name": "tsuyu-0.5.0-standalone.apk",
+        "label": "",
+        "content_type": "application/vnd.android.package-archive",
+        "state": "uploaded",
+        "size": 3135081,
+        "digest": "sha256:d8d1792e178ab50aa7835a1ff3a6e3bea8c33123a4de1078288c4d34baf49c3d",
+        "download_count": 37,
+        "browser_download_url": "https://github.com/Sygix/Tsuyu/releases/download/v0.5.0/tsuyu-0.5.0-standalone.apk"
+      },
+      {
+        "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/assets/827949267",
+        "id": 827949267,
+        "name": "tsuyu-0.5.0-store.apk",
+        "label": "",
+        "content_type": "application/vnd.android.package-archive",
+        "state": "uploaded",
+        "size": 3038713,
+        "digest": "sha256:211c7e1a8495865a62dca3d65fb0eb0fdc8e973d8c52d89ff0a717f8c30b250c",
+        "download_count": 19,
+        "browser_download_url": "https://github.com/Sygix/Tsuyu/releases/download/v0.5.0/tsuyu-0.5.0-store.apk"
+      },
+      {
+        "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/assets/827949261",
+        "id": 827949261,
+        "name": "tsuyu.apk",
+        "label": "",
+        "content_type": "application/vnd.android.package-archive",
+        "state": "uploaded",
+        "size": 3135081,
+        "digest": "sha256:d8d1792e178ab50aa7835a1ff3a6e3bea8c33123a4de1078288c4d34baf49c3d",
+        "download_count": 32,
+        "browser_download_url": "https://github.com/Sygix/Tsuyu/releases/download/v0.5.0/tsuyu.apk"
+      }
+    ]
+  },
+  {
+    "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/459794199",
+    "html_url": "https://github.com/Sygix/Tsuyu/releases/tag/v0.4.0",
+    "id": 459794199,
+    "author": {
+      "login": "github-actions[bot]",
+      "type": "Bot"
+    },
+    "tag_name": "v0.4.0",
+    "target_commitish": "main",
+    "name": "v0.4.0",
+    "draft": false,
+    "immutable": true,
+    "prerelease": false,
+    "created_at": "2026-11-26T18:46:11Z",
+    "published_at": "2026-11-26T18:51:34Z",
+    "assets": [
+      {
+        "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/assets/797268464",
+        "id": 797268464,
+        "name": "tsuyu.apk",
+        "label": "",
+        "content_type": "application/vnd.android.package-archive",
+        "state": "uploaded",
+        "size": 3143069,
+        "digest": "sha256:548115a806027f51a63080bd1dbd88fd3b1d0457687c9d2daefa85165ea58df5",
+        "download_count": 32,
+        "browser_download_url": "https://github.com/Sygix/Tsuyu/releases/download/v0.4.0/tsuyu.apk"
+      }
+    ]
+  },
+  {
+    "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/415984881",
+    "html_url": "https://github.com/Sygix/Tsuyu/releases/tag/v0.1.0-alpha.4",
+    "id": 415984881,
+    "author": {
+      "login": "github-actions[bot]",
+      "type": "Bot"
+    },
+    "tag_name": "v0.1.0-alpha.4",
+    "target_commitish": "main",
+    "name": "v0.1.0-alpha.4",
+    "draft": false,
+    "immutable": true,
+    "prerelease": true,
+    "created_at": "2026-10-17T18:17:33Z",
+    "published_at": "2026-10-17T18:21:50Z",
+    "assets": [
+      {
+        "url": "https://api.github.com/repos/Sygix/Tsuyu/releases/assets/651228994",
+        "id": 651228994,
+        "name": "tsuyu.apk",
+        "label": "",
+        "content_type": "application/vnd.android.package-archive",
+        "state": "uploaded",
+        "size": 2802629,
+        "digest": "sha256:30c04eeaf88d146152cd1d5081cf378642d1b82e19c49bbb320f30cd76c344e1",
+        "download_count": 11,
+        "browser_download_url": "https://github.com/Sygix/Tsuyu/releases/download/v0.1.0-alpha.4/tsuyu.apk"
+      }
+    ]
+  }
+]
