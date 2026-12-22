@@ -13,11 +13,15 @@ import fr.sygix.tsuyu.persistence.PersistenceUi
 import fr.sygix.tsuyu.persistence.RestartOutcome
 import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
 import fr.sygix.tsuyu.persistence.ManualPause
+import fr.sygix.tsuyu.persistence.StartRoute
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -36,6 +40,16 @@ interface ScreenUi {
     val bodyArgs: List<Any> get() = emptyList()
     val busy: Boolean get() = false
 }
+sealed interface HomeEvent {
+    data object Language : HomeEvent
+    data object Persistence : HomeEvent
+    data object Updates : HomeEvent
+    data object Access : HomeEvent
+    data object Diagnostics : HomeEvent
+    data object Discovery : HomeEvent
+    data class Settings(val developer: Boolean) : HomeEvent
+    data object Close : HomeEvent
+}
 data class HomeUi(
     override val screen: Screen,
     override val title: Int,
@@ -53,7 +67,7 @@ data class HomeUi(
 ) : ScreenUi
 private data class Navigation(val screen: Screen = Screen.HOME, val returnFocus: String = "action-main", val confirmation: ITsuyuServer? = null)
 
-private data class ServiceUi(val status: ManualServiceStatus = ManualServiceStatus.IDLE, val pause: ManualPause = ManualPause.UNKNOWN, val server: ITsuyuServer? = null)
+private data class ServiceUi(val status: ManualServiceStatus, val pause: ManualPause, val server: ITsuyuServer?)
 
 object FocusPolicy {
     fun restore(wanted: String, controls: List<String>): String = if (wanted in controls) wanted else controls.first()
@@ -61,18 +75,21 @@ object FocusPolicy {
 
 class HomeViewModel(
     private val coordinator: StartCoordinator,
-    compatibility: StateFlow<Boolean> = MutableStateFlow(true),
-    persistence: StateFlow<PersistenceUi> = MutableStateFlow(PersistenceUi()),
-    notice: StateFlow<String?> = MutableStateFlow(null),
-    updateBlocked: kotlinx.coroutines.flow.Flow<Boolean> = MutableStateFlow(false),
-    private val recovered: suspend () -> Unit = {},
-    private val updates: Boolean = true,
-    private val manual: ManualService? = null,
+    compatibility: StateFlow<Boolean>,
+    persistence: StateFlow<PersistenceUi>,
+    notice: StateFlow<String?>,
+    updateBlocked: Flow<Boolean>,
+    private val startRoute: suspend () -> StartRoute,
+    private val recovered: suspend () -> Unit,
+    private val updates: Boolean,
+    private val manual: ManualService,
 ) : ViewModel() {
     private val navigation = MutableStateFlow(Navigation())
     private val caller = MutableStateFlow<String?>(null)
+    private val outgoing = Channel<HomeEvent>(Channel.BUFFERED)
+    val events = outgoing.receiveAsFlow()
     private var startup: Job? = null
-    private val service = manual?.let { combine(it.status, it.pause, it.server, ::ServiceUi) } ?: MutableStateFlow(ServiceUi())
+    private val service = combine(manual.status, manual.pause, manual.server, ::ServiceUi)
     private val extras = combine(caller, notice, updateBlocked) { label, version, blocked -> Triple(label, version, blocked) }
     val ui = combine(
         combine(coordinator.state, service, ::Pair),
@@ -116,7 +133,7 @@ class HomeViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, present(StartState(), Screen.HOME, "action-main", updates = updates))
     fun resume() {
         viewModelScope.launch {
-            if (manual != null) manual.refresh() else coordinator.refresh()
+            manual.refresh()
             if (navigation.value.screen == Screen.SETUP && coordinator.state.value.phase == Phase.STOPPED) start()
         }
     }
@@ -130,9 +147,13 @@ class HomeViewModel(
     fun focusStart() { navigation.value = Navigation(); resume() }
     fun settingsFailed() = coordinator.settingsFailed()
     fun caller(label: String?) { caller.value = label }
-    fun persistenceEntry(fromMain: Boolean) {
+    private fun openPersistence(returnFocus: String) {
         cancelPending()
-        navigation.value = navigation.value.copy(returnFocus = if (fromMain) "action-main" else "action-persistence")
+        open(HomeEvent.Persistence, returnFocus)
+    }
+    private fun open(event: HomeEvent, returnFocus: String) {
+        navigation.value = navigation.value.copy(returnFocus = returnFocus)
+        outgoing.trySend(event)
     }
     fun cancelPending() {
         if (startup?.isActive == true) coordinator.cancel()
@@ -143,10 +164,15 @@ class HomeViewModel(
         navigation.value = navigation.value.copy(screen = Screen.HOME)
         resume()
     }
+    fun leave(shown: Screen) {
+        if (shown != Screen.HOME) return back()
+        cancelPending()
+        outgoing.trySend(HomeEvent.Close)
+    }
     fun act(action: Action) {
         when (action) {
-            Action.ENABLE -> navigation.value = Navigation(Screen.SETUP)
-            Action.START -> start()
+            Action.ENABLE -> routed { navigation.value = Navigation(Screen.SETUP) }
+            Action.START -> routed(::start)
             Action.RETRY_RESUME -> start()
             Action.STOP -> {
                 val target = ui.value.stopTarget ?: return
@@ -158,7 +184,7 @@ class HomeViewModel(
             Action.CONFIRM_STOP -> {
                 val target = navigation.value.confirmation
                 navigation.value = Navigation()
-                if (target != null) manual?.stop(target)
+                if (target != null) manual.stop(target)
             }
             Action.CANCEL -> { coordinator.cancel(); startup?.cancel(); navigation.value = Navigation(); resume() }
             Action.REAUTHORIZE -> viewModelScope.launch {
@@ -170,27 +196,35 @@ class HomeViewModel(
             Action.DETAILS -> navigation.value = Navigation(Screen.DETAILS, "action-main")
             Action.BACK -> back()
             Action.REFRESH -> resume()
-            Action.SETTINGS -> Unit
-            Action.APPS -> navigation.value = navigation.value.copy(returnFocus = "action-apps")
-            Action.DIAGNOSTICS -> navigation.value = navigation.value.copy(returnFocus = "action-diagnostics")
-            Action.DISCOVERY -> navigation.value = navigation.value.copy(returnFocus = "action-discovery")
-            Action.PERSISTENCE -> navigation.value = navigation.value.copy(returnFocus = "action-persistence")
-            Action.UPDATES -> navigation.value = navigation.value.copy(returnFocus = "action-updates")
-            Action.LANGUAGE -> navigation.value = navigation.value.copy(returnFocus = "action-language")
-            Action.EXPIRY, Action.DISABLE_EXPIRY, Action.RENEW, Action.DISABLE_PERSISTENCE, Action.RETURN, Action.UPDATE, Action.CHECK, Action.AUTO, Action.PRERELEASES, Action.RESUME_HOME -> Unit
+            Action.SETTINGS -> outgoing.trySend(HomeEvent.Settings(coordinator.state.value.developer))
+            Action.APPS -> open(HomeEvent.Access, "action-apps")
+            Action.DIAGNOSTICS -> open(HomeEvent.Diagnostics, "action-diagnostics")
+            Action.DISCOVERY -> open(HomeEvent.Discovery, "action-discovery")
+            Action.PERSISTENCE -> openPersistence("action-persistence")
+            Action.UPDATES -> open(HomeEvent.Updates, "action-updates")
+            Action.LANGUAGE -> open(HomeEvent.Language, "action-language")
+            Action.RETURN -> outgoing.trySend(HomeEvent.Close)
+            Action.EXPIRY, Action.DISABLE_EXPIRY, Action.RENEW, Action.DISABLE_PERSISTENCE, Action.UPDATE, Action.CHECK, Action.AUTO, Action.PRERELEASES, Action.RESUME_HOME -> Unit
         }
     }
     fun diagnosticsRecovery() {
         navigation.value = navigation.value.copy(returnFocus = "action-main")
     }
 
+    private fun routed(proceed: () -> Unit) {
+        viewModelScope.launch {
+            when (startRoute()) {
+                StartRoute.START -> proceed()
+                StartRoute.DISCLOSURE, StartRoute.ERROR -> openPersistence("action-main")
+            }
+        }
+    }
     private fun start() {
         if (startup?.isActive == true) return
         val starting = navigation.value.copy(returnFocus = "action-main")
         navigation.value = starting
         startup = viewModelScope.launch {
-            val running = manual?.start() ?: run { coordinator.start(); coordinator.state.value.phase == Phase.RUNNING }
-            if (running) {
+            if (manual.start()) {
                 recovered()
                 navigation.compareAndSet(starting, Navigation())
             }

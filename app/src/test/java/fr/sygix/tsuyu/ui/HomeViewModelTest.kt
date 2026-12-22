@@ -10,6 +10,7 @@ import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.persistence.ActivationPolicy
 import fr.sygix.tsuyu.persistence.FakePersistenceStorage
+import fr.sygix.tsuyu.persistence.StartRoute
 import fr.sygix.tsuyu.start.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +62,7 @@ class HomeViewModelTest {
             )
             val manual = ManualService(coordinator, policy, server, ServerShutdown(direct) { server.value },
                 backgroundScope, direct, onPause = {}, onResume = { policy.scheduleIfEnabled { scheduled++ } }, report = {})
-            val initial = HomeViewModel(coordinator, manual = manual).also { firstHome.put("home", it) }
+            val initial = homeViewModel(coordinator, manual = manual).also { firstHome.put("home", it) }
             initial.resume()
             runCurrent()
             initial.act(Action.START)
@@ -70,7 +71,7 @@ class HomeViewModelTest {
             firstHome.clear()
             runCurrent()
 
-            val reopened = HomeViewModel(coordinator, recovered = { recovered++ }, manual = manual).also { secondHome.put("home", it) }
+            val reopened = homeViewModel(coordinator, recovered = { recovered++ }, manual = manual).also { secondHome.put("home", it) }
             reopened.resume()
             runCurrent()
             val ui = reopened.ui.value
@@ -104,7 +105,7 @@ class HomeViewModelTest {
                 enabled = true, loading = false, enabledKnown = true,
                 uid = fr.sygix.tsuyu.ipc.Preparation.READY, pkg = fr.sygix.tsuyu.ipc.Preparation.READY,
             ))
-            val model = HomeViewModel(coordinator, persistence = persistence)
+            val model = homeViewModel(coordinator, persistence = persistence)
             store.put("home", model)
             model.resume(); runCurrent()
             assertEquals(fr.sygix.tsuyu.R.string.persistence_home_ready, model.ui.value.persistenceStatus)
@@ -140,7 +141,7 @@ class HomeViewModelTest {
                         }
                     }, direct,
                 )
-                val model = HomeViewModel(coordinator)
+                val model = homeViewModel(coordinator)
                 store.put("home", model)
                 model.act(Action.START)
                 runCurrent()
@@ -168,7 +169,7 @@ class HomeViewModelTest {
                 }
             }, direct)
             val automatic = backgroundScope.launch { coordinator.start() }
-            val model = HomeViewModel(coordinator, recovered = { recovered++ })
+            val model = homeViewModel(coordinator, recovered = { recovered++ })
             store.put("home", model)
             runCurrent()
             assertTrue(model.ui.value.controls.any { it.action == Action.REAUTHORIZE })
@@ -199,7 +200,7 @@ class HomeViewModelTest {
                 }
             }, direct)
             val automatic = backgroundScope.launch { coordinator.start() }
-            val model = HomeViewModel(coordinator)
+            val model = homeViewModel(coordinator)
             store.put("home", model)
             runCurrent()
             assertEquals(Phase.AUTHORIZING, coordinator.state.value.phase)
@@ -221,7 +222,7 @@ class HomeViewModelTest {
             var launches = 0
             val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = running }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) { launches++ } }, direct)
             val persistence = kotlinx.coroutines.flow.MutableStateFlow(fr.sygix.tsuyu.persistence.PersistenceUi())
-            val model = HomeViewModel(coordinator, persistence = persistence)
+            val model = homeViewModel(coordinator, persistence = persistence)
             store.put("home", model)
             model.resume(); advanceUntilIdle()
             model.act(Action.LANGUAGE); advanceUntilIdle()
@@ -246,7 +247,7 @@ class HomeViewModelTest {
             val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED },
                 object : ServerAccess { override suspend fun alive() = running },
                 object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) { launches++ } }, direct)
-            val model = HomeViewModel(coordinator)
+            val model = homeViewModel(coordinator)
             store.put("home", model)
             model.resume(); advanceUntilIdle()
             model.act(Action.DIAGNOSTICS); advanceUntilIdle()
@@ -266,7 +267,7 @@ class HomeViewModelTest {
             var running = true
             val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = running }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
             val persistence = kotlinx.coroutines.flow.MutableStateFlow(fr.sygix.tsuyu.persistence.PersistenceUi())
-            val model = HomeViewModel(coordinator, persistence = persistence)
+            val model = homeViewModel(coordinator, persistence = persistence)
             store.put("home", model)
             model.caller("SygixOs"); model.resume(); advanceUntilIdle()
             assertFalse(model.ui.value.controls.any { it.id == "action-return" })
@@ -293,14 +294,119 @@ class HomeViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()
         try {
-            val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = false }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
-            val model = HomeViewModel(coordinator)
+            val model = homeViewModel(stopped(), startRoute = { StartRoute.DISCLOSURE })
             store.put("home", model)
-            model.persistenceEntry(true); model.resume(); advanceUntilIdle()
-            assertEquals("action-main", model.ui.value.focus)
-            model.persistenceEntry(false); model.resume(); advanceUntilIdle()
+            model.act(Action.PERSISTENCE); model.resume(); advanceUntilIdle()
             assertEquals("action-persistence", model.ui.value.focus)
+            model.act(Action.START); model.resume(); advanceUntilIdle()
+            assertEquals("action-main", model.ui.value.focus)
         } finally { store.clear(); Dispatchers.resetMain() }
+    }
+    private fun stopped(launched: () -> Unit = {}) = StartCoordinator(
+        object : SystemSettings { override fun read() = true to Debugging.ENABLED },
+        object : ServerAccess { override suspend fun alive() = false },
+        object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = launched() }, direct,
+    )
+    @Test fun eachSubScreenRecordsItsReturnFocusBeforeItsSingleEvent() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            for ((action, event, focus) in listOf(
+                Triple(Action.LANGUAGE, HomeEvent.Language, "action-language"),
+                Triple(Action.PERSISTENCE, HomeEvent.Persistence, "action-persistence"),
+                Triple(Action.UPDATES, HomeEvent.Updates, "action-updates"),
+                Triple(Action.APPS, HomeEvent.Access, "action-apps"),
+                Triple(Action.DIAGNOSTICS, HomeEvent.Diagnostics, "action-diagnostics"),
+                Triple(Action.DISCOVERY, HomeEvent.Discovery, "action-discovery"),
+            )) {
+                val model = homeViewModel(stopped())
+                store.put("home", model)
+                val received = mutableListOf<Pair<HomeEvent, String>>()
+                val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    model.events.collect { received += it to model.ui.value.focus }
+                }
+                assertEquals("action-main", model.ui.value.focus)
+                model.act(action)
+                assertEquals(listOf<Pair<HomeEvent, String>>(event to focus), received)
+                collector.cancel()
+            }
+        } finally { store.clear(); Dispatchers.resetMain() }
+    }
+    @Test fun startAndEnableOpenPersistenceUntilTheChoiceIsKnownAndLaunchNothing() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            var launches = 0
+            var route = StartRoute.DISCLOSURE
+            val model = homeViewModel(stopped { launches++ }, startRoute = { route })
+            store.put("home", model)
+            val events = collected(model)
+            for (action in listOf(Action.START, Action.ENABLE)) for (blocked in listOf(StartRoute.DISCLOSURE, StartRoute.ERROR)) {
+                route = blocked
+                model.act(Action.APPS); runCurrent()
+                events.clear()
+                model.act(action); runCurrent()
+                assertEquals(listOf<HomeEvent>(HomeEvent.Persistence), events)
+                assertEquals("action-main", model.ui.value.focus)
+                assertEquals(Screen.HOME, model.ui.value.screen)
+            }
+            assertEquals(0, launches)
+            events.clear()
+            route = StartRoute.START
+            model.act(Action.ENABLE); runCurrent()
+            assertEquals(Screen.SETUP, model.ui.value.screen)
+            assertEquals(0, launches)
+            model.act(Action.START); runCurrent()
+            assertEquals(1, launches)
+            assertTrue(events.isEmpty())
+        } finally { store.clear(); Dispatchers.resetMain() }
+    }
+    @Test fun twoStartsWhileTheRouteIsReadLaunchOnce() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            var launches = 0
+            val read = CompletableDeferred<Unit>()
+            val started = CompletableDeferred<Unit>()
+            val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED },
+                object : ServerAccess { override suspend fun alive() = started.isCompleted },
+                object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) { launches++; started.await() } }, direct)
+            val model = homeViewModel(coordinator, startRoute = { read.await(); StartRoute.START })
+            store.put("home", model)
+            model.act(Action.START); model.act(Action.START); runCurrent()
+            assertEquals(0, launches)
+            read.complete(Unit); runCurrent()
+            started.complete(Unit); runCurrent()
+            assertEquals(Phase.RUNNING, coordinator.state.value.phase)
+            assertEquals(1, launches)
+        } finally { store.clear(); Dispatchers.resetMain() }
+    }
+    @Test fun settingsAndLeavingEmitTheirEventAndBackFromASubScreenStaysInTheApp() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            val model = homeViewModel(stopped())
+            store.put("home", model)
+            val events = collected(model)
+            model.act(Action.SETTINGS); runCurrent()
+            model.resume(); runCurrent()
+            model.act(Action.SETTINGS); runCurrent()
+            assertEquals(listOf<HomeEvent>(HomeEvent.Settings(false), HomeEvent.Settings(true)), events)
+            events.clear()
+            model.act(Action.RETURN); runCurrent()
+            assertEquals(listOf<HomeEvent>(HomeEvent.Close), events)
+            events.clear()
+            model.act(Action.HELP); runCurrent()
+            model.leave(Screen.HELP); model.leave(Screen.HELP); runCurrent()
+            assertTrue(events.isEmpty())
+            assertEquals(Screen.HOME, model.ui.value.screen)
+            model.leave(Screen.HOME); runCurrent()
+            assertEquals(listOf<HomeEvent>(HomeEvent.Close), events)
+        } finally { store.clear(); Dispatchers.resetMain() }
+    }
+    private fun TestScope.collected(model: HomeViewModel) = mutableListOf<HomeEvent>().also { events ->
+        backgroundScope.launch { model.events.collect(events::add) }
+        runCurrent()
     }
     @Test fun returningFromSettingsStartsAndBackRestoresHomeFocus() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
@@ -316,7 +422,7 @@ class HomeViewModelTest {
             }, object : ServerLauncher {
                 override suspend fun launch(progress: (Phase) -> Unit) { launches++; running = true }
             }, direct)
-            val model = HomeViewModel(coordinator)
+            val model = homeViewModel(coordinator)
             store.put("home", model)
             model.resume(); runCurrent()
             model.act(Action.ENABLE); runCurrent()
@@ -349,7 +455,7 @@ class HomeViewModelTest {
             val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = false }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
             val failedBoot = fr.sygix.tsuyu.persistence.PersistenceUi(enabled = true, enabledKnown = true, loading = false, outcome = fr.sygix.tsuyu.persistence.RestartOutcome.AUTHENTICATION)
             val persistence = kotlinx.coroutines.flow.MutableStateFlow(failedBoot)
-            val model = HomeViewModel(coordinator, persistence = persistence)
+            val model = homeViewModel(coordinator, persistence = persistence)
             store.put("home", model)
             model.resume(); advanceUntilIdle()
             assertTrue(model.ui.value.persistenceAttention)
@@ -373,7 +479,7 @@ class HomeViewModelTest {
             }, object : ServerLauncher {
                 override suspend fun launch(progress: (Phase) -> Unit) { gate.await(); running = true }
             }, direct)
-            val model = HomeViewModel(coordinator)
+            val model = homeViewModel(coordinator)
             store.put("home", model)
             val automatic = launch { coordinator.start() }
             runCurrent()
@@ -403,7 +509,7 @@ class HomeViewModelTest {
                     finally { withContext(NonCancellable) { cleanup.await(); running = true } }
                 }
             }, direct)
-            val model = HomeViewModel(coordinator)
+            val model = homeViewModel(coordinator)
             store.put("home", model)
             model.act(Action.START); runCurrent()
             model.act(Action.CANCEL); runCurrent()
@@ -428,7 +534,7 @@ class HomeViewModelTest {
                     launches++; gate.await(); throw StartException(Failure.AUTHENTICATION)
                 }
             }, direct)
-            val model = HomeViewModel(coordinator)
+            val model = homeViewModel(coordinator)
             store.put("home", model)
             model.resume(); runCurrent()
             model.act(Action.ENABLE); runCurrent()

@@ -7,6 +7,8 @@ package fr.sygix.tsuyu
 
 import android.content.Intent
 import android.os.Bundle
+import fr.sygix.tsuyu.access.AccessActivity
+import fr.sygix.tsuyu.language.LanguageActivity
 import fr.sygix.tsuyu.language.LocalizedActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.discovery.DiscoveryActivity
+import fr.sygix.tsuyu.persistence.PersistenceActivity
 import fr.sygix.tsuyu.ui.*
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
@@ -30,8 +33,9 @@ class MainActivity : LocalizedActivity() {
         model = tsuyuViewModel {
             it.distribution.homeCreated()
             HomeViewModel(it.coordinator, it.compatibility, it.persistenceController.state, it.distribution.notice,
-                it.distribution.updateBlocked, it.persistenceController::recovered, it.distribution.offersUpdates, it.manualService)
+                it.distribution.updateBlocked, it.persistenceController::startRoute, it.persistenceController::recovered, it.distribution.offersUpdates, it.manualService)
         }
+        performEvents(model.events, ::perform)
         lifecycleScope.launch { graph.broker.server.collect { if (it == null) model.died() else model.resume() } }
         lifecycleScope.launch {
             graph.persistence.state
@@ -40,75 +44,25 @@ class MainActivity : LocalizedActivity() {
         }
         setLocalizedContent {
             val ui = model.ui.collectAsStateWithLifecycle().value
-            BackHandler { handleBack(ui.screen) }
-            HomeScreen(ui) { action ->
-                handleAction(action)
-            }
+            BackHandler { model.leave(ui.screen) }
+            HomeScreen(ui, model::act)
         }
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == SHOW_START) model.focusStart()
     }
-    private fun handleBack(screen: Screen) {
-        if (screen == Screen.HOME) { model.cancelPending(); finish() }
-        else model.back()
-    }
-    private fun handleAction(action: Action) {
-        val graph = TsuyuGraph.get(this)
-        if (action == Action.LANGUAGE) {
-            model.act(action)
-            startActivity(Intent(this, fr.sygix.tsuyu.language.LanguageActivity::class.java))
-            return
+    private fun perform(event: HomeEvent) {
+        when (event) {
+            HomeEvent.Language -> startActivity(Intent(this, LanguageActivity::class.java))
+            HomeEvent.Persistence -> startActivity(Intent(this, PersistenceActivity::class.java))
+            HomeEvent.Updates -> TsuyuGraph.get(this).distribution.openUpdates(this)
+            HomeEvent.Access -> startActivity(Intent(this, AccessActivity::class.java))
+            HomeEvent.Diagnostics -> diagnostics.launch(Intent(this, DiagnosticsActivity::class.java))
+            HomeEvent.Discovery -> startActivity(Intent(this, DiscoveryActivity::class.java))
+            is HomeEvent.Settings -> SettingsNavigation.open({ startActivity(SettingsNavigation.intent(event.developer)) }, model::settingsFailed)
+            HomeEvent.Close -> finish()
         }
-        if (action == Action.PERSISTENCE) {
-            openPersistence(false)
-            return
-        }
-        if (action == Action.START || action == Action.ENABLE) {
-            lifecycleScope.launch {
-                when (graph.persistenceController.startRoute()) {
-                    fr.sygix.tsuyu.persistence.StartRoute.START -> model.act(action)
-                    fr.sygix.tsuyu.persistence.StartRoute.DISCLOSURE,
-                    fr.sygix.tsuyu.persistence.StartRoute.ERROR -> openPersistence(true)
-                }
-            }
-            return
-        }
-        if (action == Action.RETURN) {
-            finish()
-            return
-        }
-        if (action == Action.UPDATES) {
-            model.act(action)
-            graph.distribution.openUpdates(this)
-            return
-        }
-        if (action == Action.APPS) {
-            model.act(action)
-            startActivity(Intent(this, fr.sygix.tsuyu.access.AccessActivity::class.java))
-            return
-        }
-        if (action == Action.DIAGNOSTICS) {
-            model.act(action)
-            diagnostics.launch(Intent(this, DiagnosticsActivity::class.java))
-            return
-        }
-        if (action == Action.DISCOVERY) {
-            model.act(action)
-            startActivity(Intent(this, DiscoveryActivity::class.java))
-            return
-        }
-        if (action == Action.SETTINGS) {
-            SettingsNavigation.open(
-                { startActivity(SettingsNavigation.intent(graph.coordinator.state.value.developer)) },
-                model::settingsFailed,
-            )
-        } else model.act(action)
-    }
-    private fun openPersistence(fromMain: Boolean) {
-        model.persistenceEntry(fromMain)
-        startActivity(Intent(this, fr.sygix.tsuyu.persistence.PersistenceActivity::class.java))
     }
     override fun onStart() {
         super.onStart()

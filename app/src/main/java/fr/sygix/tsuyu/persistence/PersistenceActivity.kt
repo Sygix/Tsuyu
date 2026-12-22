@@ -11,7 +11,7 @@ import fr.sygix.tsuyu.MainActivity
 import fr.sygix.tsuyu.language.LocalizedActivity
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import fr.sygix.tsuyu.TsuyuGraph
+import fr.sygix.tsuyu.performEvents
 import fr.sygix.tsuyu.tsuyuViewModel
 import fr.sygix.tsuyu.ui.*
 
@@ -19,30 +19,24 @@ class PersistenceActivity : LocalizedActivity() {
     private lateinit var model: PersistenceViewModel
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val graph = TsuyuGraph.get(this)
         model = tsuyuViewModel { PersistenceViewModel(it.persistenceController) }
+        performEvents(model.events, ::perform)
         setLocalizedContent {
             val ui = model.ui.collectAsStateWithLifecycle().value
-            BackHandler { back() }
-            PersistenceScreen(ui) { action ->
-                when (action) {
-                    Action.BACK -> back()
-                    Action.RESUME_HOME -> {
-                        startActivity(Intent(this, MainActivity::class.java).setAction(MainActivity.SHOW_START)
-                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                        finish()
-                    }
-                    Action.SETTINGS -> {
-                        SettingsNavigation.open(
-                            { startActivity(SettingsNavigation.intent(graph.coordinator.state.value.developer)) },
-                            model::settingsFailed,
-                        )
-                    }
-                    else -> model.act(action)
-                }
-            }
+            BackHandler { model.act(Action.BACK) }
+            PersistenceScreen(ui, model::act)
         }
     }
-    private fun back() { if (model.optional) model.act(Action.BACK) else finish() }
+    private fun perform(event: PersistenceEvent) {
+        when (event) {
+            PersistenceEvent.ResumeHome -> {
+                startActivity(Intent(this, MainActivity::class.java).setAction(MainActivity.SHOW_START)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                finish()
+            }
+            is PersistenceEvent.Settings -> SettingsNavigation.open({ startActivity(SettingsNavigation.intent(event.developer)) }, model::settingsFailed)
+            PersistenceEvent.Close -> finish()
+        }
+    }
     override fun onResume() { super.onResume(); model.refresh() }
 }

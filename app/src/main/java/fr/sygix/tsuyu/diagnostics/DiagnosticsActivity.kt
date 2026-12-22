@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import fr.sygix.tsuyu.access.AccessActivity
 import fr.sygix.tsuyu.language.LocalizedActivity
+import fr.sygix.tsuyu.performEvents
 import fr.sygix.tsuyu.tsuyuViewModel
 import kotlinx.coroutines.launch
 
@@ -25,27 +26,22 @@ internal class DiagnosticsActivity : LocalizedActivity() {
             val manager = applicationContext.packageManager
             DiagnosticsViewModel(graph.broker.server, { manager.getApplicationInfo(it, 0).loadLabel(manager).toString() }, graph.screenIo())
         }
+        performEvents(model.events, ::perform)
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { model.observe() } }
         setLocalizedContent {
-            DiagnosticsScreen(model.ui.collectAsStateWithLifecycle().value, ::handle, ::back, model::focused)
+            DiagnosticsScreen(model.ui.collectAsStateWithLifecycle().value, { model.act(it.action, it.id) }, { model.act(DiagnosticAction.BACK) }, model::focused)
         }
     }
 
-    private fun handle(control: DiagnosticControl) {
-        when (control.action) {
-            DiagnosticAction.OPEN -> model.open(control.id)
-            DiagnosticAction.REFRESH -> model.refresh()
-            DiagnosticAction.BACK -> back()
-            DiagnosticAction.START -> {
+    private fun perform(event: DiagnosticsEvent) {
+        when (event) {
+            DiagnosticsEvent.START_RECOVERY -> {
                 setResult(START_RECOVERY)
                 finish()
             }
-            DiagnosticAction.ACCESS -> startActivity(Intent(this, AccessActivity::class.java).putExtra(AccessActivity.FROM_DIAGNOSTICS, true))
+            DiagnosticsEvent.ACCESS -> startActivity(Intent(this, AccessActivity::class.java).putExtra(AccessActivity.FROM_DIAGNOSTICS, true))
+            DiagnosticsEvent.CLOSE -> finish()
         }
-    }
-
-    private fun back() {
-        if (!model.back()) finish()
     }
 
     companion object { const val START_RECOVERY = RESULT_FIRST_USER }

@@ -193,6 +193,31 @@ class PersistenceControllerTest {
             store.gate!!.complete(Unit); advanceUntilIdle()
         } finally { viewModels.clear(); Dispatchers.resetMain() }
     }
+    @Test fun resumeSettingsAndLeavingAreEventsWhileTheExpiryPageClosesFirst() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val viewModels = ViewModelStore()
+        try {
+            var developer = false
+            val coordinator = StartCoordinator(object : SystemSettings { override fun read() = developer to Debugging.DISABLED }, object : ServerAccess { override suspend fun alive() = false }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+            val model = PersistenceViewModel(PersistenceController(Store(), coordinator, { null }, direct))
+            viewModels.put("persistence", model)
+            val events = mutableListOf<PersistenceEvent>()
+            backgroundScope.launch { model.events.collect(events::add) }
+            model.act(Action.RESUME_HOME)
+            model.act(Action.SETTINGS)
+            developer = true
+            model.refresh(); runCurrent()
+            model.act(Action.SETTINGS); runCurrent()
+            assertEquals(listOf(PersistenceEvent.ResumeHome, PersistenceEvent.Settings(false), PersistenceEvent.Settings(true)), events)
+            events.clear()
+            model.act(Action.EXPIRY); runCurrent()
+            model.act(Action.BACK); runCurrent()
+            assertEquals(fr.sygix.tsuyu.ui.Screen.PERSISTENCE, model.ui.value.screen)
+            assertTrue(events.isEmpty())
+            model.act(Action.BACK); runCurrent()
+            assertEquals(listOf<PersistenceEvent>(PersistenceEvent.Close), events)
+        } finally { viewModels.clear(); Dispatchers.resetMain() }
+    }
     @Test fun cancellingRenewalKeepsTheWarningAndLeavesNoProgress() = runTest {
         val store = Store()
         store.saved = StoredPersistence(true, keyRefresh = KeyRefreshOutcome.AUTHORIZATION_REQUIRED)

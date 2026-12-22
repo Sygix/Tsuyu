@@ -23,11 +23,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal enum class DiagnosticsStatus { LOADING, READY, STOPPED, UNAVAILABLE }
+
+internal enum class DiagnosticsEvent { START_RECOVERY, ACCESS, CLOSE }
 
 internal data class DiagnosticApp(val evidence: ClientDiagnostic, val label: String) {
     val id get() = evidence.installation
@@ -54,11 +57,23 @@ internal class DiagnosticsViewModel(
 ) : ViewModel() {
     private val mutable = MutableStateFlow(DiagnosticsUi())
     val ui = mutable.asStateFlow()
+    private val outgoing = Channel<DiagnosticsEvent>(Channel.BUFFERED)
+    val events = outgoing.receiveAsFlow()
     private var selected: String? = null
     private var listFocus: String? = null
     private var detailFocus: String? = null
     private var previousOrder: List<String> = emptyList()
     private var refreshRequests: Channel<Unit>? = null
+
+    fun act(action: DiagnosticAction, id: String = "") {
+        when (action) {
+            DiagnosticAction.OPEN -> open(id)
+            DiagnosticAction.REFRESH -> refresh()
+            DiagnosticAction.BACK -> if (!back()) outgoing.trySend(DiagnosticsEvent.CLOSE)
+            DiagnosticAction.START -> outgoing.trySend(DiagnosticsEvent.START_RECOVERY)
+            DiagnosticAction.ACCESS -> outgoing.trySend(DiagnosticsEvent.ACCESS)
+        }
+    }
 
     suspend fun observe() {
         servers.collectLatest { service ->

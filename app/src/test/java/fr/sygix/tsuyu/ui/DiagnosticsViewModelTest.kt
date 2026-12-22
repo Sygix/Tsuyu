@@ -6,6 +6,8 @@
 package fr.sygix.tsuyu.ui
 
 import android.os.Bundle
+import fr.sygix.tsuyu.diagnostics.DiagnosticAction
+import fr.sygix.tsuyu.diagnostics.DiagnosticsEvent
 import fr.sygix.tsuyu.diagnostics.DiagnosticsStatus
 import fr.sygix.tsuyu.diagnostics.DiagnosticsPresentation
 import fr.sygix.tsuyu.diagnostics.DiagnosticsUi
@@ -69,6 +71,26 @@ class DiagnosticsViewModelTest {
         assertEquals("a", model.ui.value.focus)
         shown.cancelAndJoin()
         assertNull(service.observer)
+    }
+
+    @Test fun startAccessAndLeavingAreEventsWhileDetailsCloseFirst() = runTest {
+        val model = DiagnosticsViewModel(MutableStateFlow(Service("a")), { it }, direct)
+        val events = mutableListOf<DiagnosticsEvent>()
+        backgroundScope.launch { model.events.collect(events::add) }
+        backgroundScope.launch { model.observe() }
+        runCurrent()
+        model.act(DiagnosticAction.OPEN, "a")
+        assertEquals("a", model.ui.value.selected?.id)
+        model.act(DiagnosticAction.ACCESS); runCurrent()
+        assertEquals(listOf(DiagnosticsEvent.ACCESS), events)
+        model.act(DiagnosticAction.BACK); runCurrent()
+        assertNull(model.ui.value.selected)
+        assertEquals(listOf(DiagnosticsEvent.ACCESS), events)
+        model.act(DiagnosticAction.REFRESH)
+        assertTrue(model.ui.value.refreshing)
+        model.act(DiagnosticAction.BACK)
+        model.act(DiagnosticAction.START); runCurrent()
+        assertEquals(listOf(DiagnosticsEvent.ACCESS, DiagnosticsEvent.CLOSE, DiagnosticsEvent.START_RECOVERY), events)
     }
 
     @Test fun snapshotsDoNotSurviveFailureDeathOrReturnFromAnotherScreen() = runTest {

@@ -10,15 +10,25 @@ import androidx.lifecycle.viewModelScope
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.ipc.Preparation
 import fr.sygix.tsuyu.ui.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartState
 
+sealed interface PersistenceEvent {
+    data object ResumeHome : PersistenceEvent
+    data class Settings(val developer: Boolean) : PersistenceEvent
+    data object Close : PersistenceEvent
+}
+
 class PersistenceViewModel(private val controller: PersistenceController) : ViewModel() {
+    private val outgoing = Channel<PersistenceEvent>(Channel.BUFFERED)
+    val events = outgoing.receiveAsFlow()
     private val expiry = MutableStateFlow(false)
     private var returnFocus: String? = null
     private var renewal: kotlinx.coroutines.Job? = null
@@ -49,11 +59,12 @@ class PersistenceViewModel(private val controller: PersistenceController) : View
                 expiry.value = true
             }
             Action.DISABLE_EXPIRY -> viewModelScope.launch { controller.disableExpiry() }
-            Action.BACK -> expiry.value = false
+            Action.BACK -> if (expiry.value) expiry.value = false else outgoing.trySend(PersistenceEvent.Close)
+            Action.RESUME_HOME -> outgoing.trySend(PersistenceEvent.ResumeHome)
+            Action.SETTINGS -> outgoing.trySend(PersistenceEvent.Settings(controller.startState.value.developer))
             else -> Unit
         }
     }
-    val optional get() = expiry.value
     companion object {
         fun present(state: PersistenceUi, optional: Boolean, focus: String?, start: StartState = StartState(), paused: Boolean = false): PersistenceScreenUi {
             val starting = !optional && start.phase in listOf(Phase.CONNECTING, Phase.AUTHORIZING, Phase.LAUNCHING)
