@@ -58,7 +58,7 @@ All boxes are implementation work, not work done by the specification PR. No tas
 
 ## 9. S2 – ServerControl
 
-- [ ] 9.1 Add a `serverControl(...)` test fixture and move `ServerControlTest` and the other server tests that build `ServerControl` to it. Done when they pass unchanged in assertions.
+- [x] 9.1 Add a `serverControl(...)` test fixture and move `ServerControlTest` and the other server tests that build `ServerControl` to it. Done when they pass unchanged in assertions.
 - [ ] 9.2 Add `asManager { }` and `asManagerCleared { }` and make every collaborator a non-null parameter without default. Done when `ServerControl.kt` has one `enforceManager` call site, no `requireNotNull(` and no `= null` parameter, a test calls every AIDL method with a non-manager uid and gets `SecurityException`, the legacy methods still exist with their current results, and the group gate passes.
 
 ## 10. S3 – ServerMain split
