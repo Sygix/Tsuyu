@@ -16,6 +16,4 @@ internal interface DiscoveryActions {
     fun confirm()
     fun openDetails(entry: CatalogEntry)
     fun openQr(entry: CatalogEntry)
-    fun identityVisible(entry: CatalogEntry)
-    fun identityDisposed()
 }

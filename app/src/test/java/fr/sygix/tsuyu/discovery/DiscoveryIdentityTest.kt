@@ -6,7 +6,6 @@
 package fr.sygix.tsuyu.discovery
 
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.collectAsState
@@ -37,7 +36,6 @@ internal class DiscoveryIdentityTest {
     private val catalogs = MutableStateFlow(listOf(saved("https://example.org/one")))
     private val opened = mutableListOf<CatalogApp>()
     private var height by mutableStateOf(540.dp)
-    private var shown by mutableStateOf(true)
     private lateinit var model: DiscoveryViewModel
 
     @Before fun create() = compose.runOnUiThread {
@@ -53,97 +51,44 @@ internal class DiscoveryIdentityTest {
 
     @After fun cleanup() = model.viewModelScope.cancel()
 
-    @Test fun openWaitsForAFullyVisibleIdentityAndKeepsItSeenOnceHiddenAgain() {
+    @Test fun openShowsTheIdentityUntilItHasBeenFullyVisible() {
         height = short
-        show()
-        openDetails()
-        assertOpenFocusesTheHiddenIdentity()
-        assertFalse(model.ui.value.identitySeen)
+        showDetails()
+        pressOpen()
+        compose.onNodeWithTag("discovery-identity").assertIsFocused()
+        assertTrue(opened.isEmpty())
         height = 540.dp
         compose.waitForIdle()
-        assertTrue(model.ui.value.identitySeen)
-        height = short
-        compose.waitForIdle()
-        assertTrue(model.ui.value.identitySeen)
         press("discovery-identity", Key.DirectionDown)
         pressOpen()
         assertEquals(listOf(entry().app), opened)
     }
 
     @Test fun anotherDestinationForTheOpenEntryMustBeSeenAgain() {
-        show()
-        openDetails()
-        assertTrue(model.ui.value.identitySeen)
+        showDetails()
         height = short
         compose.waitForIdle()
-        assertTrue(model.ui.value.identitySeen)
+        pressOpen()
+        assertEquals("example.org", opened.single().domain)
         catalogs.value = listOf(saved("https://other.example/one"))
         compose.waitForIdle()
         assertEquals("other.example", (model.ui.value.page as DiscoveryPage.Details).entry.app.domain)
-        assertOpenFocusesTheHiddenIdentity()
-    }
-
-    @Test fun recreationForgetsTheSeenIdentity() {
-        show()
-        openDetails()
-        assertTrue(model.ui.value.identitySeen)
-        height = short
-        compose.activityRule.scenario.recreate()
-        show()
-        assertOpenFocusesTheHiddenIdentity()
-    }
-
-    @Test fun leavingTheCompositionForgetsTheSeenIdentity() {
-        show()
-        openDetails()
-        assertTrue(model.ui.value.identitySeen)
-        shown = false
-        compose.waitForIdle()
-        assertFalse(model.ui.value.identitySeen)
-        height = short
-        shown = true
-        assertOpenFocusesTheHiddenIdentity()
-    }
-
-    @Test fun visibleIdentityIsReportedAgainAfterQrAndBackWithinOneFrame() {
-        show()
-        openDetails()
-        compose.runOnIdle {
-            model.openQr(entry())
-            model.back()
-            assertFalse(model.ui.value.identitySeen)
-        }
-        compose.waitForIdle()
-        assertTrue(model.ui.value.identitySeen)
-        press("discovery-show-qr", Key.DirectionUp)
-        pressOpen()
-        assertEquals(listOf(entry().app), opened)
-    }
-
-    private fun assertOpenFocusesTheHiddenIdentity() {
-        compose.waitForIdle()
-        assertFalse(model.ui.value.identitySeen)
         pressOpen()
         compose.onNodeWithTag("discovery-identity").assertIsFocused()
-        assertTrue(opened.isEmpty())
+        assertEquals("example.org", opened.single().domain)
     }
 
-    private fun show() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                if (shown) Box(Modifier.height(height)) {
-                    DiscoveryScreen(model.ui.collectAsState().value, model, { opened += it }, { model.back() })
-                }
+    private fun showDetails() {
+        compose.setContent {
+            Box(Modifier.height(height)) {
+                DiscoveryScreen(model.ui.collectAsState().value, model, { opened += it }, { model.back() })
             }
         }
+        compose.runOnIdle { model.openDetails(entry()) }
         compose.waitForIdle()
     }
 
     private fun entry() = model.ui.value.sources.first().entries.single()
-    private fun openDetails() {
-        compose.runOnIdle { model.openDetails(entry()) }
-        compose.waitForIdle()
-    }
     private fun pressOpen() {
         compose.onNodeWithTag("discovery-open").assertIsFocused()
         press("discovery-open", Key.DirectionCenter)

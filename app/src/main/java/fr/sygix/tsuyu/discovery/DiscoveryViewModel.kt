@@ -66,7 +66,6 @@ internal data class DiscoveryUi(
     val storageUnavailable: Boolean = false,
     val problem: CatalogProblem? = null,
     val issue: DiscoveryIssue? = null,
-    val identitySeen: Boolean = false,
     val qr: Bitmap? = null,
 ) {
     val mainAction: String get() = sources.firstNotNullOfOrNull { it.entries.firstOrNull()?.id }
@@ -252,14 +251,6 @@ internal class DiscoveryViewModel(
         }
     }
 
-    override fun identityVisible(entry: CatalogEntry) {
-        state.update { if (it.page == DiscoveryPage.Details(entry)) it.copy(identitySeen = true) else it }
-    }
-
-    override fun identityDisposed() {
-        state.update { it.copy(identitySeen = false) }
-    }
-
     fun externalReturned() {
         if (state.value.page is DiscoveryPage.Details) requestFocus("discovery-open")
     }
@@ -374,10 +365,7 @@ internal class DiscoveryViewModel(
 
     private fun navigate(page: DiscoveryPage, focus: String) {
         state.update {
-            it.copy(
-                page = page, focus = focus, focusRevision = it.focusRevision + 1, input = "", adding = false,
-                problem = null, issue = null, identitySeen = it.identitySeen && it.page == page, qr = null,
-            )
+            it.copy(page = page, focus = focus, focusRevision = it.focusRevision + 1, input = "", adding = false, problem = null, issue = null, qr = null)
         }
     }
 }

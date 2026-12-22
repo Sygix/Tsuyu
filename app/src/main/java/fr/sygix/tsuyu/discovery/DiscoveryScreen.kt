@@ -279,13 +279,11 @@ private fun EntryDetails(
     val qr = "discovery-show-qr"
     val description = "discovery-description"
     val focus = remember { listOf(identity, open, qr, description).associateWith { FocusRequester() } }
-    DisposableEffect(Unit) { onDispose(actions::identityDisposed) }
+    var identitySeen by remember { mutableStateOf(false) }
     DiscoveryColumn {
         DiscoveryHeading(entry.app.name)
         ReadablePanel(Modifier.actionFocus(identity, focus).onGloballyPositioned { coordinates ->
-            if (!ui.identitySeen && coordinates.boundsInWindow().height + 1 >= coordinates.size.height) {
-                actions.identityVisible(entry)
-            }
+            if (coordinates.boundsInWindow().height + 1 >= coordinates.size.height) identitySeen = true
         }) {
             DiscoveryText(sourceLabel(entry.repository), strong = true)
             Text(
@@ -308,7 +306,7 @@ private fun EntryDetails(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.actionGap)) {
                 TvAction(stringResource(R.string.discovery_open), {
-                    if (ui.identitySeen) openPage(entry.app) else focus.getValue(identity).requestFocus(FocusDirection.Enter)
+                    if (identitySeen) openPage(entry.app) else focus.getValue(identity).requestFocus(FocusDirection.Enter)
                 }, Modifier.fillMaxWidth().focusProperties { left = focus.getValue(description) }.actionFocus(open, focus))
                 TvAction(stringResource(R.string.discovery_qr), { actions.openQr(entry) },
                     Modifier.fillMaxWidth().focusProperties {

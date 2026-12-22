@@ -10,7 +10,7 @@ The original structure was one activity and one ViewModel, a pure presenter, thr
 - **Seven ViewModel factory call sites**, one per activity plus `LocalizedActivity`'s language model; `MainActivity`'s factory also calls `distribution.homeCreated()`.
 - **Routing in activities:** `MainActivity.handleAction` (lines 62–113) decides the start route, records the return focus and opens sub-screens; `PersistenceActivity` (36–40) and `DiagnosticsActivity` (45–49) do the same for their actions.
 - **Four focus-fallback algorithms:** `FocusPolicy.restore` in `HomeViewModel.kt:58-60`, `AccessViewModel.fallback` (327–333), `DiagnosticsViewModel.restore` (204–211) and the inline block in `DiscoveryViewModel.changeSources` (328–336).
-- **Discovery logic in composables:** `DiscoveryScreen` receives the ViewModel, chooses between `load()` and `confirm()` from `storageUnavailable`, and keeps `identitySeen` in `remember`.
+- **Discovery logic in composables:** `DiscoveryScreen` receives the ViewModel and chooses between `load()` and `confirm()` from `storageUnavailable`.
 - **Three refreshes at cold start:** `MainActivity.kt:40` (the server flow's current value calls `model.resume()`), 41–45 (the persistence flow's current value calls `persistenceController.refresh()`) and 129 (`onResume` calls both).
 - **The update QR code is encoded during composition** (`UpdateActivity.kt:80`); Discovery already encodes on `Dispatchers.Default`.
 - **Server:** `ServerMain.run` is 160 lines mixing argument checks, the second-launch handoff, the manager link and the accept loop, with its own `ThreadPoolExecutor` next to `Deadline`. The manager authority, its method names, the shell uid `2000` and the `100000` per-user range are literals across both modules. `ServerControl` takes nullable collaborators with `null` defaults and repeats `enforceManager()` in every method. The persistence snapshot bundle keys are literals on both sides.
@@ -92,7 +92,9 @@ A buffered channel keeps an event emitted while the activity is stopped until it
 
 ### 5. Discovery screen with callbacks (P5)
 
-`DiscoveryScreen(ui, actions, openPage, back)` takes a `DiscoveryActions` data class of lambdas that the activity builds from ViewModel method references. The problem button calls `actions.retryProblem()`; the ViewModel chooses `load()` or `confirm()` from its own `storageUnavailable` state. The screen still measures whether the publisher identity is fully visible, because that is a layout fact, but it only reports it through `actions.identityVisible()`; `identitySeen` lives in `DiscoveryUi`, set by the ViewModel and reset when the page or entry changes, exactly where `remember` reset it before. `DiscoveryNavigationTest` and `DiscoveryViewModelTest` cover the moved decisions.
+`DiscoveryScreen(ui, actions, openPage, back)` takes a `DiscoveryActions` interface that `DiscoveryViewModel` implements, so the activity and `DiscoveryNavigationTest` keep passing the ViewModel. The confirm button always calls `actions.confirm()`; the ViewModel retries the storage read instead when its own `storageUnavailable` state is set, as `refresh()` already does.
+
+`identitySeen` stays in the details composable's `remember`: whether the publisher identity has been fully visible is a layout fact, and `remember` already gives it the right lifetime (one page and entry, forgotten on recreation). In the ViewModel, that lifetime would have to be rebuilt by hand, and « Open » would read the value one recomposition late.
 
 ### 6. Tests (P6)
 

@@ -278,64 +278,6 @@ internal class DiscoveryViewModelTest {
         }
     }
 
-    @Test fun identitySeenBelongsToTheCurrentDetailsAndResetsWithThePageOrEntry() = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val changed = first.text.replace("https://example.org/one", "https://other.example/one")
-        val store = MemoryCatalog(mutableMapOf(official to document("one", "two")))
-        val model = DiscoveryViewModel(store, { error("Unexpected fetch") })
-        try {
-            runCurrent()
-            val (one, two) = model.ui.value.sources.first().entries
-            model.identityVisible(one)
-            assertFalse(model.ui.value.identitySeen)
-            model.openDetails(one)
-            assertFalse(model.ui.value.identitySeen)
-            model.identityVisible(two)
-            assertFalse(model.ui.value.identitySeen)
-            model.identityVisible(one)
-            assertTrue(model.ui.value.identitySeen)
-
-            model.openFailed()
-            model.externalReturned()
-            model.openDetails(one)
-            store.catalogs.value = store.catalogs.value.map { it.copy(snapshot = it.snapshot?.copy(updatedAt = 200)) }
-            runCurrent()
-            assertTrue(model.ui.value.identitySeen)
-
-            model.openQr(one)
-            assertFalse(model.ui.value.identitySeen)
-            model.identityVisible(one)
-            assertFalse(model.ui.value.identitySeen)
-            model.back()
-            assertEquals(DiscoveryPage.Details(one), model.ui.value.page)
-            assertFalse(model.ui.value.identitySeen)
-
-            model.identityVisible(one)
-            model.back()
-            assertFalse(model.ui.value.identitySeen)
-            model.openDetails(one)
-            assertFalse(model.ui.value.identitySeen)
-
-            model.identityVisible(one)
-            store.replace(official, 1, changed, 300)
-            runCurrent()
-            val replaced = (model.ui.value.page as DiscoveryPage.Details).entry
-            assertEquals(one.id, replaced.id)
-            assertNotEquals(one, replaced)
-            assertFalse(model.ui.value.identitySeen)
-            model.identityVisible(one)
-            assertFalse(model.ui.value.identitySeen)
-
-            model.identityVisible(replaced)
-            assertTrue(model.ui.value.identitySeen)
-            model.identityDisposed()
-            assertFalse(model.ui.value.identitySeen)
-        } finally {
-            model.close()
-            Dispatchers.resetMain()
-        }
-    }
-
     private class MemoryCatalog(
         private val documents: MutableMap<CatalogRepository, CatalogDocument>,
         private val uncached: CatalogRepository? = null,
