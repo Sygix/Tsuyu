@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private const val SEPARATE_SANDBOX = "separate.sandbox.for.process.wide.stores"
+internal const val SEPARATE_SANDBOX = "separate.sandbox.for.process.wide.stores"
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], instrumentedPackages = [SEPARATE_SANDBOX])
@@ -30,17 +30,17 @@ class DamagedStorageTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test fun aDamagedFileRestartsFromEmpty() = runBlocking {
-        assertRestartsFromEmpty("persistence", StoredPersistence()) { PersistenceStore(context).read() }
-        assertRestartsFromEmpty("discovery", listOf(CatalogRepository.official)) { CatalogStore(context).catalogs.first().map { it.repository } }
-        assertRestartsFromEmpty("consent", "[]") { ConsentStorage(context).read() }
+        context.assertRestartsFromEmpty("persistence", StoredPersistence()) { PersistenceStore(context).read() }
+        context.assertRestartsFromEmpty("discovery", listOf(CatalogRepository.official)) { CatalogStore(context).catalogs.first().map { it.repository } }
+        context.assertRestartsFromEmpty("consent", "[]") { ConsentStorage(context).read() }
     }
+}
 
-    private suspend fun assertRestartsFromEmpty(setting: String, empty: Any, read: suspend () -> Any) {
-        val damage = byteArrayOf(1, 2, 3, 4, 5)
-        val file = context.preferencesDataStoreFile(setting)
-        checkNotNull(file.parentFile).mkdirs()
-        file.writeBytes(damage)
-        assertEquals(setting, Result.success(empty), runCatching { read() })
-        assertFalse("$setting file was not replaced", file.readBytes().contentEquals(damage))
-    }
+internal suspend fun Context.assertRestartsFromEmpty(setting: String, empty: Any, read: suspend () -> Any) {
+    val damage = byteArrayOf(1, 2, 3, 4, 5)
+    val file = preferencesDataStoreFile(setting)
+    checkNotNull(file.parentFile).mkdirs()
+    file.writeBytes(damage)
+    assertEquals(setting, Result.success(empty), runCatching { read() })
+    assertFalse("$setting file was not replaced", file.readBytes().contentEquals(damage))
 }
