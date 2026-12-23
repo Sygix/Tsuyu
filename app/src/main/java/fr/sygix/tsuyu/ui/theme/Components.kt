@@ -75,7 +75,7 @@ fun TvAction(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolea
             contentColor = if (focused) focusedContent else textColor,
             focusedContainerColor = focusedContainer, focusedContentColor = focusedContent,
             pressedContainerColor = focusedContainer, pressedContentColor = focusedContent,
-            disabledContainerColor = TsuyuColors.surface.copy(alpha = 0.5f), disabledContentColor = TsuyuColors.secondary.copy(alpha = 0.6f),
+            disabledContainerColor = TsuyuColors.surface.copy(alpha = 0.5f), disabledContentColor = TsuyuColors.muted.copy(alpha = 0.6f),
         ),
         scale = ButtonDefaults.scale(focusedScale = 1.03f),
         content = content,
@@ -94,7 +94,7 @@ fun StatusSurface(text: String, kind: StatusKind, modifier: Modifier = Modifier)
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(14.dp).clip(CircleShape).background(content))
-        Text(text, color = if (kind == StatusKind.ATTENTION) TsuyuColors.onErrorContainer else TsuyuColors.secondary, fontSize = TsuyuType.supporting)
+        Text(text, color = if (kind == StatusKind.ATTENTION) TsuyuColors.onErrorContainer else TsuyuColors.muted, fontSize = TsuyuType.supporting)
     }
 }
 
@@ -110,7 +110,7 @@ fun SupportingPanel(modifier: Modifier = Modifier, content: @Composable ColumnSc
 fun OperationProgress(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "progress")
     val offset by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart), label = "offset")
-    BoxWithConstraints(modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(TsuyuColors.raised).testTag("operation-progress")) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(TsuyuColors.surfaceHigh).testTag("operation-progress")) {
         val segment = maxWidth * 0.35f
         Box(Modifier.width(segment).fillMaxHeight().offset(x = (maxWidth + segment) * offset - segment).background(TsuyuColors.primary))
     }

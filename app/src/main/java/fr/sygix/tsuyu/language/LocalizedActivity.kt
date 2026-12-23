@@ -94,8 +94,8 @@ private fun LanguageStartup(ui: LanguageUi, retry: () -> Unit, back: () -> Unit)
     BackHandler(onBack = back)
     TsuyuTheme {
         Column(Modifier.fillMaxSize().background(TsuyuColors.background)
-            .padding(horizontal = TsuyuSpacing.horizontal, vertical = TsuyuSpacing.vertical)
-            .testTag("language-startup"), verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.gap)) {
+            .padding(horizontal = TsuyuSpacing.safeHorizontal, vertical = TsuyuSpacing.safeVertical)
+            .testTag("language-startup"), verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.l)) {
             BrandHeader(false)
             if (ui.error) {
                 StatusSurface(stringResource(if (ui.uncertain) R.string.language_uncertain else R.string.language_error), StatusKind.ATTENTION)

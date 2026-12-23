@@ -37,11 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.IconButtonDefaults
@@ -78,12 +76,10 @@ fun ActionButton(
             .tsuyuFocus(source, TsuyuShapes.pill, if (variant == ActionVariant.Hero) TsuyuColors.primary else Color.Black, enabled),
         enabled = enabled,
         shape = ButtonDefaults.shape(TsuyuShapes.pill),
-        colors = ButtonDefaults.colors(
-            variant.container, variant.content, variant.container, variant.content, variant.container, variant.content, variant.container, variant.content,
-        ),
-        scale = ButtonDefaults.scale(focusedScale = 1f, pressedScale = 1f),
-        border = ButtonDefaults.border(Border.None, Border.None, Border.None, Border.None, Border.None),
-        glow = ButtonDefaults.glow(Glow.None, Glow.None, Glow.None),
+        colors = FlatButtonDefaults.colors(variant.container, variant.content),
+        scale = FlatButtonDefaults.scale,
+        border = FlatButtonDefaults.border(),
+        glow = FlatButtonDefaults.glow,
         contentPadding = if (text) PaddingValues(horizontal = 8.dp, vertical = 6.dp) else PaddingValues(13.5.dp, 9.5.dp, 14.dp, 9.5.dp),
         interactionSource = source,
     ) {
@@ -102,16 +98,14 @@ fun ActionButton(
 @Composable
 fun RoundIconButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val source = remember { MutableInteractionSource() }
-    val container = TsuyuColors.surfaceHigh
-    val content = TsuyuColors.primary
     IconButton(
         onClick, modifier.testTag("icon-button").size(36.dp).tsuyuFocus(source, TsuyuShapes.pill, enabled = enabled),
         enabled = enabled,
         shape = IconButtonDefaults.shape(TsuyuShapes.pill),
-        colors = IconButtonDefaults.colors(container, content, container, content, container, content, container, content),
-        scale = IconButtonDefaults.scale(focusedScale = 1f, pressedScale = 1f),
-        border = IconButtonDefaults.border(Border.None, Border.None, Border.None, Border.None, Border.None),
-        glow = IconButtonDefaults.glow(Glow.None, Glow.None, Glow.None),
+        colors = FlatButtonDefaults.colors(TsuyuColors.surfaceHigh, TsuyuColors.primary),
+        scale = FlatButtonDefaults.scale,
+        border = FlatButtonDefaults.border(),
+        glow = FlatButtonDefaults.glow,
         interactionSource = source,
     ) { Icon(painterResource(icon), description, Modifier.size(20.dp)) }
 }

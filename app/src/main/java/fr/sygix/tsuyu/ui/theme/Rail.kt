@@ -130,14 +130,8 @@ fun RailItem(
             .width(if (expanded) 184.dp else 44.dp).heightIn(min = 44.dp).tsuyuFocus(source, TsuyuShapes.pill, enabled = enabled),
         enabled = enabled,
         shape = SelectableSurfaceDefaults.shape(TsuyuShapes.pill),
-        colors = SelectableSurfaceDefaults.colors(
-            containerColor = rest, contentColor = text, focusedContainerColor = rest, focusedContentColor = text,
-            pressedContainerColor = rest, pressedContentColor = text, selectedContainerColor = chosen, selectedContentColor = onChosen,
-            disabledContainerColor = if (selected) chosen else rest, disabledContentColor = if (selected) onChosen else text,
-            focusedSelectedContainerColor = chosen, focusedSelectedContentColor = onChosen,
-            pressedSelectedContainerColor = chosen, pressedSelectedContentColor = onChosen,
-        ),
-        scale = SelectableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f, focusedSelectedScale = 1f, pressedSelectedScale = 1f),
+        colors = FlatSelectableDefaults.colors(selected, rest, text, chosen, onChosen),
+        scale = FlatSelectableDefaults.scale,
         interactionSource = source,
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 10.dp, end = if (expanded) 6.dp else 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {

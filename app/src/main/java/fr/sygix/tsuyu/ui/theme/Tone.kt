@@ -26,27 +26,27 @@ enum class Tone(
 ) {
     Sun(
         TsuyuColors.sun, TsuyuColors.onSun, TsuyuColors.sunContainer, TsuyuColors.onSunContainer,
-        Color(0xFF6E5800), TsuyuColors.onSunContainer, Color(0xFF463D12), TsuyuShapes.cookie12,
+        TsuyuColors.sunContainerEnd, TsuyuColors.onSunContainer, TsuyuColors.sunTint, TsuyuShapes.cookie12,
     ),
     Primary(
         TsuyuColors.primary, TsuyuColors.onPrimary, TsuyuColors.primaryContainer, TsuyuColors.onPrimaryContainer,
-        Color(0xFF1E6398), Color(0xFFCEDDF5), Color(0xFF1F3F60), TsuyuShapes.cookie9,
+        TsuyuColors.primaryContainerEnd, TsuyuColors.primarySupporting, TsuyuColors.primaryTint, TsuyuShapes.cookie9,
     ),
     Mint(
         TsuyuColors.mint, TsuyuColors.onMint, TsuyuColors.mintContainer, TsuyuColors.onMintContainer,
-        Color(0xFF16695A), Color(0xFFC4EBDD), Color(0xFF123F37), TsuyuShapes.cookie6,
+        TsuyuColors.mintContainerEnd, TsuyuColors.mintSupporting, TsuyuColors.mintTint, TsuyuShapes.cookie6,
     ),
     Lilac(
         TsuyuColors.lilac, TsuyuColors.onLilac, TsuyuColors.lilacContainer, TsuyuColors.onLilacContainer,
-        Color(0xFF5E4C99), TsuyuColors.onLilacContainer, Color(0xFF33295A), TsuyuShapes.cookie9,
+        TsuyuColors.lilacContainerEnd, TsuyuColors.onLilacContainer, TsuyuColors.lilacTint, TsuyuShapes.cookie9,
     ),
     Peach(
         TsuyuColors.peach, TsuyuColors.onPeach, TsuyuColors.peachContainer, TsuyuColors.onPeachContainer,
-        Color(0xFF9A4A22), Color(0xFFFFD3BC), Color(0xFF4E2A1A), TsuyuShapes.clover4,
+        TsuyuColors.peachContainerEnd, TsuyuColors.peachSupporting, TsuyuColors.peachTint, TsuyuShapes.clover4,
     ),
     Night(
         TsuyuColors.night, TsuyuColors.onNight, TsuyuColors.nightContainer, TsuyuColors.onNightContainer,
-        Color(0xFF0F1324), Color(0xFF9A9EC9), TsuyuColors.nightContainer, TsuyuShapes.cookie9,
+        TsuyuColors.nightContainerEnd, TsuyuColors.nightSupporting, TsuyuColors.nightContainer, TsuyuShapes.cookie9,
     ),
     Neutral(
         TsuyuColors.surfaceHighest, TsuyuColors.muted, TsuyuColors.surfaceHigh, TsuyuColors.text,
@@ -76,13 +76,13 @@ object TsuyuGradients {
     fun header(tone: Tone): Brush = LineBrush(headerStart(tone), TsuyuColors.background, Offset(0f, 0.5f), Offset(1f, 0.5f))
     fun heroEnd(tone: Tone): Color = when (tone) {
         Tone.Primary -> TsuyuColors.lilacContainer
-        Tone.Mint -> Color(0xFF0B3A31)
+        Tone.Mint -> TsuyuColors.mintHeroEnd
         else -> tone.containerEnd
     }
 
     fun panelEnd(tone: Tone): Color = when (tone) {
-        Tone.Primary -> Color(0xFF103B5E)
-        Tone.Sun -> Color(0xFF3E3300)
+        Tone.Primary -> TsuyuColors.primaryPanelEnd
+        Tone.Sun -> TsuyuColors.sunPanelEnd
         else -> heroEnd(tone)
     }
 
@@ -90,8 +90,8 @@ object TsuyuGradients {
     val panel: Brush = panel(Tone.Neutral)
 
     private fun headerStart(tone: Tone): Color = when (tone) {
-        Tone.Sun -> Color(0xFF4A3D00)
-        Tone.Peach -> Color(0xFF5A2A14)
+        Tone.Sun -> TsuyuColors.sunHeaderStart
+        Tone.Peach -> TsuyuColors.peachHeaderStart
         else -> tone.container
     }
 

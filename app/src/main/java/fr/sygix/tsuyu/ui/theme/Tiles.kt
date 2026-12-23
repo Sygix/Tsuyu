@@ -152,13 +152,8 @@ fun FilterChip(
     Surface(
         selected, onClick, modifier.testTag("filter-chip").heightIn(min = 29.dp).tsuyuFocus(source, TsuyuShapes.pill),
         shape = SelectableSurfaceDefaults.shape(TsuyuShapes.pill),
-        colors = SelectableSurfaceDefaults.colors(
-            containerColor = rest, contentColor = text, focusedContainerColor = rest, focusedContentColor = text,
-            pressedContainerColor = rest, pressedContentColor = text, selectedContainerColor = chosen, selectedContentColor = onChosen,
-            focusedSelectedContainerColor = chosen, focusedSelectedContentColor = onChosen,
-            pressedSelectedContainerColor = chosen, pressedSelectedContentColor = onChosen,
-        ),
-        scale = SelectableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f, focusedSelectedScale = 1f, pressedSelectedScale = 1f),
+        colors = FlatSelectableDefaults.colors(selected, rest, text, chosen, onChosen),
+        scale = FlatSelectableDefaults.scale,
         interactionSource = source,
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 5.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
