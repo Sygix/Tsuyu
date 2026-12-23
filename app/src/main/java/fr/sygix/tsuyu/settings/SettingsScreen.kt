@@ -89,7 +89,7 @@ internal fun SettingsScreen(
             Tile(
                 stringResource(R.string.settings_pause), stringResource(ui.service.pause),
                 { if (ui.stoppable) onAct(ServiceAction.STOP) else onOpen(SettingsDetails) }, R.drawable.ic_pause,
-                if (ui.service == ServiceState.PAUSED) Tone.Night else Tone.Lilac, tile.focusKey(focus, pauseKey), large = true,
+                if (ui.service == ServiceState.PAUSED) Tone.Night else Tone.Lilac, tile.focusKey(focus, pauseKey, returns = !ui.stoppable), large = true,
             )
             ui.updates?.let {
                 Tile(
@@ -133,7 +133,7 @@ internal fun DetailsScreen(
                 ui.actions.forEach { action ->
                     key(action) {
                         ActionButton(
-                            stringResource(action.label), { onAct(action) }, Modifier.fillMaxWidth().focusKey(focus, action.key),
+                            stringResource(action.label), { onAct(action) }, Modifier.fillMaxWidth().focusKey(focus, action.key, returns = action != ServiceAction.STOP),
                             icon = action.icon, badgeTone = Tone.Lilac.takeIf { action == ServiceAction.STOP },
                         )
                     }

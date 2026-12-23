@@ -53,7 +53,12 @@ internal fun StartupScreen(ui: StartupUi, frame: ScreenFrame, onExpiry: () -> Un
             }
         }) {
             ui.actions.forEach { action ->
-                key(action) { ActionButton(stringResource(action.label), { onAct(action) }, Modifier.fillMaxWidth().focusKey(focus, action.key), icon = action.icon) }
+                key(action) {
+                    ActionButton(
+                        stringResource(action.label), { onAct(action) },
+                        Modifier.fillMaxWidth().focusKey(focus, action.key, returns = action != StartupAction.DISABLE), icon = action.icon,
+                    )
+                }
             }
         }
     }
@@ -75,7 +80,8 @@ internal fun ExpiryScreen(ui: ExpiryUi, frame: ScreenFrame, onAct: (ExpiryAction
             ui.actions.forEach { action ->
                 key(action) {
                     ActionButton(
-                        stringResource(action.label), { onAct(action) }, Modifier.fillMaxWidth().focusKey(focus, action.key),
+                        stringResource(action.label), { onAct(action) },
+                        Modifier.fillMaxWidth().focusKey(focus, action.key, returns = action != ExpiryAction.REMOVE),
                         icon = action.icon, badgeTone = Tone.Sun.takeIf { action == ExpiryAction.REMOVE },
                     )
                 }

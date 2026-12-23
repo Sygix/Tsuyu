@@ -127,6 +127,19 @@ class SettingsScreenTest {
         assertEquals(listOf(ServiceAction.STOP, ServiceAction.START), acted)
     }
 
+    @Test fun aStartNeverLeavesFocusOnTheStopThatFollowsIt() {
+        val state = mutableStateOf(running)
+        compose.setContent { DetailsScreen(state.value, "0.9.0", frame, {}, acted::add, {}, {}) }
+        press("Stop Tsuyu", Key.DirectionCenter)
+        compose.runOnIdle { state.value = paused }
+        press("Start Tsuyu", Key.DirectionCenter)
+        compose.runOnIdle { state.value = ui(Phase.LAUNCHING, ManualPause.ACTIVE) }
+        node("Cancel").assertIsFocused()
+        compose.runOnIdle { state.value = running }
+        node("Show QR code").assertIsFocused()
+        node("Stop Tsuyu").assertExists()
+    }
+
     @Test fun aboutFollowsTheLastActionAndKeepsItsFocusWhenActionsChange() {
         val state = mutableStateOf(running)
         val unverified = SettingsPresenter.present(

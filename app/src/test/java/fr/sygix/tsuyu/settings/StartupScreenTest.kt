@@ -87,4 +87,25 @@ class StartupScreenTest {
         compose.runOnIdle { state.value = StartupPresenter.expiry(ready.copy(expiry = null, error = true), true) }
         node("Refresh").assertIsFocused()
     }
+
+    @Test fun turningOffOrRemovingNeverTakesFocusBack() {
+        val shown = mutableStateOf(startup(ready))
+        val expiry = mutableStateOf(StartupPresenter.expiry(ready, false))
+        val onExpiry = mutableStateOf(false)
+        compose.setContent {
+            if (onExpiry.value) ExpiryScreen(expiry.value, frame) {} else StartupScreen(shown.value, frame, {}, {})
+        }
+        press("Permanent authorization", Key.DirectionRight)
+        press("Turn off", Key.DirectionCenter)
+        compose.runOnIdle { shown.value = startup(off) }
+        node("Turn on").assertIsFocused()
+        compose.runOnIdle { shown.value = startup(ready) }
+        node("Permanent authorization").assertIsFocused()
+        compose.runOnIdle { onExpiry.value = true }
+        press("Keep the current setting", Key.DirectionDown)
+        press("Remove the time limit", Key.DirectionCenter)
+        compose.runOnIdle { expiry.value = StartupPresenter.expiry(ready.copy(expiry = null, error = true), true) }
+        compose.runOnIdle { expiry.value = StartupPresenter.expiry(ready, true) }
+        node("Keep the current setting").assertIsFocused()
+    }
 }
