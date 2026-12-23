@@ -9,6 +9,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
 import android.provider.Settings
@@ -43,7 +44,7 @@ class ScreenIsolationTest {
     private val answered = Semaphore(0)
     @Volatile private var hanging = true
     private val server = object : TestServerStub() {
-        override fun getAccess(): Bundle { serve(); return Bundle() }
+        override fun getRequest(token: String): Bundle { serve(); return Bundle() }
         override fun watchClientDiagnostics(observer: ITsuyuDiagnosticsObserver, watch: Boolean) { if (watch) serve() }
     }
 
@@ -59,7 +60,7 @@ class ScreenIsolationTest {
     }
 
     private fun visit(screen: Class<out Activity>, reached: Semaphore) {
-        val controller = Robolectric.buildActivity(screen).setup()
+        val controller = Robolectric.buildActivity(screen, Intent(context, screen).putExtra("request", "pending")).setup()
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue("${screen.simpleName} never reached the server", reached.tryAcquire(5, TimeUnit.SECONDS))
         controller.pause().stop().destroy()

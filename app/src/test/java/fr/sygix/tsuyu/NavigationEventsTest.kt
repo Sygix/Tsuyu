@@ -14,7 +14,6 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
-import fr.sygix.tsuyu.access.AccessActivity
 import fr.sygix.tsuyu.diagnostics.DiagnosticAction
 import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.diagnostics.DiagnosticsViewModel
@@ -124,18 +123,14 @@ class NavigationEventsTest {
         assertFalse(home.get().isFinishing)
     }
 
-    @Test fun diagnosticsOpensAccessInRecoveryAndReturnsTheStartResult() {
-        val diagnostics = build<DiagnosticsActivity>().setup()
-        idle()
-        val model = diagnostics.model<DiagnosticsViewModel>()
-        model.act(DiagnosticAction.ACCESS)
-        val intent = requireNotNull(shadowOf(application).nextStartedActivity)
-        assertEquals(AccessActivity::class.java.name, intent.component?.className)
-        assertTrue(intent.getBooleanExtra(AccessActivity.FROM_DIAGNOSTICS, false))
-        assertFalse(diagnostics.get().isFinishing)
-        model.act(DiagnosticAction.START)
-        assertTrue(diagnostics.get().isFinishing)
-        assertEquals(DiagnosticsActivity.START_RECOVERY, shadowOf(diagnostics.get() as Activity).resultCode)
+    @Test fun diagnosticsReturnsTheApplicationsAndStartResults() {
+        for ((action, result) in listOf(DiagnosticAction.ACCESS to DiagnosticsActivity.OPEN_APPLICATIONS, DiagnosticAction.START to DiagnosticsActivity.START_RECOVERY)) {
+            val diagnostics = build<DiagnosticsActivity>().setup()
+            idle()
+            diagnostics.model<DiagnosticsViewModel>().act(action)
+            assertTrue(diagnostics.get().isFinishing)
+            assertEquals(result, shadowOf(diagnostics.get() as Activity).resultCode)
+        }
     }
 
     private inline fun <reified A : ComponentActivity> build() = Robolectric.buildActivity(A::class.java).also { opened += it }

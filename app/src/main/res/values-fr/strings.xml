@@ -39,15 +39,6 @@
     <string name="open_settings">Ouvrir les paramètres</string>
     <string name="return_home">Revenir à l’accueil</string>
     <string name="access_apps">Accès des applications</string>
-    <string name="access_group">Ces applications partagent un accès : autoriser ou retirer concerne tout le groupe.</string>
-    <string name="access_empty">Aucune application n’a demandé l’accès.</string>
-    <string name="access_error">La demande a expiré ou le service est indisponible. Ouvrez Tsuyu, vérifiez le service et réessayez. Un retrait incomplet doit être réessayé.</string>
-    <string name="access_connection_lost">Tsuyu n’a plus pu vérifier la connexion de %1$s et a mis fin à son accès temporaire. Rouvrez l’application pour faire une nouvelle demande.</string>
-    <string name="access_no_active_decisions">Aucune décision d’accès active.</string>
-    <string name="access_revoke">Retirer l’accès</string>
-    <string name="access_finish_revoke">Terminer le retrait : %1$s</string>
-    <string name="access_cleanup_error">Le retrait est incomplet. Réessayez pour terminer l’arrêt des processus et applications concernés. Actualiser la liste ne suffit pas.</string>
-    <string name="access_delivery_error">Accès non transmis : %1$s. Rouvrez ces applications. Si le problème persiste, vérifiez qu’elles prennent en charge cette API ou réinstallez-les, puis redémarrez Tsuyu.</string>
     <string name="compatibility_error">Le service est actif, mais un accès client a échoué. Rouvrez l’application concernée et réessayez sa demande. Si le problème persiste, redémarrez Tsuyu.</string>
     <string name="persistence_title">Démarrage au redémarrage</string>
     <string name="persistence_disclosure">Tsuyu autorisera son démarrage automatique et renouvellera régulièrement sa propre autorisation de débogage. Les autres clés ne sont pas modifiées. Gardez le débogage USB activé. Après une longue période éteinte, une confirmation peut rester nécessaire.</string>
@@ -81,14 +72,9 @@
     <string name="expiry_value">Politique globale vérifiée : %1$d ms (0 = sans expiration)</string>
     <string name="return_to_caller">Revenir à %1$s</string>
     <string name="technical_details">Détails techniques</string>
-    <string name="access_list_effect">Retirer l’accès arrête aussi les applications concernées. Autoriser une nouvelle demande ne donne aucun accès : l’application devra redemander votre accord.</string>
-    <string name="access_reset">Autoriser une nouvelle demande</string>
-    <string name="access_reset_error">La demande n’a pas pu être réinitialisée. Vérifiez que le service est actif, puis réessayez. Aucun accès n’a été accordé.</string>
     <string name="access_status_allowed">Accès permanent</string>
     <string name="access_status_connection">Accès jusqu’à la déconnexion</string>
     <string name="access_status_until_stop">Accès jusqu’à l’arrêt de Tsuyu</string>
-    <string name="access_status_refused">Accès refusé</string>
-    <string name="access_status_cleanup">Retrait incomplet</string>
     <string name="updates_title">Mises à jour</string>
     <string name="update_installed">Mis à jour vers %1$s</string>
     <string name="update_blocked_home">Mise à jour automatique bloquée : ouvrez « Mises à jour ».</string>

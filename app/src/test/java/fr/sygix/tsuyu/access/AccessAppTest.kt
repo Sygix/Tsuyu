@@ -9,6 +9,7 @@ import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import androidx.test.core.app.ApplicationProvider
+import fr.sygix.tsuyu.applications.installedApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -27,6 +28,7 @@ class AccessAppTest {
             packageName = "org.example.client"
             applicationInfo = ApplicationInfo().apply { packageName = "org.example.client"; nonLocalizedLabel = label }
         })
+        assertEquals(packages.accessApp("org.example.client").name, packages.installedApp("org.example.client")?.label)
         return packages.accessApp("org.example.client").let { it.name to it.packageName }
     }
 

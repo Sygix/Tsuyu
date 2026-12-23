@@ -9,7 +9,6 @@ import android.content.Context
 import android.os.Bundle
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
-import fr.sygix.tsuyu.access.AccessViewModel
 import fr.sygix.tsuyu.diagnostics.DiagnosticsPresentation
 import fr.sygix.tsuyu.diagnostics.DiagnosticsUi
 import fr.sygix.tsuyu.diagnostics.DiagnosticsViewModel
@@ -89,43 +88,6 @@ class FocusCharacterizationTest {
         assertEquals("persistence-cancel", focus("persistence-back", phase = Phase.AUTHORIZING))
         assertEquals("persistence-enable", focus("unknown"))
         assertEquals("persistence-enable", focus(null))
-    }
-
-    @Test fun accessTakesTheFirstRowForAnUnknownOneAndLeavesAnExhaustedListForReturn() {
-        assertEquals(1, access(9, listOf(1, 2, 3), listOf(1, 3)))
-        assertEquals(2, access(9, listOf(1), listOf(2, 3)))
-        assertNull(access(2, listOf(1, 2, 3), emptyList()))
-        assertNull(access(2, listOf(1, 2), listOf(3, 4)))
-        assertNull(access(9, listOf(1, 2), emptyList()))
-        assertEquals(1, access(null, emptyList(), listOf(1, 2)))
-        assertNull(access(null, emptyList(), emptyList()))
-    }
-
-    private fun access(wanted: Int?, before: List<Int>, after: List<Int>): Int? {
-        var result: Int? = null
-        runTest {
-            var uids = before
-            val server = object : TestServerStub() {
-                override fun getAccess() = Bundle().apply {
-                    putIntArray("uids", uids.toIntArray())
-                    uids.forEach { putStringArrayList(it.toString(), arrayListOf("client.$it")) }
-                }
-            }
-            val model = AccessViewModel(ApplicationProvider.getApplicationContext<Context>(), { server }, direct)
-            store.put("access", model)
-            advanceUntilIdle()
-            assertEquals(before, model.ui.value.rows.map { it.uid })
-            if (wanted != null) model.focused(wanted)
-            uids = after
-            model.refresh()
-            advanceUntilIdle()
-            val ui = model.ui.value
-            assertEquals(after, ui.rows.map { it.uid })
-            assertEquals(wanted != null && ui.focus == null, ui.returnFocused)
-            assertEquals(ui.focus?.let { "revoke-$it" } ?: "access-back", ui.presentation.focus)
-            result = ui.focus
-        }
-        return result
     }
 
     @Test fun diagnosticsTakesTheFirstRowForAnUnknownOneAndKeepsItsActions() {

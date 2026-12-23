@@ -7,6 +7,7 @@ package fr.sygix.tsuyu.applications
 
 import android.content.pm.PackageManager
 import android.os.Bundle
+import fr.sygix.tsuyu.access.readableLabel
 import fr.sygix.tsuyu.ipc.ClientDiagnostic
 import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ipc.DiagnosticAttachment
@@ -19,7 +20,7 @@ internal data class InstalledApp(val uid: Int, val label: String)
 
 internal fun PackageManager.installedApp(name: String): InstalledApp? = try {
     val info = getApplicationInfo(name, 0)
-    InstalledApp(info.uid, info.loadLabel(this).toString().ifBlank { name })
+    InstalledApp(info.uid, readableLabel(info.loadLabel(this)) ?: name)
 } catch (missing: PackageManager.NameNotFoundException) {
     null
 }

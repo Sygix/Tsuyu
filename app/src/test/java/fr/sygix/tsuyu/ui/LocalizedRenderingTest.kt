@@ -6,12 +6,13 @@
 package fr.sygix.tsuyu.ui
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import fr.sygix.tsuyu.access.AccessScreen
-import fr.sygix.tsuyu.access.AccessUi
+import androidx.compose.ui.test.onNodeWithText
+import fr.sygix.tsuyu.access.ConsentFailure
+import fr.sygix.tsuyu.access.ConsentScreen
+import fr.sygix.tsuyu.access.ConsentUi
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,12 +24,12 @@ import org.robolectric.annotation.Config
 class LocalizedRenderingTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun anErrorStateAndALabelQuotedInFrenchInTheSpecsRenderInGerman() {
-        val state = mutableStateOf(AccessUi(loading = false))
-        compose.setContent { AccessScreen(state.value, {}, {}, {}) }
-        compose.onNodeWithTag("access-back").assertIsFocused().assertTextEquals("Zur Startseite")
-        compose.runOnIdle { state.value = AccessUi(loading = false, error = true) }
-        compose.onNodeWithTag("access-body").assertTextEquals("Die Anfrage ist abgelaufen oder der Dienst ist nicht verfügbar. Öffne Tsuyu, prüfe den Dienst und versuche es erneut. Ein unvollständiger Entzug muss wiederholt werden.")
-        compose.onNodeWithTag("access-retry").assertTextEquals("Erneut versuchen")
+    @Test fun aLabelQuotedInFrenchInTheSpecsRendersInGerman() {
+        val state = mutableStateOf<ConsentUi>(ConsentUi.Failed(ConsentFailure.EXPIRED))
+        compose.setContent { ConsentScreen(state.value, {}, {}) }
+        compose.onNodeWithText("Schließen").assertIsFocused()
+        compose.onNodeWithText("Anfrage abgelaufen").assertIsDisplayed()
+        compose.runOnIdle { state.value = ConsentUi.Failed(ConsentFailure.UNCONFIRMED) }
+        compose.onNodeWithText("Antwort nicht bestätigt").assertIsDisplayed()
     }
 }

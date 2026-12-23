@@ -11,11 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import fr.sygix.tsuyu.host.ApplicationsList
@@ -145,6 +147,18 @@ class ApplicationsScreenTest {
         assertFocus("Permettre une nouvelle demande")
         show(sygix)
         assertFocus("Actualiser l’état")
+    }
+
+    @Test fun aLongSharedGroupNamesItsMembersAndKeepsItsActionsReachable() {
+        val names = (1..4).map { "Une application au nom particulièrement long pour un écran de télévision $it" }
+        show(sygix.copy(names = names))
+        openDetail(sygix.uid)
+        compose.onNodeWithText(names.joinToString()).assertIsDisplayed()
+        assertFocus("Actualiser l’état")
+        compose.onNode(isFocused()).assertIsDisplayed()
+        press(Key.DirectionDown)
+        assertFocus("Retirer l’accès")
+        compose.onNode(isFocused()).assertIsDisplayed()
     }
 
     @Test fun aPressStartedOnAnActionNeverRunsTheOneThatReplacesIt() {

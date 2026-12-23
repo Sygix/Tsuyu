@@ -39,15 +39,6 @@
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="return_home">Zur Startseite</string>
     <string name="access_apps">App-Zugriff</string>
-    <string name="access_group">Diese Apps teilen einen Zugriff: Erlauben oder Entziehen betrifft die ganze Gruppe.</string>
-    <string name="access_empty">Keine App hat Zugriff angefordert.</string>
-    <string name="access_error">Die Anfrage ist abgelaufen oder der Dienst ist nicht verfügbar. Öffne Tsuyu, prüfe den Dienst und versuche es erneut. Ein unvollständiger Entzug muss wiederholt werden.</string>
-    <string name="access_connection_lost">Tsuyu konnte die Verbindung von %1$s nicht mehr prüfen und hat den vorübergehenden Zugriff beendet. Öffne die App erneut und fordere den Zugriff erneut an.</string>
-    <string name="access_no_active_decisions">Keine aktiven Zugriffsentscheidungen.</string>
-    <string name="access_revoke">Zugriff entziehen</string>
-    <string name="access_finish_revoke">Entzug abschließen: %1$s</string>
-    <string name="access_cleanup_error">Der Entzug ist unvollständig. Versuche es erneut, um die betroffenen Prozesse und Apps zu beenden. Das Aktualisieren der Liste reicht nicht aus.</string>
-    <string name="access_delivery_error">Zugriff nicht übermittelt: %1$s. Öffne diese Apps erneut. Prüfe bei weiteren Problemen ihre API-Unterstützung oder installiere sie neu und starte dann Tsuyu neu.</string>
     <string name="compatibility_error">Der Dienst läuft, aber ein Client-Zugriff ist fehlgeschlagen. Öffne die betroffene App erneut und wiederhole die Anfrage. Starte bei weiteren Problemen Tsuyu neu.</string>
     <string name="persistence_title">Start nach Neustart</string>
     <string name="persistence_disclosure">Tsuyu aktiviert den automatischen Start und erneuert regelmäßig seine eigene Debugging-Autorisierung. Andere Schlüssel bleiben unverändert. Lass USB-Debugging aktiviert. Nach längerer Ausschaltzeit kann weiterhin eine Bestätigung nötig sein.</string>
@@ -81,14 +72,9 @@
     <string name="expiry_value">Geprüfte globale Richtlinie: %1$d ms (0 = kein Ablauf)</string>
     <string name="return_to_caller">Zurück zu %1$s</string>
     <string name="technical_details">Technische Details</string>
-    <string name="access_list_effect">Beim Entziehen werden auch die betroffenen Apps beendet. Eine neue Anfrage zu erlauben gewährt keinen Zugriff: Die App muss erneut um deine Zustimmung bitten.</string>
-    <string name="access_reset">Neue Anfrage erlauben</string>
-    <string name="access_reset_error">Die Anfrage konnte nicht zurückgesetzt werden. Prüfe, ob der Dienst läuft, und versuche es erneut. Es wurde kein Zugriff gewährt.</string>
     <string name="access_status_allowed">Dauerhafter Zugriff</string>
     <string name="access_status_connection">Zugriff bis zur Trennung</string>
     <string name="access_status_until_stop">Zugriff bis zum Ende von Tsuyu</string>
-    <string name="access_status_refused">Zugriff abgelehnt</string>
-    <string name="access_status_cleanup">Entzug unvollständig</string>
     <string name="updates_title">Updates</string>
     <string name="update_installed">Auf %1$s aktualisiert</string>
     <string name="update_blocked_home">Automatisches Update blockiert: Öffne „Updates“.</string>
