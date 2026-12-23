@@ -6,10 +6,10 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 0. Prerequisites
 
-- [ ] 0.1 The `code-refactor` change (PR #60) is merged on main. `damaged-storage` and `damaged-adb-key` are merged too. Done when their PRs are merged and `./gradlew test` passes on main.
-- [ ] 0.2 Before any UI code, open the Android « Autoriser le débogage USB ? » dialog on the TCL Google TV running Android 14 with an unknown key. Record, as text with no personal data, the position of « Toujours autoriser » and « Autoriser » and which control has initial focus. Done when the result is in the PR description and the help-screen diagram follows it.
+- [x] 0.1 The `code-refactor`, `standard-libraries`, `damaged-storage`, `damaged-adb-key` and `manual-service-stop` changes are merged, archived and released in v0.8.1, with main green.
+- [ ] 0.2 On the Android 14 TV emulator, the owner-approved substitute for the reference TV, open the Android « Autoriser le débogage USB ? » dialog with an unknown key. Record the position of « Toujours autoriser » and « Autoriser » and which control has initial focus. The help text names no position. Done when the result is in a PR. The TCL dialog stays unverified.
 - [ ] 0.3 Refresh every board code cited in proposal.md, design.md and the specs against the finished mockup. Done when each cited code names an existing board with the described content, or the documents are updated in the same PR.
-- [ ] 0.4 On the TCL Google TV running Android 14, check with a debug build that a receiver registered by the app gets the package broadcasts when another app is installed, updated and uninstalled. Done when the result is in the PR. If a broadcast is missing, stop and report before task 4.1.
+- [ ] 0.4 On the Android 14 TV emulator, check that a receiver registered by the app gets the package broadcasts when another app is installed, updated and uninstalled. Done when the result is in a PR.
 
 ## 1. Theme tokens and components
 
@@ -72,6 +72,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - the same status colour for a group in the list and on its page;
   - an install, an update and an uninstall followed without « Actualiser l'état », with no loading state, focus kept on the same app when rows move, the next → previous → chip → rail fallback when the focused app is gone, and a detail page closed when its app is gone;
   - several package changes in a row merged, and no receiver left once « Applications » is closed.
+- [ ] 4.3 An app reinstalled with another signing key is not shown with its former access: it appears as undecided, as the server treats it. Done when a presenter or snapshot test covers it.
 - [ ] 4.2 Add the Applications strings in five languages. Done when a resource test finds every new key in `values`, `values-fr`, `values-de`, `values-es` and `values-it`, and README's access section matches.
 
 ## 5. Découvrir, Paramètres and Aide
@@ -108,6 +109,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - no persistence mutation before « Activer ».
 
   The resource test shows that no first-launch key holds « restaurer » or its translation, and the local-network debugging explanation is still shown.
+- [ ] 6.3 After a reboot, an Android authorization dialog that was never answered can stay behind Tsuyu, and « Réessayer » shows nothing. While the start waits for the dialog, say that Android's request may be behind Tsuyu and that Back shows it, or bring it back if a simple means exists. Done when a presenter test covers the text and the emulator run reproduces the case.
 - [ ] 6.2 Add the first-launch strings in five languages. Done when the resource test passes and README's setup section matches.
 
 ## 7. Home hub
@@ -146,7 +148,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
 - [ ] 9.2 Update `DESIGN.md` (screens, navigation tree, Back rule, rail and hint bar, focus, colour families, typography, error-role rule). Done when it states no rule that contradicts this change's specs.
 - [ ] 9.3 Run `./gradlew test lint assembleRelease bundleStoreRelease`, `scripts/check-artifacts.sh`, `openspec validate --all --strict` and the OpenSpec verify workflow, and check that `git ls-files '*.kt' '*.kts' '*.java' '*.aidl' | xargs grep -L 'SPDX-License-Identifier'` is empty. Done when all pass and the results are in the PR.
 - [ ] 9.4 Check every problem message in the five languages. Done when a review of the strings, listed in the PR, finds no key, file, error code or network term outside « Détails », no advice to reinstall Tsuyu, and no lost setting worded as Tsuyu's choice.
-- [ ] 9.5 Validate a `./gradlew assembleRelease` build on a TCL Google TV running Android 14, in two passes.
+- [ ] 9.5 Validate an `assembleRelease` build on the TV emulator, the owner-approved substitute for the reference TV: Android 14 for every journey, Android 9 for the update from v0.8.1, the language, a reboot and the in-app update. Legibility from the couch and the TCL dialog stay unverified and are named in the PR.
   - Journeys: first launch from a fresh install; consent from the Shizuku-API demo app (each of the four choices, then Back); Applications with revoke and reset, and with an app installed then uninstalled while the list is open; Découvrir filters and QR; every Paramètres screen; Aide; rail and hint bar on every non-Home screen; focus restored after Android settings; transitions smooth while holding a direction; mascot reactions and idle gesture; reduced motion.
   - Legibility: text that must be read at least 16 sp and secondary aids at least 12 sp, and the overall size judged from the couch, first on the screens of group 4 and again on the finished app.
 
@@ -157,4 +159,5 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - temporary grants after a service restart.
 
   Done when the observed results match `client-access` and are recorded in the PR.
-- [ ] 9.7 After merge and TV validation, and after the six changes it depends on are archived, run `openspec archive material3-tv-redesign`. Done when `openspec validate --all --strict` passes on main.
+- [ ] 9.8 `release.yml` publishes through its own environment, so a wait timer can hold the publication after the signed files are built and checked, and the release text comes from a file of the repository. Done when a trial shows the wait without publishing anything.
+- [ ] 9.7 After the emulator validation, run `openspec archive material3-tv-redesign`. Done when `openspec validate --all --strict` passes on main.

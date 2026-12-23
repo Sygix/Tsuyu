@@ -2,7 +2,9 @@
 
 ## Context
 
-See proposal.md for motivation. Baseline: main at `12c2bc1` (v0.8.0), with the four open changes partly implemented, plus the `code-refactor` change (PR #60), which lands first.
+See proposal.md for motivation. Baseline: v0.8.1, with `code-refactor`, `standard-libraries` and the earlier changes archived.
+
+The owner replaced the reference-TV checks by the TV emulator for this release. What only the TV can show, the TCL dialog layout and legibility from the couch, stays unverified.
 
 Observed implementation before the refactor:
 
@@ -111,7 +113,7 @@ Each screen has its own UI state type and typed callbacks, produced by a pure pr
 
 Every new or shortened string is added in `values`, `values-fr`, `values-de`, `values-es` and `values-it` in the same group as its screen. The mockup's French text is the reference for meaning. Required warnings from the owning capabilities stay even when the mockup omits them: in particular, the USB-debugging step keeps the explanation that the debugging port is open on the local network but only authorized devices can connect (`local-start`), which the current SETUP.3 board does not show. A resource test checks that the first-launch string keys contain no « restaurer » equivalent in any of the five languages. Catalog summaries stay as published.
 
-The position of « Autoriser » in the Android debugging dialog was seen on an emulator, not on the reference TV, and is not a verified fact in AGENTS.md. The spec does not fix it; task 0.2 checks it on the TV and the diagram follows the TV's actual layout.
+The position of « Autoriser » in the Android debugging dialog was seen on an emulator, not on the reference TV, and is not a verified fact in AGENTS.md. The spec does not fix it; the diagram marks « Autoriser » without claiming where the TV draws it.
 
 ### 8. Reconciling boards with the specs
 
