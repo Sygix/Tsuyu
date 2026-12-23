@@ -548,4 +548,28 @@ class HomeViewModelTest {
             assertEquals(Action.START, model.ui.value.controls.first().action)
         } finally { store.clear(); Dispatchers.resetMain() }
     }
+
+    @Test fun openingHomeFromOutsideShowsTheCurrentStateOnItsMainButton() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            var running = false
+            val coordinator = StartCoordinator(object : SystemSettings {
+                override fun read() = true to Debugging.ENABLED
+            }, object : ServerAccess {
+                override suspend fun alive() = running
+            }, object : ServerLauncher {
+                override suspend fun launch(progress: (Phase) -> Unit) = Unit
+            }, direct)
+            val model = homeViewModel(coordinator)
+            store.put("home", model)
+            model.resume(); runCurrent()
+            model.act(Action.HELP); runCurrent()
+            assertEquals("action-back", model.ui.value.focus)
+            running = true
+            model.focusStart(); runCurrent()
+            val ui = model.ui.value
+            assertEquals(Triple(Screen.HOME, "action-main", R.string.running_title), Triple(ui.screen, ui.focus, ui.title))
+        } finally { store.clear(); Dispatchers.resetMain() }
+    }
 }

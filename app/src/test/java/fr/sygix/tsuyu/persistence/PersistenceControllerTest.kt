@@ -86,6 +86,28 @@ class PersistenceControllerTest {
         assertFalse(controller.state.value.error)
         assertTrue(controller.state.value.enabled)
     }
+    @Test fun anInspectionMadeDuringAnErrorIsRepeatedForTheSameStoredState() = runTest {
+        val store = Store()
+        store.saved = StoredPersistence(enabled = true)
+        var failing = true
+        var inspections = 0
+        val coordinator = StartCoordinator(object : SystemSettings {
+            override fun read(): Pair<Boolean, Debugging> {
+                inspections++
+                if (failing) throw StartException(Failure.SETTINGS)
+                return true to Debugging.ENABLED
+            }
+        }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+        val controller = PersistenceController(store, coordinator, { null }, direct)
+        controller.refresh()
+        assertEquals(Phase.ERROR, controller.startState.value.phase)
+        failing = false
+        controller.storageChanged(store.saved)
+        assertEquals(Phase.RUNNING, controller.startState.value.phase)
+        assertFalse(controller.state.value.setup)
+        controller.storageChanged(store.saved)
+        assertEquals(2, inspections)
+    }
     @Test fun reopeningUsesTheLoadedStateAndExplicitRefreshStillShowsProgress() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val models = ViewModelStore()

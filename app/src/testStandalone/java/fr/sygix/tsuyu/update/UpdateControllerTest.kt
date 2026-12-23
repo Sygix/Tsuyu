@@ -329,6 +329,19 @@ class UpdateControllerTest {
         assertEquals(release.code, storage.saved.observed)
     }
 
+    @Test fun aBrokenDownloadIsShownAndNeverInstalled() = runTest {
+        controller.check(manual = true)
+        files.during = {
+            files.file(release).writeBytes(ByteArray(2))
+            throw java.io.IOException("Storage removed")
+        }
+        assertEquals(UpdateCause.NETWORK, controller.update())
+        assertEquals(UpdateCause.NETWORK.name, controller.state.value.result)
+        assertEquals(UpdatePhase.IDLE, controller.state.value.phase)
+        assertTrue(host.installs.isEmpty())
+        assertFalse(files.file(release).exists())
+    }
+
     @Test fun storageFailureReturnsToIdleAndLeavesTheUpdateRetryable() = runTest {
         storage.saved = UpdateSaved(releases = listOf(release))
         controller.load()
