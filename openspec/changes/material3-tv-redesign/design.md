@@ -89,7 +89,7 @@ Icons are Material Symbols Rounded (weight 400), imported as vector drawables fo
 - **Opening a screen is a back-stack change.** The screen-opening events of the code refactor go away; closing and opening Android settings stay one-shot events.
 - The consent activity stays separate and uses the same scaffold with `Chrome.Dimmed`.
 - Android settings and external pages are opened with intents from the host. On return, the top of the stack stays and focus is restored from its key.
-- Rail state (collapsed, expanded) is UI state in the scaffold. Left at the content edge enters the rail through `focusProperties`; there is no global key interception.
+- Rail state (collapsed, expanded) is UI state in the scaffold. Left at the content edge enters the rail through `focusProperties`; there is no global key interception. The rail refuses focus that comes from any other direction: when a focused control is removed, Android looks for a new focus by itself and would otherwise land on the rail and open it. That focus rests on the content, without a mark, until the scaffold places it.
 - Hint bar content comes from the focused region and the screen's `hints`, which name the center action and the Back destination taken from the back stack (the opener).
 
 Alternative considered: one activity per section with clear-top intents. It duplicates chrome per activity, makes « Back returns to the opener » depend on task flags, and keeps five manifest entries for no user-visible gain. A hand-written `Navigator` was also rejected: it would need its own ViewModel store and saved state per destination, and its own transitions.

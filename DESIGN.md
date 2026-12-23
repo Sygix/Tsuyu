@@ -55,7 +55,7 @@ The exact scope of each screen is decided in OpenSpec changes.
 - **Order when focus must be placed:** the control the screen asks for, the user's last place, its fallback, the main action, then the first control on screen.
 - **Replacement:** when the focused control disappears, another one takes focus for the time being. The user's place is kept, and focus goes back to it if it returns before the user moves or presses OK.
 - **`returns = false`:** given to every control that removes, stops or turns something off. Once it has disappeared, focus never comes back to it by itself; the user has to move there.
-- **Nothing to focus:** the rail opens on the current section, and focus moves to the main action when controls appear.
+- **Nothing to focus:** focus rests on the content without a mark, and the rail stays closed: it opens only with Left. Back and scrolling still work. When controls appear, focus follows the order above, unless the user has opened the rail.
 - **A press counts only where it started:** a key pressed on one control and released on another does nothing. Consent also ignores a key that was already down when the request appeared.
 - **Look:** a white outline outside the shape and a soft shadow. Size and colour do not change.
 

@@ -87,7 +87,7 @@ The request screen SHALL open over the requesting app, identify it with verified
 
 #### Scenario: Navigation and disappearing row
 - **WHEN** the list opens, the user navigates at its edges or between chips, or a focused revoked, expired, reset or uninstalled row disappears
-- **THEN** focus begins on the first row of « Autorisées », otherwise the first non-empty chip's first row, otherwise the active rail entry; up from the first row reaches the chips, where left/right moves between them and center shows that chip; nothing wraps; a removed row moves focus to the next row, previous row, active chip or rail entry in that order
+- **THEN** focus begins on the first row of « Autorisées », otherwise the first non-empty chip's first row, otherwise the content without a control as `tv-navigation` states; up from the first row reaches the chips, where left/right moves between them and center shows that chip; nothing wraps; a removed row moves focus to the next row, previous row, active chip in that order
 
 #### Scenario: Revocation survives reboot
 - **WHEN** a revoked client reconnects after reboot

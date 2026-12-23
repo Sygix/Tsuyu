@@ -8,7 +8,6 @@ package fr.sygix.tsuyu.ui.scaffold
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -36,13 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -54,10 +53,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.focused
+import androidx.compose.ui.semantics.semantics
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.tv.material3.DrawerState
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.Text
-import androidx.tv.material3.rememberDrawerState
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.Section
@@ -68,10 +69,8 @@ import fr.sygix.tsuyu.ui.theme.TsuyuColors
 import fr.sygix.tsuyu.ui.theme.TsuyuSpacing
 import fr.sygix.tsuyu.ui.theme.TsuyuTheme
 import fr.sygix.tsuyu.ui.theme.TsuyuType
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private const val FRAMES_BEFORE_RAIL = 3
 private val confirmKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 enum class Chrome { None, Full, Dimmed }
@@ -103,10 +102,10 @@ fun TsuyuScaffold(
     onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val drawer = remember { DrawerState(DrawerValue.Closed) }
     val railOpen by remember(chrome) { derivedStateOf { chrome == Chrome.Full && drawer.currentValue == DrawerValue.Open } }
     val scroll = rememberScrollState()
-    val screen = remember { FocusRequester() }
+    val rail = remember { FocusRequester() }
     val opener = remember { frame.opener }
     val onTop = frame.onTop()
     var railEntry by remember { mutableStateOf<Section?>(null) }
@@ -114,27 +113,27 @@ fun TsuyuScaffold(
     val canBrowse by remember(focus) { derivedStateOf { focus.requesters.size > 1 || scroll.maxValue > 0 } }
     val contentBack = remember { ContentBack() }
 
-    BackHandler(onTop && (railOpen && !empty || contentBack.handled || onBack != null)) {
+    BackHandler(onTop && (railOpen || contentBack.handled || onBack != null)) {
         when {
             !frame.onTop() -> frame.onBack()
-            railOpen && !empty -> focus.enter()
+            railOpen -> focus.settle()
             contentBack.handled -> contentBack.press()
             else -> onBack?.invoke()
         }
     }
 
     TsuyuTheme {
-        Box(modifier.fillMaxSize().background(TsuyuColors.background).focusRequester(screen).onPreviewKeyEvent {
-            if (railEntry == null && it.type == KeyEventType.KeyDown && it.key in confirmKeys) focus.chosen()
+        Box(modifier.fillMaxSize().background(TsuyuColors.background).onPreviewKeyEvent {
+            if (railEntry == null && !focus.resting && it.type == KeyEventType.KeyDown && it.key in confirmKeys) focus.chosen()
             false
         }.onKeyEvent {
             val leaving = railOpen && it.type == KeyEventType.KeyDown && it.key == Key.DirectionRight
-            if (leaving) focus.enter()
+            if (leaving) focus.settle()
             leaving
         }) {
             val scrolling = @Composable {
                 CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides contentBack) {
-                    ScrollingContent(focus, scroll, rows, chrome, title, subtitle, compact, content)
+                    ScrollingContent(focus, rail, scroll, rows, chrome, title, subtitle, compact, content)
                 }
             }
             if (chrome == Chrome.None) {
@@ -147,10 +146,12 @@ fun TsuyuScaffold(
                         frame.onSection(section)
                         if (section == frame.section && frame.onTop()) {
                             focus.forget()
-                            focus.enter()
+                            focus.settle()
                         }
                     },
                     state = drawer,
+                    entrance = rail,
+                    onStrayFocus = focus::rest,
                     enabled = chrome == Chrome.Full,
                     onFocused = { railEntry = it },
                     content = scrolling,
@@ -158,8 +159,8 @@ fun TsuyuScaffold(
                 HintBar(
                     unchanged(
                         when {
-                            railOpen -> railHints(if (empty) backLabel(opener) else stringResource(R.string.hint_close_menu))
-                            else -> contentHints(hints, chrome, canBrowse, hints.back ?: backLabel(opener))
+                            railOpen -> railHints()
+                            else -> contentHints(if (empty) hints.copy(center = null) else hints, chrome, canBrowse, hints.back ?: backLabel(opener))
                         },
                     ),
                     Modifier.align(Alignment.BottomStart).padding(
@@ -171,25 +172,8 @@ fun TsuyuScaffold(
         }
     }
     LaunchedEffect(focus, onTop, chrome) {
-        var waiting = true
-        if (onTop) snapshotFlow { Triple(focus.target, focus.requested, focus.target?.let(focus.requesters::get)) }.collectLatest { (target, requested) ->
-            when {
-                target == null -> {
-                    waiting = true
-                    focus.emptied()
-                    repeat(FRAMES_BEFORE_RAIL) { withFrameNanos { } }
-                    if (chrome == Chrome.Full && railEntry == null) {
-                        drawer.setValue(DrawerValue.Open)
-                        screen.requestFocus()
-                    }
-                }
-                chrome == Chrome.Full && railEntry != null && railEntry != frame.section -> waiting = false
-                waiting || railEntry == null || requested != null -> {
-                    waiting = false
-                    focus.enter()
-                }
-            }
-        }
+        if (onTop) snapshotFlow { listOf(focus.target, focus.target?.let(focus.requesters::get), focus.requested, focus.resting) }
+            .collect { if (railEntry == null) focus.settle() }
     }
 }
 
@@ -199,6 +183,7 @@ private fun <T> unchanged(value: T) = remember(value) { value }
 @Composable
 private fun ScrollingContent(
     focus: ScreenFocus,
+    rail: FocusRequester,
     scroll: ScrollState,
     rows: ScreenRows?,
     chrome: Chrome,
@@ -243,9 +228,13 @@ private fun ScrollingContent(
                 else -> false
             }
         }
+        .onFocusChanged { focus.restChanged(it.isFocused) }
+        .focusRequester(focus.restRequester)
         .focusProperties {
+            canFocus = focus.resting
+            if (chrome == Chrome.Full) left = rail
             onEnter = {
-                if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange()
+                if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) focus.rest()
             }
             onExit = {
                 when (requestedFocusDirection) {
@@ -254,7 +243,8 @@ private fun ScrollingContent(
                 }
             }
         }
-        .focusGroup()
+        .focusTarget()
+        .semantics { if (focus.resting) focused = true }
         .testTag("screen-content")
     val padding = PaddingValues(
         start = if (chromed) TsuyuSpacing.contentStart else TsuyuSpacing.safeHorizontal,

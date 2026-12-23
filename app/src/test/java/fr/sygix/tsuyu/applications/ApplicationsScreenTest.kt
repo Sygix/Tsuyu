@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -105,7 +106,7 @@ class ApplicationsScreenTest {
         assertFocus("Prune")
     }
 
-    @Test fun focusKeepsTheAppAndFallsBackToTheNextRowThenThePreviousRowThenTheChipThenTheRail() {
+    @Test fun focusKeepsTheAppAndFallsBackToTheNextRowThenThePreviousRowThenTheChipThenTheContent() {
         openList()
         show(flicky, lounge, sygix)
         press(Key.DirectionDown)
@@ -119,7 +120,7 @@ class ApplicationsScreenTest {
         show(remote)
         assertFocus("Autorisées")
         show()
-        assertFocus("Applications")
+        compose.onNodeWithTag("screen-content").assertIsFocused()
     }
 
     @Test fun missingListsOfferTheirAction() {

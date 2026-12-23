@@ -60,7 +60,9 @@ fun <T> Rail(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     state: DrawerState = rememberDrawerState(DrawerValue.Closed),
+    entrance: FocusRequester = remember { FocusRequester() },
     enabled: Boolean = true,
+    onStrayFocus: () -> Unit = {},
     onFocused: (T?) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -74,8 +76,14 @@ fun <T> Rail(
                     .testTag("rail").width(if (expanded) 200.dp else 60.dp).fillMaxHeight()
                     .background(if (expanded) TsuyuGradients.panel else SolidColor(TsuyuColors.surface), TsuyuShapes.rail)
                     .onFocusChanged { if (!it.hasFocus) onFocused(null) }
+                    .focusRequester(entrance)
                     .focusProperties {
-                        onEnter = { if (enabled) active.requestFocus() }
+                        onEnter = {
+                            when {
+                                requestedFocusDirection != FocusDirection.Left -> onStrayFocus()
+                                enabled -> active.requestFocus()
+                            }
+                        }
                         onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() }
                     }.focusGroup()
                     .padding(start = 8.dp, end = 8.dp, top = 28.5.dp),

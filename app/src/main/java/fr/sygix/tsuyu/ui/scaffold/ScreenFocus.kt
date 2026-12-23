@@ -48,6 +48,10 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
     internal var requested by mutableStateOf<Request?>(null)
         private set
 
+    internal val restRequester = FocusRequester()
+    internal var resting by mutableStateOf(false)
+        private set
+
     internal val target: FocusKey? get() = candidates().firstOrNull()
 
     fun request(key: FocusKey) {
@@ -62,8 +66,21 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
         current?.let(::choose)
     }
 
-    internal fun enter() {
-        val entered = candidates().toList().firstOrNull(::place) ?: return
+    internal fun settle() {
+        if (!enter()) rest()
+    }
+
+    internal fun rest() {
+        resting = true
+        if (!restRequester.requestFocus()) resting = false
+    }
+
+    internal fun restChanged(focused: Boolean) {
+        if (!focused) resting = false
+    }
+
+    private fun enter(): Boolean {
+        val entered = candidates().toList().firstOrNull(::place) ?: return false
         current = entered
         opened = true
         val asked = entered == requested?.key
@@ -73,6 +90,7 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
             place = entered
             lost = false
         }
+        return true
     }
 
     private fun place(key: FocusKey): Boolean {
@@ -88,12 +106,6 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
         opened = true
         current = key
         if (frame.onTop()) frame.onFocused(key)
-    }
-
-    internal fun emptied() {
-        place = null
-        lost = false
-        current = null
     }
 
     internal fun forget() {

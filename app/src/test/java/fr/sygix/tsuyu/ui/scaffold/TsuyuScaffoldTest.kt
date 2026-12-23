@@ -29,12 +29,14 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.tv.material3.Button
 import androidx.tv.material3.Text
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.SettingsOverview
 import fr.sygix.tsuyu.ui.capture
+import fr.sygix.tsuyu.ui.theme.ActionButton
 import fr.sygix.tsuyu.ui.theme.TsuyuSpacing
 import org.junit.Assert.*
 import org.junit.Rule
@@ -121,12 +123,16 @@ class TsuyuScaffoldTest {
         assertHints("Menu", "Choisir", "Retour aux paramètres")
     }
 
-    @Test fun focusRestsOnTheActiveEntryUntilTheContentHasAControl() {
+    @Test fun focusRestsOnTheContentUntilItHasAControl() {
         controls = emptyList()
         main = null
         show()
-        rail("Paramètres").assertIsFocused()
-        assertHints("Changer de section", "Ouvrir", "Retour aux paramètres")
+        assertResting()
+        assertHints("Menu", "Retour aux paramètres")
+        press(Key.DirectionCenter)
+        press(Key.DirectionRight)
+        press(Key.DirectionDown)
+        assertResting()
         controls = listOf("first", "second")
         main = "second"
         compose.waitForIdle()
@@ -134,21 +140,83 @@ class TsuyuScaffoldTest {
         assertHints("Menu", "Parcourir", "Choisir", "Retour aux paramètres")
     }
 
-    @Test fun controlsThatComeBackGiveFocusToTheMainActionNotToTheFormerControl() {
+    @Test fun leftOpensTheRailFromAnEmptyContentAndRightOrBackReturnToIt() {
+        controls = emptyList()
+        show()
+        for (close in listOf({ press(Key.DirectionRight) }, { back() }, { press(Key.DirectionCenter) })) {
+            press(Key.DirectionLeft)
+            rail("Paramètres").assertIsFocused()
+            assertHints("Changer de section", "Ouvrir", "Fermer le menu")
+            close()
+            assertResting()
+        }
+    }
+
+    @Test fun contentWithoutAControlStillScrolls() {
+        show { Text("Cette autorisation reste valable jusqu’à la prochaine déconnexion. ".repeat(60), Modifier.fillMaxWidth()) }
+        assertResting()
+        press(Key.DirectionDown)
+        assertTrue(scrolled() > 0f)
+        assertResting()
+        repeat(5) { press(Key.DirectionUp) }
+        assertEquals(0f, scrolled())
+        assertResting()
+    }
+
+    @Test fun onATelevisionNoLostControlOpensTheRail() {
+        television()
+        controls = listOf("first", "enable")
+        show()
+        val closed = bounds("rail")
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        for ((shown, focused) in listOf(
+            listOf("first") to "first", listOf("first", "enable") to "enable", listOf("repair", "disable") to "repair",
+            emptyList<String>() to null, listOf("repair", "enable") to "enable",
+        )) {
+            main = shown.firstOrNull()
+            controls = shown
+            compose.waitForIdle()
+            if (focused == null) assertResting() else compose.onNodeWithTag(focused).assertIsFocused()
+            assertEquals(closed, bounds("rail"))
+        }
+    }
+
+    @Test fun okHeldOnAControlThatDisappearsActsOnNothingElse() {
+        television()
+        val pressed = mutableListOf<String>()
+        show { controls.forEach { id -> key(id) { ActionButton(id, { pressed += id }, Modifier.focusKey(focus, FocusKey(id)).testTag(id)) } } }
+        compose.onNodeWithTag("first").performKeyInput { keyDown(Key.DirectionCenter) }
+        controls = emptyList()
+        compose.waitForIdle()
+        assertResting()
+        controls = listOf("second")
+        compose.waitForIdle()
+        compose.onNodeWithTag("second").assertIsFocused().performKeyInput { keyUp(Key.DirectionCenter) }
+        assertEquals(emptyList<String>(), pressed)
+        press(Key.DirectionCenter)
+        assertEquals(listOf("second"), pressed)
+    }
+
+    @Test fun controlsThatComeBackGiveFocusToTheControlItLeft() {
         show()
         press(Key.DirectionDown)
         compose.onNodeWithTag("second").assertIsFocused()
         controls = emptyList()
         compose.waitForIdle()
-        rail("Paramètres").assertIsFocused()
+        assertResting()
         controls = listOf("first", "second")
         compose.waitForIdle()
-        compose.onNodeWithTag("first").assertIsFocused()
+        compose.onNodeWithTag("second").assertIsFocused()
     }
 
-    @Test fun controlsThatAppearLeaveFocusOnAnotherRailEntryTheUserMovedTo() {
+    @Test fun controlsThatAppearLeaveFocusInTheRailTheUserEntered() {
         controls = emptyList()
         show()
+        press(Key.DirectionLeft)
+        controls = listOf("second")
+        compose.waitForIdle()
+        rail("Paramètres").assertIsFocused()
         press(Key.DirectionDown)
         rail("Aide").assertIsFocused()
         controls = listOf("first", "second")
@@ -590,8 +658,17 @@ class TsuyuScaffoldTest {
         compose.waitForIdle()
     }
 
-    private fun television() =
+    private fun assertResting() {
+        compose.onNodeWithTag("screen-content").assertIsFocused()
+        compose.onAllNodes(isFocused()).assertCountEquals(1)
+    }
+
+    private fun television() {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        compose.activityRule.scenario.recreate()
+        assertFalse(compose.activity.window.decorView.isInTouchMode)
         shadowOf(compose.activity.application.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
+    }
 
     private fun browse(down: List<String>, up: List<String>) {
         assertEquals(0f, scrolled())

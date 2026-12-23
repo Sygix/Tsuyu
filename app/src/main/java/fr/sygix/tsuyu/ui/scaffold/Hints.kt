@@ -15,10 +15,10 @@ import fr.sygix.tsuyu.ui.theme.HintKey
 data class Hints(val center: String? = null, val back: String? = null, val browse: Boolean = true, val horizontal: Boolean = false)
 
 @Composable
-internal fun railHints(back: String?) = listOfNotNull(
+internal fun railHints() = listOf(
     Hint(HintKey.Vertical, stringResource(R.string.hint_change_section)),
     Hint(HintKey.Center, stringResource(R.string.hint_open)),
-    back?.let { Hint(HintKey.Back, it) },
+    Hint(HintKey.Back, stringResource(R.string.hint_close_menu)),
 )
 
 @Composable

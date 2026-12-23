@@ -33,7 +33,7 @@ In standalone builds, Home and « Paramètres » SHALL offer a « Mises à jour 
 
 #### Scenario: Focused action disappears
 - **WHEN** an offer disappears, or a check or an update starts while the focused action becomes unavailable
-- **THEN** focus moves to « Rechercher les mises à jour » when it is available, otherwise to the first available tile, otherwise to the active rail entry under the Remote focus contract
+- **THEN** focus moves to « Rechercher les mises à jour » when it is available, otherwise to the first available tile, otherwise it rests on the content under the Remote focus contract
 
 #### Scenario: State after reboot
 - **WHEN** the screen opens after a TV reboot

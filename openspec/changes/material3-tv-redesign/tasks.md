@@ -44,7 +44,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - dimmed chrome refusing focus and hiding « Menu »;
   - hint-bar contents for content, rail and dimmed modes;
   - content taller than the screen, with the longest translation: blocks grow without overlap, scroll with the remote, and the rail and hint bar stay in place;
-  - focus on the active rail entry when the content has nothing focusable.
+  - focus resting on the content, with the rail collapsed, when nothing in it is focusable.
 - [ ] 3.2 Implement the host activity with Navigation 3 and `TsuyuBackStack` (open with the opener's focus key, back with restore, rail reset to Home → section, finish on Home). Done when:
   - a pure `TsuyuBackStackTest` covers each rule, including a detail opened from a Home card returning to that card;
   - a host test shows Back from a section top lands on Home in one press;
@@ -60,12 +60,12 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - row and notice states, including « Accès non transmis », « Accès temporaire terminé » and « Retrait incomplet »;
   - the initial focus of the list and of each detail kind;
   - « Retirer l'accès » never focused by default, and the detail closing to the list after a revoke;
-  - the next → previous → chip → rail fallback;
+  - the next → previous → chip fallback;
   - « Permettre une nouvelle demande » and « Terminer le retrait »;
   - the stopped-service and timeout states;
   - a test showing that opening several detail pages, from the list or from Home, runs a single snapshot;
   - the same status colour for a group in the list and on its page;
-  - an install, an update and an uninstall followed without « Actualiser l'état », with no loading state, focus kept on the same app when rows move, the next → previous → chip → rail fallback when the focused app is gone, and a detail page closed when its app is gone;
+  - an install, an update and an uninstall followed without « Actualiser l'état », with no loading state, focus kept on the same app when rows move, the next → previous → chip fallback when the focused app is gone, and a detail page closed when its app is gone;
   - several package changes in a row merged, and no receiver left once « Applications » is closed.
 - [x] 4.3 An app reinstalled with another signing key is not shown with its former access: it appears as undecided, as the server treats it. Done when a presenter or snapshot test covers it.
 - [x] 4.2 Add the Applications strings in five languages. Done when a resource test finds every new key in `values`, `values-fr`, `values-de`, `values-es` and `values-it`, and README's access section matches.
