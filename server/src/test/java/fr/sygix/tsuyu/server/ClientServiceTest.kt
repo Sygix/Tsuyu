@@ -660,6 +660,14 @@ class ClientServiceTest {
         assertEquals(0, stops)
     }
 
+    @Test fun aServiceLaunchedBeforeItsAppChangedIdentityIsNotAttached() {
+        attach()
+        assertTrue(grant(ConsentChoice.PERMANENT, 95))
+        service.addUserService(connection(), daemonOptions())
+        group = group.copy(members = mapOf("client" to "new-signer"))
+        assertEquals("Permission denied", assertThrows(SecurityException::class.java) { attachDaemon() }.message)
+    }
+
     @Test fun dismissalDeniesOnlyItsOwnCodeAndDoesNotSaveARefusal() {
         attach()
         service.requestPermission(70)
@@ -1024,6 +1032,10 @@ class ClientServiceTest {
 
     private fun launchDaemon() {
         service.addUserService(connection(), daemonOptions())
+        attachDaemon()
+    }
+
+    private fun attachDaemon() {
         val clientUid = uid
         uid = 10002
         try {
