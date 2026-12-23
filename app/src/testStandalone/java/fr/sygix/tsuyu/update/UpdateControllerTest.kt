@@ -6,6 +6,7 @@
 package fr.sygix.tsuyu.update
 
 import fr.sygix.tsuyu.start.BoundedIo
+import fr.sygix.tsuyu.start.direct
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.persistence.ActivationPolicy
 import fr.sygix.tsuyu.persistence.FakePersistenceStorage
@@ -94,9 +95,6 @@ class UpdateControllerTest {
         }
         override fun schedule(auto: Boolean) { scheduled = auto }
         override fun recheck(delayMs: Long) { rechecks += delayMs }
-    }
-    private val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
     }
     private val controller = UpdateController(storage, { fetches++; fetched }, files, host, { now }, direct)
 

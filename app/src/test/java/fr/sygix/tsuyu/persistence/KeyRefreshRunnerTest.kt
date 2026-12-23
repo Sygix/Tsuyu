@@ -16,9 +16,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class KeyRefreshRunnerTest {
-    private val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-    }
     private val settings = object : SystemSettings { override fun read() = true to Debugging.ENABLED }
 
     @Test fun refreshesOnlyAfterEnablementAndRecordsRecoveryFromAnExpiredKey() = runTest {

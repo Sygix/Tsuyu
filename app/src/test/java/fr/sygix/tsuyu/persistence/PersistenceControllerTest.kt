@@ -32,7 +32,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 @OptIn(ExperimentalCoroutinesApi::class)
 class PersistenceControllerTest {
-    private val direct = object : BoundedIo() { override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block() }
     private class Store : FakePersistenceStorage() {
         var saved: StoredPersistence
             get() = value
@@ -137,9 +136,6 @@ class PersistenceControllerTest {
         var running = false
         var scheduled = 0
         val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
             override fun preparePersistence() = Bundle().apply { putString("uid", "READY"); putString("package", "READY"); putBoolean("schedulable", true) }
         }
         val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = running }, object : ServerLauncher {
@@ -318,9 +314,6 @@ class PersistenceControllerTest {
         for (mode in listOf("DENIED", "FAILED", "TIMEOUT")) {
             val store = Store()
             val server = object : TestServerStub() {
-                override fun getUid() = 2000
-                override fun isReady() = true
-                override fun exit() = Unit
                 override fun preparePersistence() = Bundle().apply { putString("uid", mode); putString("package", mode); putBoolean("schedulable", false) }
             }
             val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
@@ -350,9 +343,6 @@ class PersistenceControllerTest {
         var prepare = 0
         var expiryWrites = 0
         val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
             override fun getPersistence() = Bundle().apply { putString("uid", "READY"); putString("package", "READY"); putBoolean("schedulable", true); putLong("expiry", expiry) }
             override fun preparePersistence(): Bundle { prepare++; return persistence }
             override fun disableKeyExpiry(): Bundle { expiryWrites++; expiry = 0; return persistence }
@@ -390,9 +380,6 @@ class PersistenceControllerTest {
         val store = Store()
         var failed = false
         val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
             override fun getPersistence(): Bundle {
                 if (failed) throw IllegalStateException("Binder lookup failed")
                 return Bundle().apply { putString("uid", "READY"); putString("package", "READY"); putBoolean("schedulable", true) }

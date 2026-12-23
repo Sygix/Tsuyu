@@ -25,20 +25,12 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class HomeViewModelTest {
-    private val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-    }
-
     @Test fun reopenedHomeFocusesResumeAfterBackCancelsAReadyStartup() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val firstHome = ViewModelStore()
         val secondHome = ViewModelStore()
         try {
-            val live = object : TestServerStub() {
-                override fun getUid() = 2000
-                override fun isReady() = true
-                override fun exit() = Unit
-            }
+            val live = TestServerStub()
             val readyToWrite = CompletableDeferred<Unit>()
             var waitBeforeWrite = true
             val saved = object : FakePersistenceStorage(enabled = true) {

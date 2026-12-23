@@ -15,6 +15,7 @@ import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsSnapshot
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.TestServerStub
+import fr.sygix.tsuyu.start.direct
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -38,10 +39,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class DiagnosticsViewModelTest {
-    private val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-    }
-
     @Test fun liveChangesDropRemovedDetailsAndRestoreNextThenPreviousRow() = runTest {
         val service = Service("a", "b", "c")
         val source = MutableStateFlow<ITsuyuServer?>(service)
@@ -249,9 +246,6 @@ class DiagnosticsViewModelTest {
         val finish = CountDownLatch(1)
         val registered = AtomicBoolean()
         val service = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
             override fun watchClientDiagnostics(observer: ITsuyuDiagnosticsObserver, watch: Boolean) {
                 if (watch) {
                     started.countDown()
@@ -283,8 +277,6 @@ class DiagnosticsViewModelTest {
         var rejectWatch = false
         var reads = 0
         var observer: ITsuyuDiagnosticsObserver? = null
-        override fun getUid() = 2000
-        override fun isReady() = true
         override fun exit() = error("Diagnostics must not stop the service")
         override fun watchClientDiagnostics(observer: ITsuyuDiagnosticsObserver, watch: Boolean) {
             check(!watch || !rejectWatch) { "Observer refused" }

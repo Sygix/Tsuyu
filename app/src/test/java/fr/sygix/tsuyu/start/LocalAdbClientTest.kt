@@ -19,9 +19,6 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class LocalAdbClientTest {
-    private val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-    }
     @Test fun refreshReplacesADamagedKeyOnceClosesTheConnectionAndNeverLaunchesOrPrompts() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         File(context.noBackupFilesDir, "adb-key").writeBytes(byteArrayOf(1, 2, 3))

@@ -9,10 +9,10 @@ import fr.sygix.tsuyu.persistence.ActivationPolicy
 import fr.sygix.tsuyu.persistence.FakePersistenceStorage
 import fr.sygix.tsuyu.persistence.PersistenceUi
 import fr.sygix.tsuyu.persistence.StartRoute
-import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.ManualService
 import fr.sygix.tsuyu.start.ServerShutdown
 import fr.sygix.tsuyu.start.StartCoordinator
+import fr.sygix.tsuyu.start.direct
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
@@ -29,9 +29,6 @@ internal fun TestScope.homeViewModel(
 )
 
 private fun TestScope.manualService(coordinator: StartCoordinator): ManualService {
-    val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-    }
     return ManualService(coordinator, ActivationPolicy(FakePersistenceStorage()), MutableStateFlow(null),
         ServerShutdown(direct) { null }, backgroundScope, direct, onPause = {}, onResume = {}, report = { throw it })
 }

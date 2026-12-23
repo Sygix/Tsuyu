@@ -12,9 +12,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ServerReadinessTest {
-    private val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-    }
     @Test fun publicationWaitsForLifecycleReadinessBeforeReconnectingUi() = runTest {
         var status = ServerStatus.PENDING
         val access = ServerReadiness(direct) { status }

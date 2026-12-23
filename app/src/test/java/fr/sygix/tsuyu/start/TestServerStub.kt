@@ -14,20 +14,23 @@ import fr.sygix.tsuyu.ipc.ITsuyuServer
 
 internal const val SERVER_PID = 123
 
-internal fun ServerBroker.connectReadyServer() {
+internal val direct: BoundedIo = object : BoundedIo() {
+    override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
+}
+
+internal fun ServerBroker.connectReadyServer(server: ITsuyuServer = TestServerStub()) {
     val (token, generation) = prepare()
     receive(2000, Bundle().apply {
         putString("token", token)
         putString("generation", generation)
-        putBinder("server", object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
-        })
+        putBinder("server", server.asBinder())
     }, SERVER_PID)
 }
 
-abstract class TestServerStub : ITsuyuServer.Stub() {
+open class TestServerStub : ITsuyuServer.Stub() {
+    override fun getUid() = 2000
+    override fun isReady() = true
+    override fun exit() = Unit
     override fun getClientService() = Binder()
     override fun getRequest(token: String) = Bundle()
     override fun confirm(token: String, allowed: Boolean) = Unit

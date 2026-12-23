@@ -29,10 +29,10 @@ import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsSnapshot
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.persistence.PersistenceUi
 import fr.sygix.tsuyu.persistence.PersistenceViewModel
-import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartState
 import fr.sygix.tsuyu.start.TestServerStub
+import fr.sygix.tsuyu.start.direct
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -57,9 +57,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class FocusCharacterizationTest {
     private val store = ViewModelStore()
-    private val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-    }
 
     @Before fun setMain() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun resetMain() {
@@ -109,9 +106,6 @@ class FocusCharacterizationTest {
         runTest {
             var uids = before
             val server = object : TestServerStub() {
-                override fun getUid() = 2000
-                override fun isReady() = true
-                override fun exit() = Unit
                 override fun getAccess() = Bundle().apply {
                     putIntArray("uids", uids.toIntArray())
                     uids.forEach { putStringArrayList(it.toString(), arrayListOf("client.$it")) }
@@ -154,9 +148,6 @@ class FocusCharacterizationTest {
         runTest {
             var ids = before
             val server = object : TestServerStub() {
-                override fun getUid() = 2000
-                override fun isReady() = true
-                override fun exit() = Unit
                 override fun getClientDiagnostics(): ITsuyuDiagnosticsSnapshot {
                     val rows = ids
                     return object : ITsuyuDiagnosticsSnapshot.Stub() {

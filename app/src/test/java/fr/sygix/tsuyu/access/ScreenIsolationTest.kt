@@ -18,6 +18,7 @@ import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.TestServerStub
+import fr.sygix.tsuyu.start.connectReadyServer
 import fr.sygix.tsuyu.start.forgetGraph
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -42,9 +43,6 @@ class ScreenIsolationTest {
     private val answered = Semaphore(0)
     @Volatile private var hanging = true
     private val server = object : TestServerStub() {
-        override fun getUid() = 2000
-        override fun isReady() = true
-        override fun exit() = Unit
         override fun getAccess(): Bundle { serve(); return Bundle() }
         override fun watchClientDiagnostics(observer: ITsuyuDiagnosticsObserver, watch: Boolean) { if (watch) serve() }
     }
@@ -71,12 +69,7 @@ class ScreenIsolationTest {
         shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.HIDE_OVERLAY_WINDOWS)
         Settings.Global.putInt(context.contentResolver, Settings.Global.ADB_ENABLED, 1)
         val graph = TsuyuGraph.get(context)
-        val (token, generation) = graph.broker.prepare()
-        graph.broker.receive(2000, Bundle().apply {
-            putString("token", token)
-            putString("generation", generation)
-            putBinder("server", server)
-        }, 4242)
+        graph.broker.connectReadyServer(server)
         repeat(3) {
             visit(AccessActivity::class.java, stuck)
             visit(DiagnosticsActivity::class.java, stuck)

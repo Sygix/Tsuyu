@@ -5,13 +5,13 @@
 
 package fr.sygix.tsuyu.persistence
 
-import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.Debugging
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.ServerAccess
 import fr.sygix.tsuyu.start.ServerLauncher
 import fr.sygix.tsuyu.start.StartCoordinator
 import fr.sygix.tsuyu.start.SystemSettings
+import fr.sygix.tsuyu.start.direct
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -112,16 +112,13 @@ class ActivationPolicyTest {
 
     @Test fun bootReplacementAndRefreshHonorTheSavedGenerationAtTheirExecutionBoundaries() = runTest {
         val store = FakePersistenceStorage(enabled = true)
-        val io = object : BoundedIo() {
-            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T) = block()
-        }
         val settings = object : SystemSettings { override fun read() = true to Debugging.ENABLED }
         var launches = 0
         var refreshes = 0
         val coordinator = StartCoordinator(settings, object : ServerAccess { override suspend fun alive() = launches > 0 },
-            object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) { launches++ } }, io)
-        val restart = RestartRunner(store, coordinator, settings, { 100L }, io)
-        val key = KeyRefreshRunner(store, settings, { refreshes++ }, io)
+            object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) { launches++ } }, direct)
+        val restart = RestartRunner(store, coordinator, settings, { 100L }, direct)
+        val key = KeyRefreshRunner(store, settings, { refreshes++ }, direct)
         store.pause()
         assertEquals(RestartResult.SKIPPED, restart.run("boot:1"))
         assertEquals(RestartResult.SKIPPED, restart.run("update:1:100", 1))

@@ -37,8 +37,6 @@ class ManualServiceTest {
         var exits = 0
         var onExit: () -> Unit = { die() }
         override fun isBinderAlive() = alive
-        override fun getUid() = 2000
-        override fun isReady() = true
         override fun linkToDeath(recipient: IBinder.DeathRecipient, flags: Int) { this.recipient = recipient }
         override fun unlinkToDeath(recipient: IBinder.DeathRecipient, flags: Int) = true
         override fun exit() { exits++; onExit() }
@@ -64,9 +62,6 @@ class ManualServiceTest {
         val server = MutableStateFlow<ITsuyuServer?>(service)
         var launches = 0
         var scheduled = 0
-        private val direct = object : BoundedIo() {
-            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-        }
         val coordinator = StartCoordinator(
             object : SystemSettings { override fun read() = true to Debugging.ENABLED },
             object : ServerAccess { override suspend fun alive() = server.value?.asBinder()?.isBinderAlive == true },

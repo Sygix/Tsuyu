@@ -6,7 +6,7 @@
 package fr.sygix.tsuyu.update
 
 import androidx.lifecycle.ViewModelStore
-import fr.sygix.tsuyu.start.BoundedIo
+import fr.sygix.tsuyu.start.direct
 import fr.sygix.tsuyu.ui.Action
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,9 +51,6 @@ class UpdateViewModelTest {
             if (permit { installs += release; true }) null else UpdateCause.SERVICE
         override fun schedule(auto: Boolean) = Unit
         override fun recheck(delayMs: Long) = Unit
-    }
-    private val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
     }
 
     @Test fun unpreparedUpdateOpensPreparationAndContinuesOnlyAfterAReadyOutcome() = runTest {

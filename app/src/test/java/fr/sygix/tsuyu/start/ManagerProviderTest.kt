@@ -26,11 +26,7 @@ class ManagerProviderTest {
         val provider = Robolectric.buildContentProvider(ManagerProvider::class.java).create().get()
         val graph = TsuyuGraph.get(ApplicationProvider.getApplicationContext())
         val (token, generation) = graph.broker.prepare()
-        val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
-        }
+        val server = TestServerStub()
         ShadowBinder.setCallingUid(2000)
         ShadowBinder.setCallingPid(123)
         val handshake = Bundle().apply {
@@ -55,11 +51,7 @@ class ManagerProviderTest {
         provider.call("sendServer", null, Bundle().apply {
             putString("token", token)
             putString("generation", generation)
-            putBinder("server", object : TestServerStub() {
-                override fun getUid() = 2000
-                override fun isReady() = true
-                override fun exit() = Unit
-            })
+            putBinder("server", TestServerStub())
         })
         provider.call("compatibilityFailure", null, Bundle())
         assertFalse(graph.compatibility.value)

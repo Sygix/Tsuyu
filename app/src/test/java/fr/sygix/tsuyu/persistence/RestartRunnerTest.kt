@@ -13,7 +13,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RestartRunnerTest {
-    private val direct = object : BoundedIo() { override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block() }
     private class Store : FakePersistenceStorage(enabled = true)
     @Test fun userCancellationStopsAutomaticRetriesWithoutCancellingTheWorker() = runTest {
         val store = Store()

@@ -19,15 +19,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ServerShutdownTest {
-    private val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-    }
     private class Server(private val die: Boolean) : TestServerStub() {
         var recipient: IBinder.DeathRecipient? = null
         var exits = 0
         var unlinks = 0
-        override fun getUid() = 2000
-        override fun isReady() = true
         override fun linkToDeath(recipient: IBinder.DeathRecipient, flags: Int) { this.recipient = recipient }
         override fun unlinkToDeath(recipient: IBinder.DeathRecipient, flags: Int): Boolean { unlinks++; return true }
         override fun exit() { exits++; if (die) { recipient?.binderDied(); throw RemoteException("Server exited") } }

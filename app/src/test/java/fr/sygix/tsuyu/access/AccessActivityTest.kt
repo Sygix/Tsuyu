@@ -16,6 +16,7 @@ import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ipc.ConsentOutcome
 import fr.sygix.tsuyu.language.LocalizedActivity
 import fr.sygix.tsuyu.start.TestServerStub
+import fr.sygix.tsuyu.start.connectReadyServer
 import fr.sygix.tsuyu.start.forgetGraph
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
@@ -48,23 +49,14 @@ class AccessActivityTest {
 
     @Test fun leavingTheLanguageGateWhileThePermissionRequestLoadsDeniesIt() {
         shadowOf(application).grantPermissions(Manifest.permission.HIDE_OVERLAY_WINDOWS)
-        val broker = TsuyuGraph.get(application).broker
         val decisions = LinkedBlockingQueue<Pair<String, ConsentChoice>>()
-        val (token, generation) = broker.prepare()
-        broker.receive(2000, Bundle().apply {
-            putString("token", token)
-            putString("generation", generation)
-            putBinder("server", object : TestServerStub() {
-                override fun getUid() = 2000
-                override fun isReady() = true
-                override fun exit() = Unit
-                override fun getRequest(token: String): Bundle { answered.await(); return Bundle() }
-                override fun chooseAccess(token: String, choice: Int): Int {
-                    decisions += token to ConsentChoice.fromWire(choice)
-                    return ConsentOutcome.ACCEPTED.wire
-                }
-            })
-        }, 4242)
+        TsuyuGraph.get(application).broker.connectReadyServer(object : TestServerStub() {
+            override fun getRequest(token: String): Bundle { answered.await(); return Bundle() }
+            override fun chooseAccess(token: String, choice: Int): Int {
+                decisions += token to ConsentChoice.fromWire(choice)
+                return ConsentOutcome.ACCEPTED.wire
+            }
+        })
         screen.setup()
         shadowOf(Looper.getMainLooper()).idle()
         LocalizedActivity::class.java.getDeclaredMethod("onLanguageGateBack").apply { isAccessible = true }.invoke(screen.get())

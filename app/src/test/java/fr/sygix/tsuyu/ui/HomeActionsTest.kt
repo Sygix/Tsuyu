@@ -37,8 +37,6 @@ class HomeActionsTest {
         private var recipient: IBinder.DeathRecipient? = null
         var exits = 0
         override fun isBinderAlive() = alive
-        override fun getUid() = 2000
-        override fun isReady() = true
         override fun linkToDeath(recipient: IBinder.DeathRecipient, flags: Int) { this.recipient = recipient }
         override fun unlinkToDeath(recipient: IBinder.DeathRecipient, flags: Int) = true
         override fun exit() { exits++ }
@@ -51,9 +49,6 @@ class HomeActionsTest {
     private fun home(verify: suspend TestScope.(HomeViewModel) -> Unit) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
-            val direct = object : BoundedIo() {
-                override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-            }
             val coordinator = StartCoordinator(
                 object : SystemSettings { override fun read() = true to Debugging.ENABLED },
                 object : ServerAccess { override suspend fun alive() = service.isBinderAlive },

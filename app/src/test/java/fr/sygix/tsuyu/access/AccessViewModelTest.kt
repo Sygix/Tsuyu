@@ -12,6 +12,7 @@ import fr.sygix.tsuyu.ipc.ConsentEnd
 import fr.sygix.tsuyu.ipc.ConsentOutcome
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.TestServerStub
+import fr.sygix.tsuyu.start.direct
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,8 +33,6 @@ class AccessViewModelTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         var reads = 0
         val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
             override fun exit() = error("Recovery must not stop the service")
             override fun getAccess() = error("Recovery must use the read-only list")
             override fun getAccessForDiagnosticsRecovery() = android.os.Bundle().apply {
@@ -42,9 +41,6 @@ class AccessViewModelTest {
                 putIntArray("refused", intArrayOf(10001))
                 putStringArrayList("10001", arrayListOf("refused.client"))
             }
-        }
-        val direct = object : BoundedIo() {
-            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
         }
         try {
             val model = AccessViewModel(context, { server }, null, direct, fromDiagnostics = true)
@@ -65,9 +61,6 @@ class AccessViewModelTest {
         var resets = 0
         var unchanged = false
         val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
             var reloadFails = false
             override fun getAccess() = if (reloadFails) error("Service stopped") else android.os.Bundle().apply {
                 putIntArray("uids", intArrayOf(10002, 10001))
@@ -81,9 +74,6 @@ class AccessViewModelTest {
                 check(resets > 1) { "Storage unavailable" }
                 return !unchanged
             }
-        }
-        val direct = object : BoundedIo() {
-            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
         }
         try {
             val model = AccessViewModel(context, { server }, null, direct)
@@ -118,9 +108,6 @@ class AccessViewModelTest {
         var loads = 0
         var requests = 0
         val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
             var revokeFails = false
             var revokes = 0
             var reloadFails = false
@@ -183,11 +170,7 @@ class AccessViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
-        }
+        val server = TestServerStub()
         val expiring = object : BoundedIo() {
             override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T =
                 kotlinx.coroutines.withTimeout(timeout) { kotlinx.coroutines.awaitCancellation() }
@@ -219,9 +202,6 @@ class AccessViewModelTest {
         var reads = 0
         val revokes = mutableListOf<Pair<Int, String>>()
         val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
             var reloadFails = false
             override fun getAccess() = if (reloadFails) error("Service stopped") else android.os.Bundle().apply {
                 reads++
@@ -235,9 +215,6 @@ class AccessViewModelTest {
                 check(revokes.size > 1) { "Cleanup still pending" }
                 return true
             }
-        }
-        val direct = object : BoundedIo() {
-            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
         }
         try {
             val model = AccessViewModel(context, { server }, null, direct)
@@ -259,9 +236,6 @@ class AccessViewModelTest {
     @Test fun backCanLeaveAnUnavailablePermissionRequest() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()
-        val direct = object : BoundedIo() {
-            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-        }
         try {
             val model = AccessViewModel(ApplicationProvider.getApplicationContext(), { null }, "pending", direct)
             store.put("access", model)
@@ -294,9 +268,6 @@ class AccessViewModelTest {
             for (case in cases) {
                 var dismissals = 0
                 val server = object : TestServerStub() {
-                    override fun getUid() = 2000
-                    override fun isReady() = true
-                    override fun exit() = Unit
                     override fun getRequest(token: String) = android.os.Bundle().apply {
                         check(!case.unreadable) { "Identity changed" }
                         putInt("uid", 10001)
@@ -349,9 +320,6 @@ class AccessViewModelTest {
             )) {
                 val sent = mutableListOf<ConsentChoice>()
                 val server = object : TestServerStub() {
-                    override fun getUid() = 2000
-                    override fun isReady() = true
-                    override fun exit() = Unit
                     override fun getRequest(token: String) = android.os.Bundle().apply {
                         putInt("uid", 10001)
                         putStringArrayList("packages", arrayListOf("client"))
@@ -388,9 +356,6 @@ class AccessViewModelTest {
         val store = ViewModelStore()
         val sent = mutableListOf<ConsentChoice>()
         val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
             override fun getRequest(token: String) = android.os.Bundle().apply {
                 putInt("uid", 10001)
                 putStringArrayList("packages", arrayListOf("client"))
@@ -400,9 +365,6 @@ class AccessViewModelTest {
                 sent += ConsentChoice.fromWire(choice)
                 return ConsentOutcome.ACCEPTED.wire
             }
-        }
-        val direct = object : BoundedIo() {
-            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
         }
         try {
             val model = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "pending", direct)
@@ -427,9 +389,6 @@ class AccessViewModelTest {
         var uids = intArrayOf(10001, 10002, 10003)
         var unverifiedConnections = arrayListOf<String>()
         val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
             override fun getAccess() = android.os.Bundle().apply {
                 putIntArray("uids", uids)
                 uids.forEach { uid -> putStringArrayList(uid.toString(), arrayListOf("client.$uid")) }
@@ -437,9 +396,6 @@ class AccessViewModelTest {
                 putInt("choice-10003", ConsentChoice.UNTIL_STOP.wire)
                 putStringArrayList("unverifiedConnections", unverifiedConnections)
             }
-        }
-        val direct = object : BoundedIo() {
-            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
         }
         try {
             val model = AccessViewModel(
@@ -472,17 +428,11 @@ class AccessViewModelTest {
         val store = ViewModelStore()
         val ended = kotlinx.coroutines.flow.MutableSharedFlow<ConsentEnd>()
         val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
             override fun getRequest(token: String) = android.os.Bundle().apply {
                 putInt("uid", 10001)
                 putStringArrayList("packages", arrayListOf("client"))
             }
             override fun chooseAccess(token: String, choice: Int): Int = error("Expired request tried to consent")
-        }
-        val direct = object : BoundedIo() {
-            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
         }
         try {
             val model = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "pending", direct, ended)
@@ -506,9 +456,6 @@ class AccessViewModelTest {
         val store = ViewModelStore()
         val ended = kotlinx.coroutines.flow.MutableSharedFlow<ConsentEnd>()
         val server = object : TestServerStub() {
-            override fun getUid() = 2000
-            override fun isReady() = true
-            override fun exit() = Unit
             override fun getRequest(token: String) = android.os.Bundle().apply {
                 if (token == "before-subscription") putInt("outcome", ConsentOutcome.OWNER_UNVERIFIED.wire)
                 else {
@@ -517,9 +464,6 @@ class AccessViewModelTest {
                 }
             }
             override fun chooseAccess(token: String, choice: Int) = ConsentOutcome.OWNER_UNVERIFIED.wire
-        }
-        val direct = object : BoundedIo() {
-            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
         }
         try {
             val choosing = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "confirmation", direct, ended)

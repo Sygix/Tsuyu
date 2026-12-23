@@ -21,11 +21,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], qualifiers = "fr-w960dp-h540dp-xhdpi")
 class NavigationTest {
     @get:Rule val compose = createComposeRule()
-    private val readyTarget = object : TestServerStub() {
-        override fun getUid() = 2000
-        override fun isReady() = true
-        override fun exit() = Unit
-    }
+    private val readyTarget = TestServerStub()
     private fun press(tag: String, key: Key) = compose.onNodeWithTag(tag).performKeyInput { keyDown(key); keyUp(key) }
     @Test fun homeFocusMovesWithoutWrappingAndCenterActivates() {
         val actions = mutableListOf<Action>()

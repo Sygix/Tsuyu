@@ -30,9 +30,6 @@ import java.net.SocketTimeoutException
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class LocalAdbLauncherTest {
-    private val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-    }
     private fun context(): Context {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val info = context.packageManager.getApplicationInfo(context.packageName, 0)
@@ -45,11 +42,7 @@ class LocalAdbLauncherTest {
         broker.receive(2000, Bundle().apply {
             putString("token", preferences.getString("token", null))
             putString("generation", preferences.getString("generation", null))
-            putBinder("server", object : TestServerStub() {
-                override fun getUid() = 2000
-                override fun isReady() = true
-                override fun exit() = Unit
-            })
+            putBinder("server", TestServerStub())
         })
     }
     @Test fun fallbackOnlyUsesValidCandidatesAndClosesLaunchConnection() = runTest {

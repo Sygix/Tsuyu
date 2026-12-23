@@ -6,7 +6,6 @@
 package fr.sygix.tsuyu
 
 import android.app.Application
-import android.os.Bundle
 import android.os.Looper
 import android.provider.Settings
 import androidx.datastore.core.DataStore
@@ -18,7 +17,7 @@ import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
 import fr.sygix.tsuyu.persistence.PersistenceStore
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.SystemSettings
-import fr.sygix.tsuyu.start.TestServerStub
+import fr.sygix.tsuyu.start.connectReadyServer
 import fr.sygix.tsuyu.start.forgetGraph
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -121,18 +120,7 @@ class ResumeRefreshTest {
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
-    private fun connectServer() {
-        val (token, generation) = graph.broker.prepare()
-        graph.broker.receive(2000, Bundle().apply {
-            putString("token", token)
-            putString("generation", generation)
-            putBinder("server", object : TestServerStub() {
-                override fun getUid() = 2000
-                override fun isReady() = true
-                override fun exit() = Unit
-            })
-        }, 123)
-    }
+    private fun connectServer() = graph.broker.connectReadyServer()
 
     private fun Any.replace(name: String, value: Any) = field(name).set(this, value)
     @Suppress("UNCHECKED_CAST")

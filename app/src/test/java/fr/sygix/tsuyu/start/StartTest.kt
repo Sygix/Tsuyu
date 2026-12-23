@@ -13,9 +13,6 @@ import java.util.concurrent.CountDownLatch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StartTest {
-    private val direct = object : BoundedIo() {
-        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
-    }
     private class Settings(var enabled: Debugging = Debugging.ENABLED) : SystemSettings {
         override fun read() = true to enabled
     }
