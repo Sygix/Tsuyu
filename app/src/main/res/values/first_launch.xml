@@ -21,7 +21,7 @@
     <string name="first_launch_understood">Got it</string>
     <string name="first_launch_example">Example of the Android window</string>
     <string name="first_launch_example_title">Allow USB debugging?</string>
-    <string name="first_launch_example_always">Always allow from this device</string>
+    <string name="first_launch_example_always">Always allow from this computer</string>
     <string name="first_launch_example_allow">Allow</string>
     <string name="first_launch_waiting_title">Answer the Android window</string>
     <string name="first_launch_waiting_body">Tick “Always allow”, then choose “Allow”. Tsuyu is waiting for your answer.</string>

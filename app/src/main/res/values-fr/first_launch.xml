@@ -21,7 +21,7 @@
     <string name="first_launch_understood">J’ai compris</string>
     <string name="first_launch_example">Exemple de la fenêtre Android</string>
     <string name="first_launch_example_title">Autoriser le débogage USB ?</string>
-    <string name="first_launch_example_always">Toujours autoriser depuis cet appareil</string>
+    <string name="first_launch_example_always">Toujours autoriser sur cet ordinateur</string>
     <string name="first_launch_example_allow">Autoriser</string>
     <string name="first_launch_waiting_title">Répondez à la fenêtre Android</string>
     <string name="first_launch_waiting_body">Cochez « Toujours autoriser », puis choisissez « Autoriser ». Tsuyu attend votre réponse.</string>

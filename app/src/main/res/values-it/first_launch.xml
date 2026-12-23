@@ -21,7 +21,7 @@
     <string name="first_launch_understood">Ho capito</string>
     <string name="first_launch_example">Esempio della finestra di Android</string>
     <string name="first_launch_example_title">Consentire debug USB?</string>
-    <string name="first_launch_example_always">Consenti sempre da questo dispositivo</string>
+    <string name="first_launch_example_always">Consenti sempre da questo computer</string>
     <string name="first_launch_example_allow">Consenti</string>
     <string name="first_launch_waiting_title">Rispondi alla finestra di Android</string>
     <string name="first_launch_waiting_body">Seleziona «Consenti sempre», poi scegli «Consenti». Tsuyu attende la tua risposta.</string>

@@ -23,7 +23,7 @@
     <string name="home_starting">Wird gestartet</string>
     <string name="home_starting_body">Tsuyu bereitet sich vor, einen Moment bitte.</string>
     <string name="home_waiting">Beantworte das Android-Fenster</string>
-    <string name="home_waiting_body">Setze das Häkchen bei „Immer zulassen“ und wähle dann „Zulassen“.</string>
+    <string name="home_waiting_body">Setze das Häkchen bei „Immer zulassen“ und wähle dann „Erlauben“.</string>
     <string name="home_configure_title">Richten wir deinen Fernseher ein</string>
     <string name="home_configure_body">Ein paar Schritte, um Tsuyu zu autorisieren.</string>
     <string name="home_paused">Tsuyu ist pausiert</string>

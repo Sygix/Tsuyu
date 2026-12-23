@@ -24,7 +24,7 @@
     <string name="settings_starting_title">Wird gestartet</string>
     <string name="settings_starting_body">Tsuyu bereitet sich vor, einen Moment bitte.</string>
     <string name="settings_asking_title">Beantworte das Android-Fenster</string>
-    <string name="settings_asking_body">Setze das Häkchen bei „Immer zulassen“ und wähle dann „Zulassen“.</string>
+    <string name="settings_asking_body">Setze das Häkchen bei „Immer zulassen“ und wähle dann „Erlauben“.</string>
     <string name="settings_failed_title">Tsuyu konnte nicht starten</string>
     <string name="settings_failed_body">Prüfe USB-Debugging und versuche es erneut.</string>
     <string name="settings_debugging_title">Prüfe USB-Debugging</string>

@@ -20,8 +20,8 @@
     <string name="first_launch_help_body">Se abrirá una ventana de Android. Marca «Permitir siempre» y elige «Permitir».</string>
     <string name="first_launch_understood">Entendido</string>
     <string name="first_launch_example">Ejemplo de la ventana de Android</string>
-    <string name="first_launch_example_title">¿Permitir la depuración USB?</string>
-    <string name="first_launch_example_always">Permitir siempre desde este dispositivo</string>
+    <string name="first_launch_example_title">¿Permitir depuración por USB?</string>
+    <string name="first_launch_example_always">Permitir siempre desde este ordenador</string>
     <string name="first_launch_example_allow">Permitir</string>
     <string name="first_launch_waiting_title">Responde a la ventana de Android</string>
     <string name="first_launch_waiting_body">Marca «Permitir siempre» y elige «Permitir». Tsuyu espera tu respuesta.</string>
