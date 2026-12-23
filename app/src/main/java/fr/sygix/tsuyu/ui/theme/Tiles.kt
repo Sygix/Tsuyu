@@ -1,0 +1,203 @@
+/*
+ * Copyright (C) 2026 Sygix
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package fr.sygix.tsuyu.ui.theme
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Border
+import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.Glow
+import androidx.tv.material3.Icon
+import androidx.tv.material3.ListItem
+import androidx.tv.material3.ListItemDefaults
+import androidx.tv.material3.SelectableSurfaceDefaults
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import fr.sygix.tsuyu.R
+
+@Composable
+fun Tile(
+    label: String,
+    state: String,
+    onClick: () -> Unit,
+    @DrawableRes icon: Int,
+    tone: Tone,
+    modifier: Modifier = Modifier,
+    severity: Severity = Severity.None,
+    enabled: Boolean = true,
+) {
+    val source = remember { MutableInteractionSource() }
+    PlainSurface(onClick, modifier.testTag("tile").tsuyuFocus(source, TsuyuShapes.tile), enabled, TsuyuShapes.tile, source) {
+        Column(
+            Modifier.fillMaxSize().background(TsuyuGradients.tile(tone)).padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            IconBadge(icon, tone)
+            Text(label, Modifier.padding(top = 2.dp), tone.onContainer, style = TsuyuType.bodyM)
+            StateText(state, severity, tone.onContainer.copy(alpha = 0.85f))
+        }
+    }
+}
+
+@Composable
+private fun StateText(state: String, severity: Severity, color: Color) {
+    Text(state, color = severity.tone?.accent ?: color, style = TsuyuType.labelM)
+}
+
+@Composable
+fun AppCard(
+    name: String,
+    state: String,
+    onClick: () -> Unit,
+    tone: Tone,
+    modifier: Modifier = Modifier,
+    severity: Severity = Severity.None,
+) {
+    val source = remember { MutableInteractionSource() }
+    val clear = Color.Transparent
+    val text = TsuyuColors.text
+    Card(
+        onClick, modifier.testTag("app-card").tsuyuFocus(source, TsuyuShapes.card),
+        shape = CardDefaults.shape(TsuyuShapes.card),
+        colors = CardDefaults.colors(clear, text, clear, text, clear, text),
+        scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f),
+        border = CardDefaults.border(Border.None, Border.None, Border.None),
+        glow = CardDefaults.glow(Glow.None, Glow.None, Glow.None),
+        interactionSource = source,
+    ) {
+        Column(
+            Modifier.fillMaxSize().background(TsuyuGradients.card(tone)).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            AppAvatar(name, tone)
+            Text(name, Modifier.padding(top = 4.dp), TsuyuColors.text, style = TsuyuType.bodyL)
+            StateText(state, severity, TsuyuColors.muted)
+        }
+    }
+}
+
+@Composable
+fun AppRow(
+    name: String,
+    state: String,
+    onClick: () -> Unit,
+    tone: Tone,
+    modifier: Modifier = Modifier,
+    severity: Severity = Severity.None,
+    leading: @Composable () -> Unit = { AppAvatar(name, tone) },
+) {
+    val source = remember { MutableInteractionSource() }
+    val clear = Color.Transparent
+    val text = TsuyuColors.text
+    ListItem(
+        selected = false,
+        onClick = onClick,
+        headlineContent = { Text(name, style = TsuyuType.titleM) },
+        modifier = modifier.testTag("app-row").fillMaxWidth().heightIn(min = 64.dp)
+            .tsuyuFocus(source, TsuyuShapes.pill).background(TsuyuGradients.row(tone), TsuyuShapes.pill),
+        supportingContent = { StateText(state, severity, TsuyuColors.muted) },
+        leadingContent = { leading() },
+        trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(24.dp), TsuyuColors.muted) },
+        shape = ListItemDefaults.shape(TsuyuShapes.pill),
+        colors = ListItemDefaults.colors(
+            containerColor = clear, contentColor = text, focusedContainerColor = clear, focusedContentColor = text,
+            pressedContainerColor = clear, pressedContentColor = text,
+        ),
+        scale = ListItemDefaults.scale(focusedScale = 1f, pressedScale = 1f),
+        border = ListItemDefaults.border(focusedBorder = Border.None),
+        interactionSource = source,
+    )
+}
+
+@Composable
+fun FilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    count: Int? = null,
+) {
+    val source = remember { MutableInteractionSource() }
+    val rest = TsuyuColors.surfaceHigh
+    val text = TsuyuColors.text
+    val chosen = TsuyuColors.lilac
+    val onChosen = TsuyuColors.onLilac
+    Surface(
+        selected, onClick, modifier.testTag("filter-chip").heightIn(min = 29.dp).tsuyuFocus(source, TsuyuShapes.pill),
+        shape = SelectableSurfaceDefaults.shape(TsuyuShapes.pill),
+        colors = SelectableSurfaceDefaults.colors(
+            containerColor = rest, contentColor = text, focusedContainerColor = rest, focusedContentColor = text,
+            pressedContainerColor = rest, pressedContentColor = text, selectedContainerColor = chosen, selectedContentColor = onChosen,
+            focusedSelectedContainerColor = chosen, focusedSelectedContentColor = onChosen,
+            pressedSelectedContainerColor = chosen, pressedSelectedContentColor = onChosen,
+        ),
+        scale = SelectableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f, focusedSelectedScale = 1f, pressedSelectedScale = 1f),
+        interactionSource = source,
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 5.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+            Text(label, style = TsuyuType.labelL)
+            if (count != null) Text("$count", color = if (selected) onChosen else TsuyuColors.muted, style = TsuyuType.labelL)
+        }
+    }
+}
+
+private class FanItem(val icon: Int, val tone: Tone, val top: Int)
+
+private val Fan = listOf(
+    FanItem(R.drawable.ic_tune, Tone.Lilac, 3), FanItem(R.drawable.ic_keyboard, Tone.Mint, 20),
+    FanItem(R.drawable.ic_cast, Tone.Primary, 0), FanItem(R.drawable.ic_wallpaper, Tone.Sun, 20),
+)
+
+@Composable
+fun DiscoverBanner(title: String, note: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
+    PlainSurface(onClick, modifier.testTag("discover-banner").tsuyuFocus(source, TsuyuShapes.banner), true, TsuyuShapes.banner, source) {
+        Row(
+            Modifier.fillMaxSize().background(TsuyuGradients.banner(Tone.Peach)).padding(start = 19.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+            Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+        ) {
+            IconBadge(R.drawable.ic_explore, Tone.Peach, size = BadgeSize.Banner)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                Text(title, color = Tone.Peach.onContainer, style = TsuyuType.bodyL)
+                Text(note, color = Tone.Peach.supporting, style = TsuyuType.labelM)
+            }
+            Box(Modifier.size(width = 170.dp, height = 70.dp)) {
+                Fan.forEachIndexed { index, item ->
+                    Box(
+                        Modifier.offset(x = (40 * index).dp - 3.dp, y = item.top.dp - 3.dp).size(54.dp)
+                            .background(Tone.Peach.container, item.tone.shape),
+                        Alignment.Center,
+                    ) {
+                        Box(Modifier.size(48.dp).background(item.tone.accent, item.tone.shape), Alignment.Center) {
+                            Icon(painterResource(item.icon), null, Modifier.size(22.dp), item.tone.onAccent)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

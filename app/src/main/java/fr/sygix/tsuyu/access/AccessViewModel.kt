@@ -186,8 +186,8 @@ class AccessViewModel(
     private fun withRows(current: AccessUi, rows: List<AccessRow>): AccessUi {
         val previous = current.rows.map { it.uid }
         val uids = rows.map { it.uid }
-        val focus = if (current.returnFocused) null else FocusPolicy.neighbour(current.focus, previous, uids) {
-            if (current.focus in previous) null else uids.firstOrNull()
+        val focus = if (current.returnFocused) null else FocusPolicy.neighbour(current.focus, previous, uids) { known ->
+            if (known) null else uids.firstOrNull()
         }
         return current.copy(
             rows = rows,

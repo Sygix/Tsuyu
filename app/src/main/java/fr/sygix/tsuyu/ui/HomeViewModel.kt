@@ -328,7 +328,7 @@ class HomeViewModel(
                 else -> restore
             }
             val busy = stopping || state.phase in listOf(Phase.CHECKING, Phase.CONNECTING, Phase.AUTHORIZING, Phase.LAUNCHING)
-            val focus = FocusPolicy.neighbour(wanted, emptyList(), controls.map { it.id }) { controls.first().id }
+            val focus = FocusPolicy.neighbour(wanted, after = controls.map { it.id }) { controls.first().id }
             return HomeUi(screen, title, body, controls, focus, busy = busy, stopTarget = stopTarget)
         }
     }

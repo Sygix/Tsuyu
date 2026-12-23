@@ -65,9 +65,9 @@ fun TvAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
 fun TvAction(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, destructive: Boolean = false, content: @Composable RowScope.() -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val container = if (destructive) TsuyuColors.errorContainer else TsuyuColors.surface
-    val textColor = if (destructive) TsuyuColors.error else TsuyuColors.text
+    val textColor = if (destructive) TsuyuColors.onErrorContainer else TsuyuColors.text
     val focusedContainer = if (destructive) TsuyuColors.error else TsuyuColors.primary
-    val focusedContent = if (destructive) TsuyuColors.errorContainer else TsuyuColors.onPrimary
+    val focusedContent = if (destructive) TsuyuColors.onError else TsuyuColors.onPrimary
     Button(
         onClick = onClick, enabled = enabled, modifier = modifier.onFocusChanged { focused = it.isFocused },
         colors = ButtonDefaults.colors(
@@ -85,7 +85,7 @@ fun TvAction(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolea
 @Composable
 fun StatusSurface(text: String, kind: StatusKind, modifier: Modifier = Modifier) {
     val (container, content) = when (kind) {
-        StatusKind.ATTENTION -> TsuyuColors.errorContainer to TsuyuColors.error
+        StatusKind.ATTENTION -> TsuyuColors.errorContainer to TsuyuColors.onErrorContainer
         StatusKind.ACTIVE -> TsuyuColors.surface to TsuyuColors.primary
         StatusKind.NEUTRAL -> TsuyuColors.surface to TsuyuColors.outline
     }
@@ -94,7 +94,7 @@ fun StatusSurface(text: String, kind: StatusKind, modifier: Modifier = Modifier)
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(14.dp).clip(CircleShape).background(content))
-        Text(text, color = if (kind == StatusKind.ATTENTION) TsuyuColors.error else TsuyuColors.secondary, fontSize = TsuyuType.supporting)
+        Text(text, color = if (kind == StatusKind.ATTENTION) TsuyuColors.onErrorContainer else TsuyuColors.secondary, fontSize = TsuyuType.supporting)
     }
 }
 
