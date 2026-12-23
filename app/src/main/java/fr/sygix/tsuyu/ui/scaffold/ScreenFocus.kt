@@ -35,7 +35,10 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
     internal var viewport: LayoutCoordinates? = null
     private val blocks = mutableMapOf<FocusKey, LayoutCoordinates>()
     private val order = mutableMapOf<FocusKey, Int>()
+    private val guarded = mutableSetOf<FocusKey>()
     private var registered = 0
+    private var opened = false
+    private var lost by mutableStateOf(false)
     private var placing = false
     private var restored by mutableStateOf(frame.restored)
     private var place by mutableStateOf<FocusKey?>(null)
@@ -61,13 +64,13 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
     internal fun enter() {
         val entered = candidates().toList().firstOrNull(::place) ?: return
         current = entered
+        opened = true
         val asked = entered == requested?.key
         if (asked) requested = null
-        if (asked || entered == restored) {
+        if (asked || entered == restored || restored == null && place == null) {
             restored = null
             place = entered
-        } else if (restored == null && place == null) {
-            place = entered
+            lost = false
         }
     }
 
@@ -80,12 +83,15 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
         requested = null
         restored = null
         place = key
+        lost = false
+        opened = true
         current = key
         if (frame.onTop()) frame.onFocused(key)
     }
 
     internal fun emptied() {
         place = null
+        lost = false
         current = null
     }
 
@@ -93,6 +99,8 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
         requested = null
         restored = null
         place = null
+        lost = false
+        opened = false
         current = null
     }
 
@@ -103,7 +111,8 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
         return if (below) bounds.bottom - visible.size.height else -bounds.top
     }
 
-    internal fun register(key: FocusKey, requester: FocusRequester) {
+    internal fun register(key: FocusKey, requester: FocusRequester, returns: Boolean = true) {
+        if (returns) guarded -= key else guarded += key
         requesters[key] = requester
         order[key] = registered++
     }
@@ -113,6 +122,7 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
             requesters.remove(key)
             blocks.remove(key)
             order.remove(key)
+            if (key in guarded && key == place) lost = true
         }
     }
 
@@ -123,13 +133,15 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
     private fun candidates() = sequence {
         yield(requested?.key)
         (restored ?: place)?.let {
-            yield(it)
-            yield(fallback(it))
+            yield(if (restored == null && !lost) it else it.returning())
+            yield(fallback(it)?.returning())
         }
-        yield(main)
-        yield(current)
-        yieldAll(requesters.keys.sortedWith(compareBy({ position(it).y }, { position(it).x }, { order[it] })))
+        yield(if (restored == null && !opened) main else main?.returning())
+        yield(current?.returning())
+        yieldAll(requesters.keys.sortedWith(compareBy({ it in guarded }, { position(it).y }, { position(it).x }, { order[it] })))
     }.filterNotNull().filter { it in requesters }.distinct()
+
+    private fun FocusKey.returning() = takeIf { it !in guarded }
 
     private fun position(key: FocusKey) = blocks[key]?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Infinite
 
@@ -147,10 +159,10 @@ fun rememberScreenFocus(frame: ScreenFrame, main: FocusKey?, fallback: (FocusKey
 }
 
 @Composable
-fun Modifier.focusKey(focus: ScreenFocus, key: FocusKey, enabled: Boolean = true): Modifier {
+fun Modifier.focusKey(focus: ScreenFocus, key: FocusKey, enabled: Boolean = true, returns: Boolean = true): Modifier {
     val requester = remember(key) { FocusRequester() }
-    if (enabled) DisposableEffect(focus, key) {
-        focus.register(key, requester)
+    if (enabled) DisposableEffect(focus, key, returns) {
+        focus.register(key, requester, returns)
         onDispose { focus.forget(key, requester) }
     }
     return onGloballyPositioned { focus.placed(key, it) }.focusRequester(requester).onFocusChanged { if (it.hasFocus) focus.focused(key) }

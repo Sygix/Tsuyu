@@ -421,6 +421,57 @@ class TsuyuScaffoldTest {
         compose.onNodeWithTag("safe").assertIsFocused()
     }
 
+    @Test fun aDestructiveControlNeverGetsFocusBackByItself() {
+        controls = listOf("remove", "first", "main")
+        main = "main"
+        show(content = destructive("remove"))
+        press(Key.DirectionUp)
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("remove").assertIsFocused()
+        press(Key.DirectionLeft)
+        press(Key.DirectionRight)
+        compose.onNodeWithTag("remove").assertIsFocused()
+        controls = listOf("first", "main")
+        compose.waitForIdle()
+        compose.onNodeWithTag("main").assertIsFocused()
+        controls = listOf("remove", "first", "main")
+        main = "remove"
+        compose.waitForIdle()
+        compose.onNodeWithTag("main").assertIsFocused()
+        controls = listOf("remove", "first")
+        compose.waitForIdle()
+        compose.onNodeWithTag("first").assertIsFocused()
+        controls = listOf("remove")
+        compose.waitForIdle()
+        compose.onNodeWithTag("remove").assertIsFocused()
+        controls = listOf("remove", "first")
+        compose.waitForIdle()
+        compose.onNodeWithTag("first").assertIsFocused()
+    }
+
+    @Test fun aDestructiveControlIsNotRestoredWhenTheScreenIsOpenedAgain() {
+        controls = listOf("remove", "main")
+        showRestored("remove", destructive("remove"))
+        compose.onNodeWithTag("main").assertIsFocused()
+    }
+
+    @Test fun aDestructiveMainActionTakesOnlyTheFirstFocus() {
+        controls = listOf("stop", "qr")
+        main = "stop"
+        show(content = destructive("stop"))
+        compose.onNodeWithTag("stop").assertIsFocused()
+        press(Key.DirectionCenter)
+        controls = listOf("start", "qr")
+        main = "start"
+        compose.waitForIdle()
+        compose.onNodeWithTag("start").assertIsFocused()
+        press(Key.DirectionCenter)
+        controls = listOf("stop", "qr")
+        main = "stop"
+        compose.waitForIdle()
+        compose.onNodeWithTag("qr").assertIsFocused()
+    }
+
     @Test fun aRequestedFocusIsGivenEachTimeItIsAsked() {
         show()
         repeat(2) {
@@ -517,19 +568,25 @@ class TsuyuScaffoldTest {
         compose.waitForIdle()
     }
 
-    private fun showRestored(key: String): List<String> {
+    private fun showRestored(
+        key: String,
+        content: @Composable ColumnScope.() -> Unit = { controls.forEach { Control(it) } },
+    ): List<String> {
         val recorded = mutableListOf<String>()
         val frame = ScreenFrame(Section.SETTINGS, SettingsOverview, FocusKey(key), onFocused = { recorded += it.id })
         compose.setContent {
             focus = rememberScreenFocus(frame, FocusKey("main"))
-            TsuyuScaffold(frame, focus, "Titre", Hints()) { controls.forEach { Control(it) } }
+            TsuyuScaffold(frame, focus, "Titre", Hints(), content = content)
         }
         compose.waitForIdle()
         return recorded
     }
 
     @Composable
-    private fun Control(id: String) = key(id) { Button({}, Modifier.focusKey(focus, FocusKey(id)).testTag(id)) { Text(id) } }
+    private fun Control(id: String, returns: Boolean = true) =
+        key(id) { Button({}, Modifier.focusKey(focus, FocusKey(id), returns = returns).testTag(id)) { Text(id) } }
+
+    private fun destructive(id: String): @Composable ColumnScope.() -> Unit = { controls.forEach { Control(it, returns = it != id) } }
 
     private fun press(key: Key) {
         compose.onNode(isFocused()).performKeyInput { pressKey(key) }

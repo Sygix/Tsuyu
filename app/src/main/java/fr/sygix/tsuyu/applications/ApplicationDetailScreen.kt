@@ -91,7 +91,7 @@ private fun Actions(
             val refreshing = action == ApplicationAction.REFRESH && page.refreshing
             ActionButton(
                 stringResource(if (refreshing) R.string.applications_refreshing else action.label), { onAction(action) },
-                Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocus(action) }.focusKey(focus, action.key),
+                Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocus(action) }.focusKey(focus, action.key, returns = action.variant != ActionVariant.Danger),
                 action.variant, action.icon,
             )
         }
