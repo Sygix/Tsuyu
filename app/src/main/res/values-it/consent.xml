@@ -21,6 +21,6 @@
     <string name="consent_unavailable_title">Richiesta non gestibile</string>
     <string name="consent_unavailable_body">Chiudi questa schermata, verifica che Tsuyu sia attivo, poi ripeti la richiesta dall’app.</string>
     <string name="consent_unconfirmed_title">Risposta non confermata</string>
-    <string name="consent_unconfirmed_body">La tua scelta potrebbe essere stata salvata. Controlla in “App” prima di ripetere la richiesta.</string>
+    <string name="consent_unconfirmed_body">La tua scelta potrebbe essere stata salvata. Controlla in «App» prima di ripetere la richiesta.</string>
     <string name="consent_hint_back">Torna all’app</string>
 </resources>

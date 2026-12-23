@@ -67,7 +67,7 @@
     <string name="settings_startup_on_body">Tsuyu si avvierà da solo con la TV. Tieni attivo il debug USB.</string>
     <string name="settings_startup_done_title">Avvio automatico riuscito</string>
     <string name="settings_startup_done_body">Tsuyu si è riavviato da solo correttamente.</string>
-    <string name="settings_startup_paused_body">Per riavviare Tsuyu, scegli «Avvia» nella schermata principale.</string>
+    <string name="settings_startup_paused_body">Per riavviare Tsuyu, scegli «Riprendi» nella schermata principale.</string>
     <string name="settings_startup_confirm_title">Da confermare su questa TV</string>
     <string name="settings_startup_confirm_body">L’avvio automatico è attivo, ma questa TV non permette di verificare che funzioni.</string>
     <string name="settings_startup_unverified_title">Avvio non verificato</string>

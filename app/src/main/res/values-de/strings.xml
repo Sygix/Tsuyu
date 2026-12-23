@@ -64,7 +64,7 @@
     <string name="language_uncertain">Der Sprachwechsel ist noch nicht bestätigt. Versuche es erneut, um das Ergebnis vor einer neuen Auswahl zu prüfen.</string>
     <string name="stop_tsuyu">Tsuyu stoppen</string>
     <string name="stop_confirm_title">Tsuyu stoppen?</string>
-    <string name="stop_confirm_body">Verbundene Apps verlieren den Zugriff. Tsuyu bleibt pausiert, bis Sie es wieder starten.</string>
+    <string name="stop_confirm_body">Verbundene Apps verlieren den Zugriff. Tsuyu bleibt pausiert, bis du es wieder startest.</string>
     <string name="stop_keep_running">Weiterlaufen lassen</string>
     <string name="stop_progress_title">Tsuyu wird gestoppt</string>
     <string name="stop_progress_body">Der Dienst wird beendet.</string>

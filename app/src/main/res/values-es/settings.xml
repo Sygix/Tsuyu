@@ -67,7 +67,7 @@
     <string name="settings_startup_on_body">Tsuyu se iniciará solo con la TV. Mantén activada la depuración USB.</string>
     <string name="settings_startup_done_title">Inicio automático correcto</string>
     <string name="settings_startup_done_body">Tsuyu se ha iniciado solo correctamente.</string>
-    <string name="settings_startup_paused_body">Para volver a iniciar Tsuyu, elige «Iniciar» en la pantalla principal.</string>
+    <string name="settings_startup_paused_body">Para volver a iniciar Tsuyu, elige «Reanudar» en la pantalla principal.</string>
     <string name="settings_startup_confirm_title">Por confirmar en esta TV</string>
     <string name="settings_startup_confirm_body">El inicio automático está activado, pero esta TV no permite comprobar que funciona.</string>
     <string name="settings_startup_unverified_title">Inicio no verificado</string>

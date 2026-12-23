@@ -67,7 +67,7 @@
     <string name="settings_startup_on_body">Tsuyu startet mit dem Fernseher von selbst. Lass USB-Debugging eingeschaltet.</string>
     <string name="settings_startup_done_title">Automatischer Start erfolgreich</string>
     <string name="settings_startup_done_body">Tsuyu ist erfolgreich von selbst gestartet.</string>
-    <string name="settings_startup_paused_body">Um Tsuyu wieder zu starten, wähle „Starten“ auf der Startseite.</string>
+    <string name="settings_startup_paused_body">Um Tsuyu wieder zu starten, wähle „Fortsetzen“ auf der Startseite.</string>
     <string name="settings_startup_confirm_title">Auf diesem Fernseher zu bestätigen</string>
     <string name="settings_startup_confirm_body">Der automatische Start ist eingeschaltet, aber auf diesem Fernseher lässt sich nicht prüfen, ob er funktioniert.</string>
     <string name="settings_startup_unverified_title">Start nicht geprüft</string>

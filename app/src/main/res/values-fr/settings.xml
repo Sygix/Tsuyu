@@ -67,7 +67,7 @@
     <string name="settings_startup_on_body">Tsuyu redémarrera seul avec la TV. Gardez le débogage USB activé.</string>
     <string name="settings_startup_done_title">Démarrage automatique réussi</string>
     <string name="settings_startup_done_body">Tsuyu a redémarré automatiquement avec succès.</string>
-    <string name="settings_startup_paused_body">Pour relancer Tsuyu, choisissez « Démarrer » depuis l’accueil.</string>
+    <string name="settings_startup_paused_body">Pour relancer Tsuyu, choisissez « Reprendre » depuis l’accueil.</string>
     <string name="settings_startup_confirm_title">À confirmer sur cette TV</string>
     <string name="settings_startup_confirm_body">Le démarrage automatique est activé, mais cette TV ne permet pas de vérifier qu’il fonctionne.</string>
     <string name="settings_startup_unverified_title">Démarrage non vérifié</string>
