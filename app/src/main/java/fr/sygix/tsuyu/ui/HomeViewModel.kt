@@ -8,6 +8,12 @@ package fr.sygix.tsuyu.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.sygix.tsuyu.R
+import fr.sygix.tsuyu.host.ApplicationsList
+import fr.sygix.tsuyu.host.Destination
+import fr.sygix.tsuyu.host.DiscoverList
+import fr.sygix.tsuyu.host.SettingsBoot
+import fr.sygix.tsuyu.host.SettingsLanguage
+import fr.sygix.tsuyu.host.SettingsUpdates
 import fr.sygix.tsuyu.start.*
 import fr.sygix.tsuyu.persistence.PersistenceUi
 import fr.sygix.tsuyu.persistence.RestartOutcome
@@ -41,12 +47,8 @@ interface ScreenUi {
     val busy: Boolean get() = false
 }
 sealed interface HomeEvent {
-    data object Language : HomeEvent
-    data object Persistence : HomeEvent
-    data object Updates : HomeEvent
-    data object Access : HomeEvent
+    data class Open(val destination: Destination, val from: String) : HomeEvent
     data object Diagnostics : HomeEvent
-    data object Discovery : HomeEvent
     data class Settings(val developer: Boolean) : HomeEvent
     data object Close : HomeEvent
 }
@@ -145,11 +147,14 @@ class HomeViewModel(
     fun caller(label: String?) { caller.value = label }
     private fun openPersistence(returnFocus: String) {
         cancelPending()
-        open(HomeEvent.Persistence, returnFocus)
+        open(SettingsBoot, returnFocus)
     }
-    private fun open(event: HomeEvent, returnFocus: String) {
-        navigation.value = navigation.value.copy(returnFocus = returnFocus)
-        outgoing.trySend(event)
+    fun open(destination: Destination, returnFocus: String) {
+        returned(returnFocus)
+        outgoing.trySend(HomeEvent.Open(destination, returnFocus))
+    }
+    fun returned(focus: String) {
+        navigation.value = navigation.value.copy(returnFocus = focus)
     }
     fun cancelPending() {
         if (startup?.isActive == true) coordinator.cancel()
@@ -160,8 +165,7 @@ class HomeViewModel(
         navigation.value = navigation.value.copy(screen = Screen.HOME)
         resume()
     }
-    fun leave(shown: Screen) {
-        if (shown != Screen.HOME) return back()
+    fun leave() {
         cancelPending()
         outgoing.trySend(HomeEvent.Close)
     }
@@ -193,19 +197,20 @@ class HomeViewModel(
             Action.BACK -> back()
             Action.REFRESH -> resume()
             Action.SETTINGS -> outgoing.trySend(HomeEvent.Settings(coordinator.state.value.developer))
-            Action.APPS -> open(HomeEvent.Access, "action-apps")
-            Action.DIAGNOSTICS -> open(HomeEvent.Diagnostics, "action-diagnostics")
-            Action.DISCOVERY -> open(HomeEvent.Discovery, "action-discovery")
+            Action.APPS -> open(ApplicationsList, "action-apps")
+            Action.DIAGNOSTICS -> {
+                returned("action-diagnostics")
+                outgoing.trySend(HomeEvent.Diagnostics)
+            }
+            Action.DISCOVERY -> open(DiscoverList, "action-discovery")
             Action.PERSISTENCE -> openPersistence("action-persistence")
-            Action.UPDATES -> open(HomeEvent.Updates, "action-updates")
-            Action.LANGUAGE -> open(HomeEvent.Language, "action-language")
+            Action.UPDATES -> open(SettingsUpdates, "action-updates")
+            Action.LANGUAGE -> open(SettingsLanguage, "action-language")
             Action.RETURN -> outgoing.trySend(HomeEvent.Close)
             Action.EXPIRY, Action.DISABLE_EXPIRY, Action.RENEW, Action.DISABLE_PERSISTENCE, Action.UPDATE, Action.CHECK, Action.AUTO, Action.PRERELEASES, Action.RESUME_HOME -> Unit
         }
     }
-    fun diagnosticsRecovery() {
-        navigation.value = navigation.value.copy(returnFocus = "action-main")
-    }
+    fun diagnosticsRecovery() = returned("action-main")
 
     private fun routed(proceed: () -> Unit) {
         viewModelScope.launch {

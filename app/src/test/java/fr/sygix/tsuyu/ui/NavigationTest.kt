@@ -25,7 +25,7 @@ class NavigationTest {
     private fun press(tag: String, key: Key) = compose.onNodeWithTag(tag).performKeyInput { keyDown(key); keyUp(key) }
     @Test fun homeFocusMovesWithoutWrappingAndCenterActivates() {
         val actions = mutableListOf<Action>()
-        compose.setContent { HomeScreen(HomeViewModel.present(StartState(Phase.STOPPED), Screen.HOME, "action-main"), actions::add) }
+        compose.setContent { HomeScreen(HomeViewModel.present(StartState(Phase.STOPPED), Screen.HOME, "action-main"), onAction = actions::add) }
         compose.onNodeWithTag("action-main").assertIsFocused()
         press("action-main", Key.DirectionUp)
         press("action-main", Key.DirectionLeft)
@@ -62,7 +62,7 @@ class NavigationTest {
     @Test fun returnActionTakesInitialFocusAndFallsBackWhenRemoved() {
         val actions = mutableListOf<Action>()
         val state = mutableStateOf(HomeViewModel.present(StartState(Phase.RUNNING), Screen.HOME, "action-main", "SygixOs"))
-        compose.setContent { HomeScreen(state.value, actions::add) }
+        compose.setContent { HomeScreen(state.value, onAction = actions::add) }
         compose.onNodeWithTag("action-return").assertIsFocused().assertTextEquals("Revenir à SygixOs")
         press("action-return", Key.DirectionUp)
         compose.onNodeWithTag("action-return").assertIsFocused()
