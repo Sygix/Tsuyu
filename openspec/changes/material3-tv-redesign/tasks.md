@@ -93,7 +93,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 6. First launch
 
-- [ ] 6.1 Rebuild guided setup as the assistant on `Chrome.Dimmed`. Done when presenter tests and `SetupScreenTest` cover:
+- [x] 6.1 Rebuild guided setup as the assistant on `Chrome.Dimmed`. Done when presenter tests and `SetupScreenTest` cover:
   - each step's initial focus;
   - skipped steps, skipped on Back too, and the step counter counting only shown steps;
   - the help screen shown only before the first recorded authentication;
@@ -105,7 +105,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
   The resource test shows that no first-launch key holds « restaurer » or its translation, and the local-network debugging explanation is still shown.
 - [ ] 6.3 After a reboot, an Android authorization dialog that was never answered can stay behind Tsuyu, and « Réessayer » shows nothing. While the start waits for the dialog, say that Android's request may be behind Tsuyu and that Back shows it, or bring it back if a simple means exists. Done when a presenter test covers the text and the emulator run reproduces the case.
-- [ ] 6.2 Add the first-launch strings in five languages. Done when the resource test passes and README's setup section matches.
+- [x] 6.2 Add the first-launch strings in five languages. Done when the resource test passes and README's setup section matches.
 
 ## 7. Home hub
 

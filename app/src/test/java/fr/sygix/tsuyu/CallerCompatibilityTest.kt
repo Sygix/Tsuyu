@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.net.Uri
+import fr.sygix.tsuyu.setup.openingApplication
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -34,7 +35,6 @@ class CallerCompatibilityTest {
             applicationInfo = ApplicationInfo().apply { packageName = "client"; nonLocalizedLabel = "Client" }
         })
         assertEquals("Client", packages.getApplicationInfo("client", 0).loadLabel(packages).toString())
-        val resolve = MainActivity::class.java.getDeclaredMethod("resolveCaller").apply { isAccessible = true }
-        assertNull(resolve.invoke(activity))
+        assertNull(activity.openingApplication())
     }
 }

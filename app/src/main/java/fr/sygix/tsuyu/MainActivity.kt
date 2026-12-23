@@ -10,7 +10,6 @@ import android.os.Bundle
 import fr.sygix.tsuyu.language.LocalizedActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
-import fr.sygix.tsuyu.access.readableLabel
 import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.host.Home
 import fr.sygix.tsuyu.host.SavedPath
@@ -18,6 +17,7 @@ import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.SettingsLanguage
 import fr.sygix.tsuyu.host.TsuyuHost
 import fr.sygix.tsuyu.host.sectionEntries
+import fr.sygix.tsuyu.setup.openingApplication
 import fr.sygix.tsuyu.ui.*
 import fr.sygix.tsuyu.ui.scaffold.FocusKey
 import kotlinx.coroutines.flow.catch
@@ -80,13 +80,7 @@ class MainActivity : LocalizedActivity() {
         try { observer = TsuyuGraph.get(this).settings.observe { model.resume() } }
         catch (unavailable: Exception) { model.settingsFailed() }
     }
-    private fun resolveCaller(): String? {
-        if (android.os.Build.VERSION.SDK_INT < 34) return null
-        val name = launchedFromPackage?.takeIf { it != packageName } ?: return null
-        return try { readableLabel(packageManager.getApplicationInfo(name, 0).loadLabel(packageManager)) ?: name }
-        catch (missing: android.content.pm.PackageManager.NameNotFoundException) { null }
-    }
-    override fun onResume() { super.onResume(); model.caller(resolveCaller()); refresh() }
+    override fun onResume() { super.onResume(); model.caller(openingApplication()); refresh() }
     private fun refresh() {
         model.resume()
         lifecycleScope.launch { TsuyuGraph.get(this@MainActivity).persistenceController.refresh() }

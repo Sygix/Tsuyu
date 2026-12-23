@@ -25,8 +25,9 @@
 Tsuyu's installation minimum is Android 9 (API 28). A usable local legacy ADB endpoint and firmware that delivers startup events are still required; the Android version alone does not establish device compatibility. Tsuyu is tested on a TCL Google TV running Android 14. If it fails, or works, on another TV, please [open an issue](https://github.com/Sygix/Tsuyu/issues/new/choose) with the brand, model and Android version. Below Android 14, the on-device debugging authorization prompt has not been exercised even on an emulator, and boot restart only on an Android 9 emulator through a proxied ADB endpoint; the service and client contracts were verified on Android 9 to 12 emulators (see `openspec/changes/android9-compatibility/verification.md`, later archived under `openspec/changes/archive/`).
 
 1. Download Tsuyu from [Releases](https://github.com/Sygix/Tsuyu/releases).
-2. Enable developer options and USB debugging when Tsuyu guides you through setup.
-3. Start Tsuyu and approve the Android debugging prompt, selecting **Always allow**.
+2. Open Tsuyu and follow its assistant. It leads you to developer options and USB debugging, and skips what is already enabled.
+3. Approve the Android debugging prompt, selecting **Always allow**. If you cannot see it, choose **Show the window**: it may be behind Tsuyu.
+4. Once Tsuyu is ready, choose whether it should start every time the TV starts. You can change this later.
 
 Keep USB debugging enabled while using Tsuyu. Disabling it can stop the service; enable it again and start Tsuyu to recover.
 
