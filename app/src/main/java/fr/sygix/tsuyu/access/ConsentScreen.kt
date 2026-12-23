@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
@@ -41,8 +40,8 @@ import fr.sygix.tsuyu.ui.theme.TsuyuGradients
 import fr.sygix.tsuyu.ui.theme.TsuyuShapes
 import fr.sygix.tsuyu.ui.theme.TsuyuSpacing
 import fr.sygix.tsuyu.ui.theme.TsuyuType
+import fr.sygix.tsuyu.ui.theme.largeText
 
-private const val LARGE_TEXT = 1.1f
 private val Close = FocusKey("close")
 private val ConsentTile.key get() = FocusKey(name)
 
@@ -79,7 +78,7 @@ fun ConsentScreen(
 @Composable
 private fun Question(apps: List<AccessApp>, focus: ScreenFocus, choose: (ConsentChoice) -> Unit, now: () -> Long) {
     val gate = rememberPressGate(now)
-    val tight = LocalDensity.current.fontScale > LARGE_TEXT
+    val tight = largeText
     IdentityCard(stringResource(R.string.consent_title), stringResource(R.string.consent_body), apps, tight)
     ActionGrid(ConsentTile.entries, Modifier.padding(top = if (tight) 0.dp else TsuyuSpacing.xl).pressesThrough(gate)) { tile, modifier ->
         val (icon, tone) = when (tile) {

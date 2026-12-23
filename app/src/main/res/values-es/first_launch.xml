@@ -25,7 +25,7 @@
     <string name="first_launch_example_allow">Permitir</string>
     <string name="first_launch_waiting_title">Responde a la ventana de Android</string>
     <string name="first_launch_waiting_body">Marca «Permitir siempre» y elige «Permitir». Tsuyu espera tu respuesta.</string>
-    <string name="first_launch_waiting_note">¿No ves la ventana? Puede que esté detrás de Tsuyu.</string>
+    <string name="first_launch_waiting_note">¿No ves la ventana? Muéstrala, responde y vuelve a abrir Tsuyu.</string>
     <string name="first_launch_asked_again">Android debe volver a autorizar Tsuyu.</string>
     <string name="first_launch_ask_again">Volver a solicitar autorización</string>
     <string name="first_launch_show_request">Mostrar la ventana</string>

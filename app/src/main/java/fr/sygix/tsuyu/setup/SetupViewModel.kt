@@ -5,6 +5,7 @@
 
 package fr.sygix.tsuyu.setup
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.sygix.tsuyu.persistence.PersistenceUi
@@ -13,6 +14,8 @@ import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartCoordinator
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 internal class SetupViewModel(
     private val coordinator: StartCoordinator,
@@ -73,11 +77,10 @@ internal class SetupViewModel(
     fun back(): Boolean {
         val current = position.value
         val state = coordinator.state.value
-        if (SetupPresenter.leaves(state, current)) return false
-        when {
-            current.place != SetupPlace.STEPS -> Unit
-            current.starting -> cancel()
-            else -> position.value = SetupPresenter.previous(state, current)
+        when (SetupPresenter.back(state, current)) {
+            SetupBack.LEAVES -> return false
+            SetupBack.CANCELS -> cancel()
+            SetupBack.PREVIOUS -> if (current.place == SetupPlace.STEPS) position.value = SetupPresenter.previous(state, current)
         }
         return true
     }
@@ -85,10 +88,16 @@ internal class SetupViewModel(
     private fun begin() {
         if (work?.isActive == true) return
         work = viewModelScope.launch {
-            val begun = SetupPosition(SetupPlace.STEPS, authorizedBefore = authorizedBefore())
+            val begun = SetupPosition(SetupPlace.STEPS, authorizedBefore = readAuthorizedBefore())
             position.value = begun.copy(planned = SetupPresenter.planned(coordinator.state.value, begun))
             startWhenReady()
         }
+    }
+
+    private suspend fun readAuthorizedBefore() = try { withTimeout(READ_TIMEOUT_MS) { authorizedBefore() } } catch (failure: Exception) {
+        currentCoroutineContext().ensureActive()
+        Log.e("Tsuyu", "Earlier authorization unreadable", failure)
+        false
     }
 
     private fun startWhenReady() {
@@ -120,7 +129,7 @@ internal class SetupViewModel(
         val current = position.value
         when {
             current.place == SetupPlace.RESTART_FAILED -> prepareRestart()
-            current.understood || current.authorizedBefore -> start()
+            current.understood || current.authorizedBefore || coordinator.state.value.phase == Phase.RUNNING -> start()
             else -> viewModelScope.launch { coordinator.refresh(clearStartFailure = true) }
         }
     }
@@ -134,4 +143,6 @@ internal class SetupViewModel(
             position.update { it.copy(place = if (prepared) SetupPlace.DONE else SetupPlace.RESTART_FAILED) }
         }
     }
+
+    private companion object { const val READ_TIMEOUT_MS = 5_000L }
 }

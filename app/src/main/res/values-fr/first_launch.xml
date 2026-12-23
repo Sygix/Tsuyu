@@ -25,7 +25,7 @@
     <string name="first_launch_example_allow">Autoriser</string>
     <string name="first_launch_waiting_title">Répondez à la fenêtre Android</string>
     <string name="first_launch_waiting_body">Cochez « Toujours autoriser », puis choisissez « Autoriser ». Tsuyu attend votre réponse.</string>
-    <string name="first_launch_waiting_note">Vous ne voyez pas la fenêtre ? Elle est peut-être derrière Tsuyu.</string>
+    <string name="first_launch_waiting_note">Fenêtre invisible ? Affichez-la, répondez, puis rouvrez Tsuyu.</string>
     <string name="first_launch_asked_again">Android doit de nouveau autoriser Tsuyu.</string>
     <string name="first_launch_ask_again">Redemander l’autorisation</string>
     <string name="first_launch_show_request">Afficher la fenêtre</string>

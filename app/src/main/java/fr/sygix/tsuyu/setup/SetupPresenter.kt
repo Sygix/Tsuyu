@@ -33,7 +33,7 @@ internal object SetupPresenter {
             askedAgain = page == SetupPage.WAITING && position.authorizedBefore,
             developer = state.developer,
             caller = returning,
-            backLeaves = leaves(state, position),
+            back = back(state, position),
         )
     }
 
@@ -50,10 +50,14 @@ internal object SetupPresenter {
             else -> false
         }
 
-    fun leaves(state: StartState, position: SetupPosition) = when (position.place) {
-        SetupPlace.STEPS -> state.phase == Phase.RUNNING
-        SetupPlace.PREPARING_RESTART -> false
-        SetupPlace.WELCOME, SetupPlace.READY, SetupPlace.RESTART_FAILED, SetupPlace.DONE -> true
+    fun back(state: StartState, position: SetupPosition) = when (position.place) {
+        SetupPlace.STEPS -> when {
+            state.phase == Phase.RUNNING -> SetupBack.LEAVES
+            position.starting || state.phase in setOf(Phase.CONNECTING, Phase.AUTHORIZING, Phase.LAUNCHING) -> SetupBack.CANCELS
+            else -> SetupBack.PREVIOUS
+        }
+        SetupPlace.PREPARING_RESTART -> SetupBack.PREVIOUS
+        SetupPlace.WELCOME, SetupPlace.READY, SetupPlace.RESTART_FAILED, SetupPlace.DONE -> SetupBack.LEAVES
     }
 
     fun previous(state: StartState, position: SetupPosition): SetupPosition {
@@ -94,7 +98,7 @@ internal object SetupPresenter {
         Failure.LAUNCH, null -> SetupPage.START_FAILED
     }
 
-    private fun actions(page: SetupPage): List<SetupAction> = when (page) {
+    fun actions(page: SetupPage): List<SetupAction> = when (page) {
         SetupPage.WELCOME -> listOf(SetupAction.BEGIN)
         SetupPage.CHECKING, SetupPage.PREPARING_RESTART -> emptyList()
         SetupPage.DEVELOPER, SetupPage.DEBUGGING, SetupPage.DEBUGGING_UNKNOWN, SetupPage.SETTINGS_UNAVAILABLE -> listOf(SetupAction.SETTINGS)

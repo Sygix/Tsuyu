@@ -25,7 +25,7 @@
     <string name="first_launch_example_allow">Allow</string>
     <string name="first_launch_waiting_title">Answer the Android window</string>
     <string name="first_launch_waiting_body">Tick “Always allow”, then choose “Allow”. Tsuyu is waiting for your answer.</string>
-    <string name="first_launch_waiting_note">Can’t see the window? It may be behind Tsuyu.</string>
+    <string name="first_launch_waiting_note">Window hidden? Show it, answer, then reopen Tsuyu.</string>
     <string name="first_launch_asked_again">Android needs to authorize Tsuyu again.</string>
     <string name="first_launch_ask_again">Request authorization again</string>
     <string name="first_launch_show_request">Show the window</string>

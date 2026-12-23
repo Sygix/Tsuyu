@@ -5,8 +5,6 @@
 
 package fr.sygix.tsuyu.setup
 
-import android.util.Log
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -16,13 +14,11 @@ import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.Setup
 import fr.sygix.tsuyu.host.TsuyuHost
 import fr.sygix.tsuyu.host.destinationViewModel
-import fr.sygix.tsuyu.persistence.PersistenceStorage
-import java.io.IOException
 
 fun EntryProviderScope<Destination>.setupEntries(host: TsuyuHost) = entry<Setup> {
     val model = destinationViewModel { graph ->
         val persistence = graph.persistenceController
-        SetupViewModel(graph.coordinator, graph.manualService, persistence.state, { graph.persistence.authorizedBefore() },
+        SetupViewModel(graph.coordinator, graph.manualService, persistence.state, { graph.persistence.read().authorizedBefore },
             persistence::recovered, persistence::enable)
     }
     val activity = LocalActivity.current
@@ -31,9 +27,7 @@ fun EntryProviderScope<Destination>.setupEntries(host: TsuyuHost) = entry<Setup>
         model.caller(activity?.openingApplication())
         onPauseOrDispose { }
     }
-    val back = { if (!model.back()) host.back() }
-    BackHandler(onBack = back)
-    SetupScreen(ui, host.frame(Setup)) { action ->
+    SetupScreen(ui, host.frame(Setup), onBack = { if (!model.back()) host.back() }) { action ->
         when (action) {
             SetupAction.SETTINGS -> host.openSettings(ui.developer, model::settingsUnavailable)
             SetupAction.SHOW_REQUEST -> activity?.moveTaskToBack(true)
@@ -42,9 +36,4 @@ fun EntryProviderScope<Destination>.setupEntries(host: TsuyuHost) = entry<Setup>
             else -> model.act(action)
         }
     }
-}
-
-private suspend fun PersistenceStorage.authorizedBefore() = try { read().authorizedBefore } catch (failure: IOException) {
-    Log.e("Tsuyu", "Earlier authorization unreadable", failure)
-    false
 }

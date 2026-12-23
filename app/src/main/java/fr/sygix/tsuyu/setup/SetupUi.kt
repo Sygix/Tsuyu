@@ -10,6 +10,8 @@ import fr.sygix.tsuyu.R
 
 internal enum class SetupStep { DEVELOPER, DEBUGGING, AUTHORIZATION, START }
 
+internal enum class SetupBack { LEAVES, CANCELS, PREVIOUS }
+
 internal data class SetupProgress(val step: Int, val total: Int)
 
 internal enum class SetupAction(@param:StringRes val label: Int) {
@@ -62,7 +64,7 @@ internal data class SetupUi(
     val askedAgain: Boolean = false,
     val developer: Boolean = false,
     val caller: String? = null,
-    val backLeaves: Boolean = false,
+    val back: SetupBack = SetupBack.PREVIOUS,
 ) {
     val focus get() = actions.firstOrNull()
 }

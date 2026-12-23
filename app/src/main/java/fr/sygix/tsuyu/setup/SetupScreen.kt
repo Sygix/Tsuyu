@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -30,15 +31,19 @@ import fr.sygix.tsuyu.ui.theme.*
 internal val SetupAction.key get() = FocusKey(name)
 
 @Composable
-internal fun SetupScreen(ui: SetupUi, frame: ScreenFrame, act: (SetupAction) -> Unit) {
+internal fun SetupScreen(ui: SetupUi, frame: ScreenFrame, onBack: () -> Unit = {}, act: (SetupAction) -> Unit) {
     val focus = rememberScreenFocus(frame, ui.focus?.key)
     val hints = if (ui.page == SetupPage.PREPARING_RESTART) Hints(back = stringResource(R.string.first_launch_wait), browse = false) else Hints(
         center = stringResource(R.string.hint_choose).takeIf { ui.actions.isNotEmpty() },
-        back = stringResource(if (ui.backLeaves) R.string.hint_back_home else R.string.first_launch_previous),
+        back = stringResource(when (ui.back) {
+            SetupBack.LEAVES -> R.string.hint_back_home
+            SetupBack.CANCELS -> R.string.first_launch_cancel
+            SetupBack.PREVIOUS -> R.string.first_launch_previous
+        }),
         browse = ui.actions.size > 1,
         horizontal = ui.actions.size == 2,
     )
-    TsuyuScaffold(frame, focus, title = null, hints, chrome = Chrome.Dimmed) {
+    TsuyuScaffold(frame, focus, title = null, hints, chrome = Chrome.Dimmed, onBack = onBack) {
         val page = ui.page
         IllustratedPage(brush(page), { Picture(page) }, eyebrow = {
             ui.progress?.let { StepProgress(stringResource(R.string.first_launch_step, it.step, it.total), it.step, it.total) }
@@ -54,15 +59,15 @@ internal fun SetupScreen(ui: SetupUi, frame: ScreenFrame, act: (SetupAction) -> 
                 LoadingVisual()
                 Text(stringResource(R.string.first_launch_wait), color = TsuyuColors.text, style = TsuyuType.bodyL)
             }
-            if (!ui.askedAgain) Spacer(Modifier.height(TsuyuSpacing.xs))
+            if (!ui.askedAgain && !largeText) Spacer(Modifier.height(TsuyuSpacing.xs))
             (if (page == SetupPage.WAITING) listOf(ui.actions.take(1), ui.actions.drop(1)) else listOf(ui.actions)).forEach { row ->
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(TsuyuSpacing.m)) {
-                    row.forEach { action ->
+                    row.forEach { action -> key(action) {
                         ActionButton(
                             if (action == SetupAction.RETURN) stringResource(action.label, ui.caller.orEmpty()) else stringResource(action.label),
                             { act(action) }, Modifier.focusKey(focus, action.key).then(if (row.size > 1) Modifier.weight(1f) else Modifier.width(ActionWidth)), icon = icon(action),
                         )
-                    }
+                    } }
                 }
             }
         }

@@ -31,6 +31,7 @@ import fr.sygix.tsuyu.ui.theme.TsuyuColors
 import fr.sygix.tsuyu.ui.theme.TsuyuShapes
 import fr.sygix.tsuyu.ui.theme.TsuyuSpacing
 import fr.sygix.tsuyu.ui.theme.TsuyuType
+import fr.sygix.tsuyu.ui.theme.largeText
 
 @Composable
 internal fun StepProgress(label: String, step: Int, total: Int) {
@@ -44,9 +45,10 @@ internal fun StepProgress(label: String, step: Int, total: Int) {
 
 @Composable
 internal fun DialogExample(caption: String, title: String, always: String, allow: String, cancel: String) {
-    Column(Modifier.clearAndSetSemantics { }.padding(horizontal = TsuyuSpacing.xxl), Arrangement.spacedBy(TsuyuSpacing.xl)) {
+    val gap = if (largeText) TsuyuSpacing.m else TsuyuSpacing.xl
+    Column(Modifier.clearAndSetSemantics { }.padding(horizontal = if (largeText) TsuyuSpacing.l else TsuyuSpacing.xxl), Arrangement.spacedBy(gap)) {
         Text(caption, color = TsuyuColors.muted, style = TsuyuType.labelM)
-        Column(Modifier.background(TsuyuColors.surfaceHigh, TsuyuShapes.key).padding(TsuyuSpacing.m), Arrangement.spacedBy(TsuyuSpacing.xl)) {
+        Column(Modifier.background(TsuyuColors.surfaceHigh, TsuyuShapes.key).padding(TsuyuSpacing.m), Arrangement.spacedBy(gap)) {
             Text(title, Modifier.padding(start = TsuyuSpacing.s, top = TsuyuSpacing.s), TsuyuColors.text, style = TsuyuType.titleM)
             Marked("1") {
                 Row(

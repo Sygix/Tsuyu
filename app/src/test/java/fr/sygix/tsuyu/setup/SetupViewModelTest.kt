@@ -14,7 +14,9 @@ import fr.sygix.tsuyu.start.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,13 +30,14 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SetupViewModelTest {
-    private class Tv(scope: TestScope, authorizedBefore: Boolean) {
+    private class Tv(scope: TestScope, authorizedBefore: suspend () -> Boolean) {
         var developer = false
         var debugging = Debugging.DISABLED
         var launches = 0
         var recovered = 0
         var enabled = 0
         var preparationWorks = true
+        var startsFail = false
         var answer = CompletableDeferred<Unit>()
         var prepared = CompletableDeferred<Unit>()
         val persistence = MutableStateFlow(PersistenceUi())
@@ -53,8 +56,8 @@ class SetupViewModelTest {
             }, direct,
         )
         private val manual = ManualService(coordinator, ActivationPolicy(FakePersistenceStorage()), server, ServerShutdown(direct) { server.value },
-            scope.backgroundScope, direct, onPause = {}, onResume = {}, report = { throw it })
-        val model = SetupViewModel(coordinator, manual, persistence, { authorizedBefore }, { recovered++ }) {
+            scope.backgroundScope, direct, onPause = {}, onResume = { check(!startsFail) }, report = { if (!startsFail) throw it })
+        val model = SetupViewModel(coordinator, manual, persistence, authorizedBefore, { recovered++ }) {
             enabled++
             prepared.await()
             persistence.value = PersistenceUi(enabled = preparationWorks, error = !preparationWorks, loading = false)
@@ -62,7 +65,7 @@ class SetupViewModelTest {
         val page get() = model.ui.value.page
     }
 
-    private fun setup(authorizedBefore: Boolean = false, block: suspend TestScope.(Tv) -> Unit) = runTest {
+    private fun setup(authorizedBefore: suspend () -> Boolean = { false }, block: suspend TestScope.(Tv) -> Unit) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()
         try {
@@ -85,7 +88,7 @@ class SetupViewModelTest {
         assertEquals(SetupPage.WAITING, tv.page)
     }
 
-    @Test fun aNewTvGoesThroughEveryStepAndChangesNothingBeforeActivation() = setup { tv ->
+    @Test fun aNewTvGoesThroughEveryStepAndEnablesTheRestartOnlyOnRequest() = setup { tv ->
         assertEquals(SetupPage.WELCOME, tv.page)
         act(tv, SetupAction.BEGIN)
         assertEquals(SetupPage.DEVELOPER, tv.page)
@@ -114,7 +117,7 @@ class SetupViewModelTest {
         assertFalse(tv.model.back())
     }
 
-    @Test fun aKnownTvStartsAsSoonAsDebuggingIsOn() = setup(authorizedBefore = true) { tv ->
+    @Test fun aKnownTvStartsAsSoonAsDebuggingIsOn() = setup(authorizedBefore = { true }) { tv ->
         tv.developer = true
         returned(tv)
         act(tv, SetupAction.BEGIN)
@@ -139,6 +142,64 @@ class SetupViewModelTest {
         act(tv, SetupAction.ASK_AGAIN)
         assertEquals(SetupPage.WAITING to 4, tv.page to tv.launches)
         assertEquals(0, tv.recovered)
+    }
+
+    @Test fun backCancelsAStartRequestedElsewhere() = setup { tv ->
+        tv.developer = true
+        tv.debugging = Debugging.ENABLED
+        returned(tv)
+        act(tv, SetupAction.BEGIN)
+        assertEquals(SetupPage.HELP, tv.page)
+        val elsewhere = launch { tv.coordinator.start() }
+        runCurrent()
+        assertEquals(SetupPage.WAITING to SetupBack.CANCELS, tv.page to tv.model.ui.value.back)
+        assertTrue(tv.model.back())
+        runCurrent()
+        assertTrue(elsewhere.isCompleted)
+        assertEquals(Phase.STOPPED to 1, tv.coordinator.state.value.phase to tv.launches)
+    }
+
+    @Test fun showingTheWindowLeavesTheRequestAlone() = setup { tv ->
+        waiting(tv)
+        act(tv, SetupAction.SHOW_REQUEST)
+        assertEquals(SetupPage.WAITING to 1, tv.page to tv.launches)
+        tv.answer.complete(Unit)
+        runCurrent()
+        assertEquals(SetupPage.READY to 1, tv.page to tv.launches)
+    }
+
+    @Test fun anUnreadableLedgerCountsAsAFirstAuthorization() = setup(authorizedBefore = { error("Malformed ledger") }) { tv ->
+        tv.developer = true
+        tv.debugging = Debugging.ENABLED
+        returned(tv)
+        act(tv, SetupAction.BEGIN)
+        assertEquals(SetupPage.HELP to 0, tv.page to tv.launches)
+    }
+
+    @Test fun aLedgerThatNeverAnswersDoesNotHoldTheFirstLaunch() = setup(authorizedBefore = { awaitCancellation() }) { tv ->
+        tv.developer = true
+        tv.debugging = Debugging.ENABLED
+        returned(tv)
+        act(tv, SetupAction.BEGIN)
+        assertEquals(SetupPage.WELCOME, tv.page)
+        testScheduler.advanceTimeBy(5_001)
+        runCurrent()
+        assertEquals(SetupPage.HELP to 0, tv.page to tv.launches)
+    }
+
+    @Test fun retryActsWhenTheServiceRunsButItsStartFailed() = setup { tv ->
+        tv.developer = true
+        tv.debugging = Debugging.ENABLED
+        tv.startsFail = true
+        val elsewhere = launch { tv.coordinator.start() }
+        tv.answer.complete(Unit)
+        runCurrent()
+        assertTrue(elsewhere.isCompleted)
+        act(tv, SetupAction.BEGIN)
+        assertEquals(SetupPage.START_FAILED to Phase.RUNNING, tv.page to tv.coordinator.state.value.phase)
+        tv.startsFail = false
+        act(tv, SetupAction.RETRY)
+        assertEquals(SetupPage.READY to 1, tv.page to tv.recovered)
     }
 
     @Test fun backWalksToTheWelcomeThenLeaves() = setup { tv ->

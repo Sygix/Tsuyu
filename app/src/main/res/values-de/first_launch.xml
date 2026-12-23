@@ -25,7 +25,7 @@
     <string name="first_launch_example_allow">Zulassen</string>
     <string name="first_launch_waiting_title">Antworte im Android-Fenster</string>
     <string name="first_launch_waiting_body">Setze das Häkchen bei „Immer zulassen“ und wähle dann „Zulassen“. Tsuyu wartet auf deine Antwort.</string>
-    <string name="first_launch_waiting_note">Du siehst das Fenster nicht? Vielleicht liegt es hinter Tsuyu.</string>
+    <string name="first_launch_waiting_note">Fenster nicht zu sehen? Zeige es an, antworte und öffne Tsuyu wieder.</string>
     <string name="first_launch_asked_again">Android muss Tsuyu erneut autorisieren.</string>
     <string name="first_launch_ask_again">Autorisierung erneut anfordern</string>
     <string name="first_launch_show_request">Fenster anzeigen</string>

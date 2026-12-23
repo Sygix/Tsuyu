@@ -25,7 +25,7 @@
     <string name="first_launch_example_allow">Consenti</string>
     <string name="first_launch_waiting_title">Rispondi alla finestra di Android</string>
     <string name="first_launch_waiting_body">Seleziona «Consenti sempre», poi scegli «Consenti». Tsuyu attende la tua risposta.</string>
-    <string name="first_launch_waiting_note">Non vedi la finestra? Potrebbe essere dietro Tsuyu.</string>
+    <string name="first_launch_waiting_note">Non vedi la finestra? Mostrala, rispondi e riapri Tsuyu.</string>
     <string name="first_launch_asked_again">Android deve autorizzare di nuovo Tsuyu.</string>
     <string name="first_launch_ask_again">Richiedi di nuovo l’autorizzazione</string>
     <string name="first_launch_show_request">Mostra la finestra</string>

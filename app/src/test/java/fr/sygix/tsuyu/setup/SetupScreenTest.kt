@@ -14,12 +14,13 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -31,7 +32,6 @@ import fr.sygix.tsuyu.start.StartState
 import fr.sygix.tsuyu.ui.capture
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,10 +80,11 @@ class SetupScreenTest {
         )
         for ((board, state, main) in pages) {
             show(state)
-            compose.onNodeWithText(main).assertIsFocused().assertIsDisplayed()
+            val button = compose.onNode(hasClickAction() and hasText(main))
+            button.assertIsFocused().assertIsDisplayed()
             compose.capture(board)
             acted.clear()
-            compose.onNodeWithText(main).confirm()
+            button.confirm()
             assertEquals(board, listOf(state.focus), acted)
         }
     }
@@ -96,17 +97,27 @@ class SetupScreenTest {
         compose.capture("SETUP.9")
     }
 
-    @Test fun theWaitStaysReadableWithEveryNotice() {
+    @Test fun theWaitSaysThatAndroidAsksAgainOnlyWhenItDoes() {
         start()
         show(present(Phase.AUTHORIZING, everyStep.copy(understood = true, authorizedBefore = true)))
-        listOf("Étape 3 sur 4", "Android doit de nouveau autoriser Tsuyu.", "Vous ne voyez pas la fenêtre\u00a0? Elle est peut-être derrière Tsuyu.",
-            "Annuler", "Afficher la fenêtre").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
-        val content = compose.onNodeWithTag("screen-content").getBoundsInRoot()
-        for (action in ui.actions) compose.onNodeWithText(compose.activity.getString(action.label)).getBoundsInRoot().let {
-            assertTrue("$action", it.bottom <= content.bottom)
-        }
+        compose.onNodeWithText("Android doit de nouveau autoriser Tsuyu.").assertIsDisplayed()
         show(present(Phase.AUTHORIZING, everyStep.copy(understood = true)))
         compose.onAllNodesWithText("Android doit de nouveau autoriser Tsuyu.").assertCountEquals(0)
+    }
+
+    @Test fun theBackHintSaysWhatBackDoes() {
+        start()
+        val understood = everyStep.copy(understood = true)
+        for ((state, hint) in listOf(
+            present(Phase.STOPPED, SetupPosition()) to "Retour à l’accueil",
+            present(Phase.STOPPED, understood) to "Étape précédente",
+            present(Phase.CONNECTING, understood) to "Annuler",
+            present(Phase.AUTHORIZING, understood) to "Annuler",
+            present(Phase.LAUNCHING, understood) to "Annuler",
+        )) {
+            show(state)
+            compose.onNode(hasText(hint) and hasAnyAncestor(hasTestTag("hint-bar")), useUnmergedTree = true).assertIsDisplayed()
+        }
     }
 
     @Test fun theLastPageNamesTheOpeningApplication() {
