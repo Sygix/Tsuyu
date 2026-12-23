@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
@@ -39,9 +40,17 @@ enum class BadgeSize(val box: Dp, val icon: Dp) {
 }
 
 @Composable
-fun IconBadge(@DrawableRes icon: Int, tone: Tone, modifier: Modifier = Modifier, size: BadgeSize = BadgeSize.Tile, shape: Shape = tone.shape) {
-    Box(modifier.size(size.box).background(tone.accent, shape), Alignment.Center) {
-        Icon(painterResource(icon), null, Modifier.size(size.icon), tone.onAccent)
+fun IconBadge(
+    @DrawableRes icon: Int,
+    tone: Tone,
+    modifier: Modifier = Modifier,
+    size: BadgeSize = BadgeSize.Tile,
+    shape: Shape = tone.shape,
+    fill: Color = tone.accent,
+    tint: Color = tone.onAccent,
+) {
+    Box(modifier.size(size.box).background(fill, shape), Alignment.Center) {
+        Icon(painterResource(icon), null, Modifier.size(size.icon), tint)
     }
 }
 

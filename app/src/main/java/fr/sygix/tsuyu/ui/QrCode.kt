@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
+import com.google.zxing.WriterException
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -31,10 +32,28 @@ object QrCode {
     private val LIGHT = Color.rgb(0xE6, 0xED, 0xF5)
 }
 
-@Composable
-fun rememberQrBitmap(content: String, size: Int, dispatcher: CoroutineDispatcher = Dispatchers.Default): ImageBitmap? = key(content, size) {
-    val bitmap by produceState<ImageBitmap?>(null) {
-        value = withContext(dispatcher) { QrCode.bitmap(content, size).asImageBitmap() }
-    }
-    bitmap
+sealed interface QrState {
+    data object Pending : QrState
+    data object Failed : QrState
+    class Ready(val bitmap: ImageBitmap) : QrState
 }
+
+@Composable
+fun rememberQrCode(content: String, size: Int, dispatcher: CoroutineDispatcher = Dispatchers.Default): QrState = key(content, size) {
+    val state by produceState<QrState>(QrState.Pending) {
+        value = withContext(dispatcher) {
+            try {
+                QrState.Ready(QrCode.bitmap(content, size).asImageBitmap())
+            } catch (_: WriterException) {
+                QrState.Failed
+            } catch (_: IllegalArgumentException) {
+                QrState.Failed
+            }
+        }
+    }
+    state
+}
+
+@Composable
+fun rememberQrBitmap(content: String, size: Int, dispatcher: CoroutineDispatcher = Dispatchers.Default): ImageBitmap? =
+    (rememberQrCode(content, size, dispatcher) as? QrState.Ready)?.bitmap

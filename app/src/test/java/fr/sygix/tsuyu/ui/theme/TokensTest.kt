@@ -77,10 +77,10 @@ class TokensTest {
 
     @Test fun toneTextIsReadableOnItsWholeContainer() {
         Tone.entries.forEach { tone ->
-            listOf(tone.container, tone.containerEnd, TsuyuGradients.heroEnd(tone)).forEach { surface ->
+            listOf(tone.container, tone.containerEnd, TsuyuGradients.heroEnd(tone), TsuyuGradients.panelEnd(tone)).forEach { surface ->
                 assertTrue("$tone text", contrast(tone.onContainer, surface) >= 4.5f)
             }
-            listOf(tone.container, tone.containerEnd, TsuyuGradients.heroEnd(tone)).forEach { surface ->
+            listOf(tone.container, tone.containerEnd, TsuyuGradients.heroEnd(tone), TsuyuGradients.panelEnd(tone)).forEach { surface ->
                 assertTrue("$tone message", contrast(tone.supporting, surface) >= 4.5f)
             }
             assertTrue("$tone row", contrast(TsuyuColors.muted, tone.tint) >= 4.5f)

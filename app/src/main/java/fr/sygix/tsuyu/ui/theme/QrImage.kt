@@ -10,13 +10,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import fr.sygix.tsuyu.ui.rememberQrBitmap
+import androidx.tv.material3.Icon
+import fr.sygix.tsuyu.ui.QrState
+import fr.sygix.tsuyu.ui.rememberQrCode
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
@@ -27,9 +32,18 @@ fun QrImage(
     modifier: Modifier = Modifier,
     size: Dp = 180.dp,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    onFailure: () -> Unit = {},
 ) {
-    val bitmap = rememberQrBitmap(content, with(LocalDensity.current) { size.roundToPx() }, dispatcher)
+    val state = rememberQrCode(content, with(LocalDensity.current) { size.roundToPx() }, dispatcher)
     val frame = modifier.size(size).clip(TsuyuShapes.card)
-    if (bitmap == null) Box(frame.background(TsuyuColors.surfaceHighest).testTag("qr-placeholder"))
-    else Image(bitmap, description, frame.testTag("qr-image"))
+    when (state) {
+        QrState.Pending -> Box(frame.background(TsuyuColors.surfaceHighest).testTag("qr-placeholder"))
+        QrState.Failed -> {
+            LaunchedEffect(content) { onFailure() }
+            Box(frame.background(TsuyuColors.surfaceHighest).testTag("qr-failed"), Alignment.Center) {
+                Icon(painterResource(Severity.Failure.icon), description, Modifier.size(48.dp), TsuyuColors.error)
+            }
+        }
+        is QrState.Ready -> Image(state.bitmap, description, frame.testTag("qr-image"))
+    }
 }

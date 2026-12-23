@@ -53,7 +53,7 @@ import kotlinx.coroutines.Dispatchers
 fun InfoPanel(modifier: Modifier = Modifier, tone: Tone? = Tone.Neutral, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.testTag("info-panel").fillMaxWidth()
-            .background(tone?.let { TsuyuGradients.hero(it.container, TsuyuGradients.heroEnd(it)) } ?: SolidColor(TsuyuColors.surface), TsuyuShapes.banner)
+            .background(tone?.let { TsuyuGradients.panel(it) } ?: SolidColor(TsuyuColors.surface), TsuyuShapes.banner)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.m),
         content = content,
@@ -72,7 +72,11 @@ fun InfoPanel(
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) = InfoPanel(modifier, tone) {
     Row(horizontalArrangement = Arrangement.spacedBy(TsuyuSpacing.m), verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(icon, badge, size = BadgeSize.Banner, shape = TsuyuShapes.cookie12)
+        val quiet = badge == Tone.Neutral
+        IconBadge(
+            icon, badge, size = BadgeSize.Banner, shape = TsuyuShapes.cookie12,
+            fill = if (quiet) TsuyuColors.quiet else badge.accent, tint = if (quiet) TsuyuColors.surface else badge.onAccent,
+        )
         Column(Modifier.weight(1f)) {
             if (eyebrow != null) Text(eyebrow, color = tone.supporting, style = TsuyuType.labelM)
             Text(title, color = tone.onContainer, style = TsuyuType.titleL)
@@ -90,22 +94,15 @@ fun TipPanel(title: String, modifier: Modifier = Modifier, content: @Composable 
 }
 
 @Composable
-fun NoticePanel(text: String, severity: Severity, modifier: Modifier = Modifier) {
+fun NoticePanel(text: String, severity: Severity, modifier: Modifier = Modifier, @DrawableRes icon: Int = severity.icon) {
     Row(
         modifier.testTag("notice-panel").fillMaxWidth().background(TsuyuColors.surfaceHigh, TsuyuShapes.card).padding(TsuyuSpacing.m),
         Arrangement.spacedBy(TsuyuSpacing.s),
     ) {
-        Icon(painterResource(severity.icon), null, Modifier.size(20.dp), severity.tone?.accent ?: TsuyuColors.muted)
+        Icon(painterResource(icon), null, Modifier.size(20.dp), severity.tone?.accent ?: TsuyuColors.muted)
         Text(text, Modifier.weight(1f), TsuyuColors.text, style = TsuyuType.bodyM)
     }
 }
-
-private val Severity.icon
-    get() = when (this) {
-        Severity.None -> R.drawable.ic_info
-        Severity.Attention -> R.drawable.ic_hourglass_top
-        Severity.Failure -> R.drawable.ic_error
-    }
 
 @Composable
 fun SplitContent(
@@ -139,7 +136,7 @@ fun AppHeader(
     note: String,
     tone: Tone,
     modifier: Modifier = Modifier,
-    letter: String = name.trim().take(1),
+    letter: String = initialOf(name),
     leading: @Composable () -> Unit = { AppAvatar(letter, tone, size = BadgeSize.Header) },
 ) {
     Row(
@@ -179,12 +176,18 @@ fun PanelRow(
 }
 
 @Composable
-fun QrCard(content: String, description: String, modifier: Modifier = Modifier, dispatcher: CoroutineDispatcher = Dispatchers.Default) {
+fun QrCard(
+    content: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    onFailure: () -> Unit = {},
+) {
     val source = remember { MutableInteractionSource() }
     Box(
         modifier.testTag("qr-card").tsuyuFocus(source, TsuyuShapes.hero).focusable(interactionSource = source)
             .background(TsuyuColors.surfaceHigh, TsuyuShapes.hero).padding(TsuyuSpacing.m),
-    ) { QrImage(content, description, size = 260.dp, dispatcher = dispatcher) }
+    ) { QrImage(content, description, size = 260.dp, dispatcher = dispatcher, onFailure = onFailure) }
 }
 
 @Composable
@@ -212,6 +215,7 @@ fun TvTextField(
                         true
                     }
                     it.key == Key.DirectionDown -> pressed && manager.moveFocus(FocusDirection.Down)
+                    it.key == Key.DirectionUp -> pressed && manager.moveFocus(FocusDirection.Up)
                     it.key == Key.DirectionLeft && value.isEmpty() -> pressed && manager.moveFocus(FocusDirection.Left)
                     else -> false
                 }

@@ -80,7 +80,14 @@ object TsuyuGradients {
         else -> tone.containerEnd
     }
 
-    val panel: Brush = diagonal(TsuyuColors.surfaceHigh, TsuyuColors.surface)
+    fun panelEnd(tone: Tone): Color = when (tone) {
+        Tone.Primary -> Color(0xFF103B5E)
+        Tone.Sun -> Color(0xFF3E3300)
+        else -> heroEnd(tone)
+    }
+
+    fun panel(tone: Tone): Brush = diagonal(tone.container, panelEnd(tone))
+    val panel: Brush = panel(Tone.Neutral)
 
     private fun headerStart(tone: Tone): Color = when (tone) {
         Tone.Sun -> Color(0xFF4A3D00)

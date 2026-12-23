@@ -31,6 +31,7 @@ object TsuyuColors {
     val scrim = Color(0x990A0F15)
     val text = Color(0xFFE6EDF5)
     val muted = Color(0xFFAEBBCB)
+    val quiet = Color(0xFF8FA0B5)
     val focus = Color(0xFFFFFFFF)
 
     val primary = Color(0xFFA8D5FF)
