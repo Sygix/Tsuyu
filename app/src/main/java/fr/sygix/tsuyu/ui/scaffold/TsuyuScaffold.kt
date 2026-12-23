@@ -6,6 +6,7 @@
 package fr.sygix.tsuyu.ui.scaffold
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -60,8 +61,6 @@ import androidx.tv.material3.DrawerState
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.Text
 import fr.sygix.tsuyu.R
-import fr.sygix.tsuyu.host.Destination
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.ui.theme.ConfirmKeys
 import fr.sygix.tsuyu.ui.theme.HintBar
 import fr.sygix.tsuyu.ui.theme.Rail
@@ -72,12 +71,14 @@ import fr.sygix.tsuyu.ui.theme.TsuyuTheme
 import fr.sygix.tsuyu.ui.theme.TsuyuType
 import kotlinx.coroutines.launch
 
+enum class Section { HOME, APPLICATIONS, DISCOVER, SETTINGS, HELP }
+
 enum class Chrome { None, Full, Dimmed }
 
 @Stable
 class ScreenFrame(
     val section: Section,
-    val opener: Destination? = null,
+    @param:StringRes val back: Int? = null,
     internal val restored: FocusKey? = null,
     internal val onTop: () -> Boolean = { true },
     internal val onFocused: (FocusKey) -> Unit = {},
@@ -105,7 +106,7 @@ fun TsuyuScaffold(
     val railOpen by remember(chrome) { derivedStateOf { chrome == Chrome.Full && drawer.currentValue == DrawerValue.Open } }
     val scroll = rememberScrollState()
     val rail = remember { FocusRequester() }
-    val opener = remember { frame.opener }
+    val back = remember { frame.back }
     val onTop = frame.onTop()
     var railEntry by remember { mutableStateOf<Section?>(null) }
     val empty by remember(focus) { derivedStateOf { focus.target == null } }
@@ -159,7 +160,7 @@ fun TsuyuScaffold(
                     unchanged(
                         when {
                             railOpen -> railHints()
-                            else -> contentHints(if (empty) hints.copy(center = null) else hints, chrome, canBrowse, hints.back ?: backLabel(opener))
+                            else -> contentHints(if (empty) hints.copy(center = null) else hints, chrome, canBrowse, hints.back ?: back?.let { stringResource(it) })
                         },
                     ),
                     Modifier.align(Alignment.BottomStart).padding(

@@ -5,10 +5,11 @@
 
 package fr.sygix.tsuyu.host
 
+import androidx.annotation.StringRes
 import androidx.navigation3.runtime.NavKey
+import fr.sygix.tsuyu.R
+import fr.sygix.tsuyu.ui.scaffold.Section
 import kotlinx.serialization.Serializable
-
-enum class Section { HOME, APPLICATIONS, DISCOVER, SETTINGS, HELP }
 
 val Section.top: Destination
     get() = when (this) {
@@ -17,6 +18,21 @@ val Section.top: Destination
         Section.DISCOVER -> DiscoverList
         Section.SETTINGS -> SettingsOverview
         Section.HELP -> HelpOverview
+    }
+
+@get:StringRes
+val Destination.backLabel: Int
+    get() = when (this) {
+        Home, Setup -> R.string.hint_back_home
+        ApplicationsList, DiscoverList -> R.string.hint_back_list
+        is ApplicationDetail, is DiscoverDetail, is DiscoverQr -> R.string.hint_back_entry
+        DiscoverSources, DiscoverAddSource -> R.string.hint_back_sources
+        SettingsOverview, SettingsExpiry, SettingsLanguage -> R.string.hint_back_settings
+        SettingsDetails, SettingsAuthor -> R.string.hint_back_details
+        SettingsBoot -> R.string.hint_back_boot
+        SettingsUpdates -> R.string.hint_back_updates
+        HelpOverview -> R.string.hint_back_help
+        Troubleshooting, is ProblemPage -> R.string.hint_back_troubleshooting
     }
 
 @Serializable

@@ -20,16 +20,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.Density
+import fr.sygix.tsuyu.host.backLabel
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.HelpOverview
 import fr.sygix.tsuyu.host.Home
 import fr.sygix.tsuyu.host.Problem
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.Troubleshooting
 import fr.sygix.tsuyu.ui.capture
 import fr.sygix.tsuyu.ui.scaffold.FocusKey
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.scaffold.Section
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -134,7 +135,7 @@ internal class HelpScreenTest {
         assertEquals(node.size.height, node.boundsInRoot.height.roundToInt())
     }
 
-    private fun frame(opener: Destination, restored: FocusKey? = null) = ScreenFrame(Section.HELP, opener, restored)
+    private fun frame(opener: Destination, restored: FocusKey? = null) = ScreenFrame(Section.HELP, opener.backLabel, restored)
     private fun focused(text: String) = compose.onNode(isFocused() and hasText(text, substring = true)).assertIsFocused()
     private fun press(key: Key) = compose.onNode(isFocused()).performKeyInput { pressKey(key) }
 }

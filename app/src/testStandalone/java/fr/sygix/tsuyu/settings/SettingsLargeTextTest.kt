@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import android.content.res.Configuration
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.ipc.Preparation
 import fr.sygix.tsuyu.language.AppLanguage
 import fr.sygix.tsuyu.language.LanguageScreen
@@ -35,6 +34,7 @@ import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartState
 import fr.sygix.tsuyu.ui.capture
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.scaffold.Section
 import fr.sygix.tsuyu.update.Release
 import fr.sygix.tsuyu.update.UpdateController
 import fr.sygix.tsuyu.update.UpdatePhase

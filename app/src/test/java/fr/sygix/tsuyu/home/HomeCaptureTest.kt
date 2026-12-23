@@ -32,7 +32,6 @@ import fr.sygix.tsuyu.clients.ClientsState
 import fr.sygix.tsuyu.LostSetting
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.distribution.UpdateStatus
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
 import fr.sygix.tsuyu.persistence.PersistenceUi
 import fr.sygix.tsuyu.persistence.RestartOutcome
@@ -47,6 +46,7 @@ import fr.sygix.tsuyu.ui.inLanguage
 import fr.sygix.tsuyu.ui.languages
 import fr.sygix.tsuyu.ui.scaffold.FocusKey
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.scaffold.Section
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

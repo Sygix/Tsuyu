@@ -18,7 +18,6 @@ import androidx.compose.ui.test.performKeyInput
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.distribution.UpdateSummary
 import fr.sygix.tsuyu.host.Destination
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.SettingsDetails
 import fr.sygix.tsuyu.host.SettingsLanguage
 import fr.sygix.tsuyu.persistence.ManualPause
@@ -27,6 +26,7 @@ import fr.sygix.tsuyu.start.ManualServiceStatus
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartState
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.scaffold.Section
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

@@ -14,12 +14,12 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.ui.LargeText
 import fr.sygix.tsuyu.ui.capture
 import fr.sygix.tsuyu.ui.inLanguage
 import fr.sygix.tsuyu.ui.languages
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.scaffold.Section
 import fr.sygix.tsuyu.ui.textProblems
 import org.junit.Assert.assertEquals
 import org.junit.Rule

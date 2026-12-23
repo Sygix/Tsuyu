@@ -13,8 +13,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import fr.sygix.tsuyu.host.backLabel
 import fr.sygix.tsuyu.host.Destination
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.SettingsBoot
 import fr.sygix.tsuyu.host.SettingsDetails
 import fr.sygix.tsuyu.host.SettingsOverview
@@ -31,6 +31,7 @@ import fr.sygix.tsuyu.persistence.RestartOutcome
 import fr.sygix.tsuyu.start.ManualServiceStatus
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartState
+import fr.sygix.tsuyu.ui.scaffold.Section
 import fr.sygix.tsuyu.ui.StopConfirmation
 import fr.sygix.tsuyu.ui.capture
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
@@ -71,7 +72,7 @@ class SettingsCaptureTest {
         }
     }
 
-    private fun frame(opener: Destination = SettingsOverview) = ScreenFrame(Section.SETTINGS, opener)
+    private fun frame(opener: Destination = SettingsOverview) = ScreenFrame(Section.SETTINGS, opener.backLabel)
 
     private fun service(phase: Phase, manual: ManualServiceStatus = ManualServiceStatus.IDLE, pause: ManualPause = ManualPause.INACTIVE) =
         SettingsPresenter.present(StartState(phase), manual, pause, phase == Phase.RUNNING, ready, UpdatesPresenter.summary(current))

@@ -42,7 +42,6 @@ import fr.sygix.tsuyu.host.ApplicationsList
 import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.DiscoverList
 import fr.sygix.tsuyu.host.HelpOverview
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.SettingsBoot
 import fr.sygix.tsuyu.host.SettingsDetails
 import fr.sygix.tsuyu.host.SettingsLanguage
@@ -50,6 +49,7 @@ import fr.sygix.tsuyu.host.SettingsOverview
 import fr.sygix.tsuyu.host.SettingsUpdates
 import fr.sygix.tsuyu.host.Setup
 import fr.sygix.tsuyu.host.homeBlock
+import fr.sygix.tsuyu.ui.scaffold.Section
 import fr.sygix.tsuyu.ui.StopConfirmation
 import fr.sygix.tsuyu.ui.scaffold.Chrome
 import fr.sygix.tsuyu.ui.scaffold.FocusKey

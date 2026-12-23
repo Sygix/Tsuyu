@@ -45,15 +45,16 @@ import com.google.zxing.BinaryBitmap
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import fr.sygix.tsuyu.host.backLabel
 import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.DiscoverDetail
 import fr.sygix.tsuyu.host.DiscoverList
 import fr.sygix.tsuyu.host.DiscoverSources
 import fr.sygix.tsuyu.host.Home
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.ui.capture
 import fr.sygix.tsuyu.ui.scaffold.FocusKey
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.scaffold.Section
 import java.net.URI
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CompletableDeferred
@@ -498,7 +499,7 @@ internal class DiscoveryScreenTest {
         }
     }
 
-    private fun frame(opener: Destination, restored: FocusKey? = null) = ScreenFrame(Section.DISCOVER, opener, restored)
+    private fun frame(opener: Destination, restored: FocusKey? = null) = ScreenFrame(Section.DISCOVER, opener.backLabel, restored)
     private fun <T : ViewModel> model(model: T) = model.also { models.put("model", it) }
     private fun MemoryCatalog.forget() {
         put(official, null)

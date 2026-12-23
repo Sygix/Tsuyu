@@ -18,13 +18,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import fr.sygix.tsuyu.R
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ui.scaffold.Chrome
 import fr.sygix.tsuyu.ui.scaffold.FocusKey
 import fr.sygix.tsuyu.ui.scaffold.Hints
 import fr.sygix.tsuyu.ui.scaffold.ScreenFocus
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.scaffold.Section
 import fr.sygix.tsuyu.ui.scaffold.TsuyuScaffold
 import fr.sygix.tsuyu.ui.scaffold.focusKey
 import fr.sygix.tsuyu.ui.scaffold.rememberScreenFocus

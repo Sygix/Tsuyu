@@ -31,6 +31,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import fr.sygix.tsuyu.TsuyuGraph
+import fr.sygix.tsuyu.ui.scaffold.Section
 import fr.sygix.tsuyu.ui.SettingsNavigation
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
 import fr.sygix.tsuyu.ui.theme.TsuyuMotion
@@ -68,7 +69,7 @@ class TsuyuHost(
 
     fun frame(destination: Destination) = ScreenFrame(
         section = destination.section,
-        opener = stack.opener(destination),
+        back = stack.opener(destination)?.backLabel,
         restored = stack.focusOf(destination),
         onTop = { stack.top == destination },
         onFocused = { stack.focused(destination, it) },

@@ -12,9 +12,9 @@ import fr.sygix.tsuyu.host.ApplicationsList
 import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.HelpOverview
 import fr.sygix.tsuyu.host.ProblemPage
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.Troubleshooting
 import fr.sygix.tsuyu.host.TsuyuHost
+import fr.sygix.tsuyu.ui.scaffold.Section
 
 fun EntryProviderScope<Destination>.helpEntries(host: TsuyuHost) {
     entry<HelpOverview> { HelpScreen(host.frame(HelpOverview)) { host.open(Troubleshooting) } }

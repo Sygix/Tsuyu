@@ -30,7 +30,6 @@ import fr.sygix.tsuyu.host.ApplicationsList
 import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.DiscoverList
 import fr.sygix.tsuyu.host.HelpOverview
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.SettingsBoot
 import fr.sygix.tsuyu.host.SettingsDetails
 import fr.sygix.tsuyu.host.SettingsLanguage
@@ -43,6 +42,7 @@ import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartState
 import fr.sygix.tsuyu.ui.scaffold.FocusKey
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.scaffold.Section
 import fr.sygix.tsuyu.ui.theme.MascotCue
 import fr.sygix.tsuyu.ui.theme.MascotMove
 import fr.sygix.tsuyu.ui.theme.TsuyuSpacing

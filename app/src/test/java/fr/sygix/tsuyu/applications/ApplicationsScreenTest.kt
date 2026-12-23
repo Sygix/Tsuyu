@@ -24,13 +24,14 @@ import androidx.compose.ui.test.pressKey
 import fr.sygix.tsuyu.clients.ClientGroup
 import fr.sygix.tsuyu.clients.ClientsState
 import fr.sygix.tsuyu.host.ApplicationsList
+import fr.sygix.tsuyu.host.backLabel
 import fr.sygix.tsuyu.host.Home
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.ipc.DiagnosticAttachment
 import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import fr.sygix.tsuyu.ipc.DiagnosticDelivery
 import fr.sygix.tsuyu.ui.capture
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.scaffold.Section
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -79,7 +80,7 @@ class ApplicationsScreenTest {
     private fun openDetail(uid: Int) = compose.setContent {
         ApplicationDetailScreen(
             ApplicationsPresenter.detail(clients, uid, focused = focused),
-            ScreenFrame(Section.APPLICATIONS, ApplicationsList), events::add,
+            ScreenFrame(Section.APPLICATIONS, ApplicationsList.backLabel), events::add,
             onFocus = { focused = it }, onRetry = { events += "retry" }, onStart = { events += "start" },
         )
     }
@@ -202,7 +203,7 @@ class ApplicationsScreenTest {
         compose.setContent {
             key(name) {
                 val page = pages[name]
-                val frame = ScreenFrame(Section.APPLICATIONS, if (page != null) ApplicationsList else Home)
+                val frame = ScreenFrame(Section.APPLICATIONS, (if (page != null) ApplicationsList else Home).backLabel)
                 if (page != null) ApplicationDetailScreen(ApplicationsPresenter.detail(ClientsState.Ready(listOf(page)), page.uid), frame, {}, {}, {}, {})
                 else ApplicationsScreen(ApplicationsPresenter.list(lists.getValue(name)), frame, {}, {}, {}, {}, {})
             }

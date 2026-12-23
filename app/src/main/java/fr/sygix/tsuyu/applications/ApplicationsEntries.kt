@@ -13,10 +13,10 @@ import androidx.navigation3.runtime.EntryProviderScope
 import fr.sygix.tsuyu.host.ApplicationDetail
 import fr.sygix.tsuyu.host.ApplicationsList
 import fr.sygix.tsuyu.host.Destination
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.TsuyuHost
 import fr.sygix.tsuyu.host.WhileShown
 import fr.sygix.tsuyu.host.destinationViewModel
+import fr.sygix.tsuyu.ui.scaffold.Section
 
 fun EntryProviderScope<Destination>.applicationsEntries(host: TsuyuHost) {
     entry<ApplicationsList> { destination ->

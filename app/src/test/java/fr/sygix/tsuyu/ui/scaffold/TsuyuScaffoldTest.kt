@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.tv.material3.Button
 import androidx.tv.material3.Text
+import fr.sygix.tsuyu.host.backLabel
 import fr.sygix.tsuyu.R
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.SettingsOverview
 import fr.sygix.tsuyu.ui.capture
 import fr.sygix.tsuyu.ui.theme.ActionButton
@@ -243,7 +243,7 @@ class TsuyuScaffoldTest {
     @Test fun contentStartsAtTheSameHeightWithOrWithoutASubtitle() {
         var subtitle by mutableStateOf<String?>("Sous-titre")
         var compact by mutableStateOf(false)
-        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview)
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview.backLabel)
         compose.setContent {
             focus = rememberScreenFocus(frame, null)
             TsuyuScaffold(frame, focus, "Titre", Hints(), subtitle = subtitle, compact = compact) {
@@ -278,7 +278,7 @@ class TsuyuScaffoldTest {
     @Test fun backGoesToTheRailThenToTheScreenThenToTheHostOnceItIsLeaving() {
         val calls = mutableListOf<String>()
         var top = true
-        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview, onTop = { top }, onBack = { calls += "host" })
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview.backLabel, onTop = { top }, onBack = { calls += "host" })
         compose.setContent {
             focus = rememberScreenFocus(frame, FocusKey("first"))
             TsuyuScaffold(frame, focus, "Titre", Hints(), onBack = { calls += "screen" }) { Control("first") }
@@ -319,7 +319,7 @@ class TsuyuScaffoldTest {
     @Test fun aScreenThatGetsItsControlsAfterItsFirstFrameNeverOpensTheRail() {
         controls = emptyList()
         compose.mainClock.autoAdvance = false
-        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview)
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview.backLabel)
         compose.setContent {
             focus = rememberScreenFocus(frame, FocusKey("first"))
             LaunchedEffect(Unit) { withFrameNanos { }; controls = listOf("first") }
@@ -474,7 +474,7 @@ class TsuyuScaffoldTest {
 
     @Test fun aFallbackNamedByTheScreenKeepsFocusWhenTheMainActionChanges() {
         controls = listOf("delete", "safe", "main")
-        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview)
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview.backLabel)
         compose.setContent {
             focus = rememberScreenFocus(frame, main?.let(::FocusKey)) { FocusKey("safe") }
             TsuyuScaffold(frame, focus, "Titre", Hints()) { controls.forEach { Control(it) } }
@@ -640,7 +640,7 @@ class TsuyuScaffoldTest {
         hints: Hints = Hints("Choisir"),
         content: @Composable ColumnScope.() -> Unit = { controls.forEach { Control(it) } },
     ) {
-        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview, onSection = { sections += it })
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview.backLabel, onSection = { sections += it })
         compose.setContent {
             focus = rememberScreenFocus(frame, main?.let(::FocusKey))
             TsuyuScaffold(frame, focus, "Titre", hints, chrome = chrome, content = content)
@@ -649,7 +649,7 @@ class TsuyuScaffoldTest {
     }
 
     private fun showRows(count: Int) {
-        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview)
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview.backLabel)
         compose.setContent {
             focus = rememberScreenFocus(frame, FocusKey("chip"))
             val rows = ScreenRows(rememberLazyListState()) { items(count) { Control("row-$it") } }
@@ -704,7 +704,7 @@ class TsuyuScaffoldTest {
         content: @Composable ColumnScope.() -> Unit = { controls.forEach { Control(it) } },
     ): List<String> {
         val recorded = mutableListOf<String>()
-        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview, FocusKey(key), onFocused = { recorded += it.id })
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview.backLabel, FocusKey(key), onFocused = { recorded += it.id })
         compose.setContent {
             focus = rememberScreenFocus(frame, FocusKey("main"))
             TsuyuScaffold(frame, focus, "Titre", Hints(), content = content)

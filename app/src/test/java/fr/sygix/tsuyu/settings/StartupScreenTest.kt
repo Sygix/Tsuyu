@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.lifecycle.ViewModelStore
 import androidx.test.platform.app.InstrumentationRegistry
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.ipc.Preparation
 import fr.sygix.tsuyu.persistence.FakePersistenceStorage
 import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
@@ -35,6 +34,7 @@ import fr.sygix.tsuyu.start.SystemSettings
 import fr.sygix.tsuyu.start.TestServerStub
 import fr.sygix.tsuyu.start.direct
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.scaffold.Section
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

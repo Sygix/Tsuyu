@@ -7,6 +7,7 @@ package fr.sygix.tsuyu.host
 
 import androidx.compose.runtime.Stable
 import fr.sygix.tsuyu.ui.scaffold.FocusKey
+import fr.sygix.tsuyu.ui.scaffold.Section
 
 enum class Move { OPEN, BACK, SECTION }
 

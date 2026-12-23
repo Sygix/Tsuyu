@@ -24,13 +24,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.persistence.PersistenceUi
 import fr.sygix.tsuyu.start.Debugging
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartState
 import fr.sygix.tsuyu.ui.capture
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.scaffold.Section
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
