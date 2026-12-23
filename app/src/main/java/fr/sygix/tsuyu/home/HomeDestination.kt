@@ -59,7 +59,7 @@ internal fun HomeDestination(host: TsuyuHost, model: HomeViewModel, refresh: () 
 }
 
 internal fun TsuyuGraph.homeViewModel() = HomeViewModel(
-    coordinator, manualService, clientFeed(io),
+    coordinator, manualService, clientFeed(screenIo()),
     HomeSources(
         compatible = compatibility,
         persistence = persistenceController.state,

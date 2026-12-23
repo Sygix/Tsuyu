@@ -11,18 +11,23 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.TsuyuGraph
+import fr.sygix.tsuyu.home.homeViewModel
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
+import fr.sygix.tsuyu.start.ManualServiceStatus
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.TestServerStub
 import fr.sygix.tsuyu.start.connectReadyServer
 import fr.sygix.tsuyu.start.forgetGraph
+import fr.sygix.tsuyu.start.occupy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -47,6 +52,15 @@ class ScreenIsolationTest {
     private val answered = Semaphore(0)
     @Volatile private var hanging = true
     private val server = object : TestServerStub() {
+        private val watchers = mutableListOf<IBinder.DeathRecipient>()
+        @Volatile private var alive = true
+        override fun isBinderAlive() = alive
+        override fun linkToDeath(recipient: IBinder.DeathRecipient, flags: Int) { synchronized(watchers) { watchers += recipient } }
+        override fun unlinkToDeath(recipient: IBinder.DeathRecipient, flags: Int) = synchronized(watchers) { watchers.remove(recipient) }
+        override fun exit() {
+            alive = false
+            synchronized(watchers) { watchers.toList() }.forEach { it.binderDied() }
+        }
         override fun getRequest(token: String): Bundle { serve(); return Bundle() }
         override fun watchClientDiagnostics(observer: ITsuyuDiagnosticsObserver, watch: Boolean) { if (watch) serve() }
     }
@@ -89,5 +103,24 @@ class ScreenIsolationTest {
         assertEquals(Phase.RUNNING, graph.coordinator.state.value.phase)
         visit(AccessActivity::class.java, answered)
         watchClients(graph, answered)
+    }
+
+    @Test fun aHomeReopenedOnASilentServiceLeavesRoomForAStartAndAStop() = runBlocking {
+        Settings.Global.putInt(context.contentResolver, Settings.Global.ADB_ENABLED, 1)
+        val graph = TsuyuGraph.get(context)
+        graph.broker.connectReadyServer(server)
+        val home = graph.homeViewModel()
+        repeat(2) {
+            val watching = CoroutineScope(Dispatchers.Default).launch { home.watch() }
+            assertTrue("Home never reached the server", stuck.tryAcquire(5, TimeUnit.SECONDS))
+            watching.cancel()
+        }
+        occupy(graph.io, 3, release)
+        graph.coordinator.start()
+        assertEquals(Phase.RUNNING, graph.coordinator.state.value.phase)
+        graph.manualService.stop(server)
+        assertEquals(ManualServiceStatus.IDLE, graph.manualService.status.first { it != ManualServiceStatus.STOPPING })
+        assertEquals(Phase.STOPPED, graph.coordinator.state.value.phase)
+        release.countDown()
     }
 }
