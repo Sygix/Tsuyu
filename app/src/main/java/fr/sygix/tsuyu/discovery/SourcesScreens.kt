@@ -5,15 +5,12 @@
 
 package fr.sygix.tsuyu.discovery
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
-import androidx.tv.material3.Text
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.ui.scaffold.FocusKey
 import fr.sygix.tsuyu.ui.scaffold.Hints
@@ -28,13 +25,10 @@ import fr.sygix.tsuyu.ui.theme.LoadingVisual
 import fr.sygix.tsuyu.ui.theme.NoticePanel
 import fr.sygix.tsuyu.ui.theme.PanelRow
 import fr.sygix.tsuyu.ui.theme.ScreenMessage
-import fr.sygix.tsuyu.ui.theme.Severity
 import fr.sygix.tsuyu.ui.theme.SplitContent
 import fr.sygix.tsuyu.ui.theme.TipPanel
 import fr.sygix.tsuyu.ui.theme.Tone
 import fr.sygix.tsuyu.ui.theme.TsuyuColors
-import fr.sygix.tsuyu.ui.theme.TsuyuSpacing
-import fr.sygix.tsuyu.ui.theme.TsuyuType
 import fr.sygix.tsuyu.ui.theme.TvTextField
 import fr.sygix.tsuyu.ui.theme.severityOf
 
@@ -63,7 +57,7 @@ internal fun SourcesScreen(ui: SourcesUi, frame: ScreenFrame, model: SourcesView
                 )
             }
             is SourcesUi.Content -> {
-                ui.sources.forEach { source -> key(source.repository) { SourceRow(source, model) { focusKey(focus, it.key).tracked(it) } } }
+                ui.sources.forEach { source -> key(source.repository) { SourceRow(source, DiscoverPresenter.status(source), model) { focusKey(focus, it.key, returns = it !is SourcesFocus.Remove).tracked(it) } } }
                 ActionButton(
                     stringResource(R.string.discovery_add), openAdd,
                     Modifier.focusKey(focus, SourcesFocus.Add.key).tracked(SourcesFocus.Add), icon = R.drawable.ic_add,
@@ -74,11 +68,16 @@ internal fun SourcesScreen(ui: SourcesUi, frame: ScreenFrame, model: SourcesView
 }
 
 @Composable
-private fun SourceRow(source: CatalogSource, model: SourcesViewModel, control: @Composable Modifier.(SourcesFocus) -> Modifier) = PanelRow(
-    sourceName(source.repository), source.status(),
+private fun SourceRow(
+    source: CatalogSource,
+    status: SourceStatus,
+    model: SourcesViewModel,
+    control: @Composable Modifier.(SourcesFocus) -> Modifier,
+) = PanelRow(
+    DiscoverPresenter.name(source.repository).text(), status.note.text(),
     if (source.official) R.drawable.ic_verified else R.drawable.ic_group,
     if (source.official) Tone.Primary else Tone.Lilac,
-    severity = if (source.problem == null || source.loading) Severity.None else severityOf(AppState.SavedListOnly),
+    severity = status.severity,
 ) {
     ActionButton(
         stringResource(R.string.discovery_refresh), { model.refresh(source.repository) },
@@ -88,15 +87,6 @@ private fun SourceRow(source: CatalogSource, model: SourcesViewModel, control: @
         stringResource(R.string.discovery_remove), { model.remove(source.repository) },
         Modifier.control(SourcesFocus.Remove(source.repository)), ActionVariant.Danger, R.drawable.ic_delete,
     )
-}
-
-@Composable
-private fun CatalogSource.status() = when {
-    loading -> stringResource(R.string.discovery_refreshing)
-    problem != null -> stringResource(problem.message)
-    snapshot?.apps?.isEmpty() == true -> stringResource(R.string.discovery_empty)
-    official -> stringResource(R.string.discovery_official_note)
-    else -> stringResource(R.string.discovery_community, "github.com")
 }
 
 @Composable
@@ -114,7 +104,7 @@ internal fun AddSourceScreen(ui: AddSourceUi, frame: ScreenFrame, input: (String
                     ui.input, input, stringResource(R.string.discovery_add_label), stringResource(R.string.discovery_add_hint),
                     { focus.request(AddSourceControl.CONFIRM.key) }, Modifier.focusKey(focus, AddSourceControl.INPUT.key), !ui.checking,
                 )
-                if (ui.checking) NoticePanel(stringResource(R.string.discovery_checking), severityOf(AppState.InProgress))
+                if (ui.checking) NoticePanel(stringResource(R.string.discovery_checking), severityOf(AppState.InProgress), icon = R.drawable.ic_hourglass_top)
                 if (ui.error != null) NoticePanel(stringResource(ui.error), severityOf(AppState.ActionFailed))
                 ActionButton(
                     stringResource(R.string.discovery_confirm), confirm,
@@ -123,8 +113,8 @@ internal fun AddSourceScreen(ui: AddSourceUi, frame: ScreenFrame, input: (String
             },
             side = {
                 TipPanel(stringResource(R.string.discovery_examples)) {
-                    Example(R.string.discovery_example_name, R.string.discovery_example_name_value)
-                    Example(R.string.discovery_example_address, R.string.discovery_example_address_value)
+                    Fact(stringResource(R.string.discovery_example_name), stringResource(R.string.discovery_example_name_value), TsuyuColors.primary)
+                    Fact(stringResource(R.string.discovery_example_address), stringResource(R.string.discovery_example_address_value), TsuyuColors.primary)
                 }
             },
         )
@@ -132,9 +122,3 @@ internal fun AddSourceScreen(ui: AddSourceUi, frame: ScreenFrame, input: (String
 }
 
 internal val AddSourceControl.key get() = FocusKey("add-source-$name")
-
-@Composable
-private fun Example(label: Int, value: Int) = Column(verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.xs)) {
-    Text(stringResource(label), color = TsuyuColors.muted, style = TsuyuType.labelM)
-    Text(stringResource(value), color = TsuyuColors.primary, style = TsuyuType.bodyL)
-}

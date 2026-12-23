@@ -13,11 +13,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -117,9 +121,9 @@ private fun LayoutCoordinates.shownRows(): IntRange? {
 }
 
 @Composable
-private fun Fact(label: String, value: String) = Column(verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.xs)) {
+internal fun Fact(label: String, value: String, color: Color = TsuyuColors.text) = Column(verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.xs)) {
     Text(label, color = TsuyuColors.muted, style = TsuyuType.labelM)
-    Text(value, color = TsuyuColors.text, style = TsuyuType.bodyL)
+    Text(value, color = color, style = TsuyuType.bodyL)
 }
 
 @Composable
@@ -131,10 +135,12 @@ internal fun DiscoverQrScreen(ui: DiscoverDetailUi, frame: ScreenFrame, dispatch
         Hints(), gone,
     ) { page ->
         val site = stringResource(R.string.discovery_site, page.entry.app.domain)
+        var failed by remember { mutableStateOf(false) }
         Row(horizontalArrangement = Arrangement.spacedBy(TsuyuSpacing.xxl), verticalAlignment = Alignment.CenterVertically) {
-            QrCard(page.entry.app.page.toASCIIString(), site, Modifier.focusKey(focus, qr), dispatcher)
+            QrCard(page.entry.app.page.toASCIIString(), site, Modifier.focusKey(focus, qr), dispatcher) { failed = true }
             Column(Modifier.weight(1f), Arrangement.spacedBy(TsuyuSpacing.l)) {
-                Text(stringResource(R.string.discovery_qr_body), color = TsuyuColors.text, style = TsuyuType.titleM)
+                if (failed) NoticePanel(stringResource(R.string.discovery_qr_error), severityOf(AppState.ActionFailed))
+                else Text(stringResource(R.string.discovery_qr_body), color = TsuyuColors.text, style = TsuyuType.titleM)
                 Text(site, color = TsuyuColors.muted, style = TsuyuType.bodyL)
             }
         }

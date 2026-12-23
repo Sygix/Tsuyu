@@ -5,8 +5,10 @@
 
 package fr.sygix.tsuyu.discovery
 
+import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.discovery.CatalogCategory.PERSONALIZATION
 import fr.sygix.tsuyu.discovery.CatalogCategory.TOOLS
+import fr.sygix.tsuyu.ui.theme.Severity
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -57,11 +59,74 @@ internal class DiscoverPresenterTest {
         val selected = select(content(state), state, TOOLS)
         val problem = ready(all.copy(problem = CatalogProblem.NETWORK))
         val after = DiscoverPresenter.list(problem, selected) as DiscoverUi.Content
-        assertEquals(selected.copy(failure = SourceFailure(official, CatalogProblem.NETWORK, 100, false)), after)
-        val retrying = DiscoverPresenter.list(ready(all.copy(problem = CatalogProblem.NETWORK, loading = true)), after) as DiscoverUi.Content
-        assertEquals(true, retrying.failure?.retrying)
-        val unsaved = content(ready(all, CatalogSource(community, problem = CatalogProblem.NOT_PUBLIC)))
-        assertEquals(SourceFailure(community, CatalogProblem.NOT_PUBLIC, null, false), unsaved.failure)
+        assertEquals(selected.copy(banner = Banner(Phrase.Text(R.string.discovery_saved_shown), saved(100))), after)
+    }
+
+    @Test fun theBannerNamesEverySourceWithoutAListBeforeAnOlderOne() {
+        val third = CatalogRepository.parse("sample/other")!!
+        val old = all.copy(problem = CatalogProblem.NETWORK)
+        val older = source(community, "four").copy(problem = CatalogProblem.TIMEOUT, snapshot = CatalogSnapshot(document("four").apps, 50))
+        val missing = CatalogSource(community, problem = CatalogProblem.NOT_PUBLIC)
+        val alsoMissing = CatalogSource(third, problem = CatalogProblem.TIMEOUT)
+        val savedShown = Phrase.Text(R.string.discovery_saved_shown)
+        fun unavailable(vararg names: Phrase) = Phrase.Text(R.string.discovery_source_unavailable, Phrase.Joined(names.toList(), ", "))
+        listOf(
+            listOf(all) to null,
+            listOf(all.copy(loading = true)) to null,
+            listOf(old) to Banner(savedShown, saved(100)),
+            listOf(old, older) to Banner(savedShown, saved(50)),
+            listOf(old, missing) to Banner(unavailable(Phrase.Name(community.id)), Phrase.Text(R.string.discovery_not_public)),
+            listOf(failed, missing, alsoMissing) to Banner(
+                unavailable(Phrase.Text(R.string.discovery_official_name), Phrase.Name(community.id), Phrase.Name(third.id)),
+                Phrase.Text(R.string.discovery_timeout),
+            ),
+            listOf(old, missing.copy(loading = true)) to Banner(unavailable(Phrase.Name(community.id)), Phrase.Text(R.string.discovery_refreshing)),
+        ).forEach { (sources, banner) -> assertEquals("$sources", banner, DiscoverPresenter.banner(sources)) }
+    }
+
+    @Test fun eachSourceShowsItsStateAndItsLastSavedDate() {
+        val theirs = source(community, "four")
+        val new = CatalogSource(community)
+        listOf(
+            all to SourceStatus(dated(Phrase.Text(R.string.discovery_official_note)), Severity.None),
+            theirs to SourceStatus(dated(Phrase.Text(R.string.discovery_community, Phrase.Name("github.com"))), Severity.None),
+            none to SourceStatus(dated(Phrase.Text(R.string.discovery_empty)), Severity.None),
+            all.copy(loading = true) to SourceStatus(dated(Phrase.Text(R.string.discovery_refreshing)), Severity.None),
+            theirs.copy(problem = CatalogProblem.FEED) to SourceStatus(dated(Phrase.Text(R.string.discovery_feed)), Severity.Attention),
+            theirs.copy(problem = CatalogProblem.FEED, loading = true) to
+                SourceStatus(dated(Phrase.Text(R.string.discovery_refreshing)), Severity.None),
+            failed to SourceStatus(Phrase.Text(R.string.discovery_timeout), Severity.Attention),
+            new.copy(loading = true) to SourceStatus(Phrase.Text(R.string.discovery_refreshing), Severity.None),
+        ).forEach { (source, status) -> assertEquals("$source", status, DiscoverPresenter.status(source)) }
+    }
+
+    @Test fun aRowSaysWhenItsAppComesFromTheCommunity() {
+        val tools = Phrase.Text(R.string.discovery_category_tools)
+        val summary = Phrase.Name("An app for Android TV.")
+        listOf(official to tools, community to Phrase.Text(R.string.discovery_community, tools)).forEach { (repository, source) ->
+            val entry = source(repository, "one").entries.single()
+            assertEquals(Phrase.Joined(listOf(source, summary), " · "), DiscoverPresenter.supporting(entry))
+        }
+    }
+
+    @Test fun retryingAnEmptyListKeepsItsMessageUntilTheAnswer() {
+        val empty = DiscoverPresenter.list(ready(failed))
+        val waiting = DiscoverUi.Empty(CatalogProblem.TIMEOUT, retrying = true)
+        listOf(
+            ready(failed.copy(loading = true)) to waiting,
+            CatalogsState.Reading to waiting,
+            ready(CatalogSource(official)) to waiting,
+            ready(failed.copy(problem = CatalogProblem.NETWORK)) to DiscoverUi.Empty(CatalogProblem.NETWORK),
+        ).forEach { (state, ui) -> assertEquals("$state", ui, DiscoverPresenter.list(state, empty)) }
+        assertEquals(entry("one"), DiscoverPresenter.list(ready(all), waiting, DiscoverFocus.Retry).focus)
+    }
+
+    @Test fun aRestoredAppKeepsFocusWhileItIsStillListed() = listOf(
+        entry("two") to entry("two"), entry("gone") to entry("one"),
+    ).forEach { (restored, focus) ->
+        val loading = DiscoverPresenter.list(CatalogsState.Reading, focus = restored)
+        assertEquals(DiscoverUi.Loading(), loading)
+        assertEquals(focus, DiscoverPresenter.list(ready(all), loading, restored).focus)
     }
 
     @Test fun focusStartsOnTheFirstAppWhateverWasShownBefore() = listOf(
@@ -156,5 +221,7 @@ internal class DiscoverPresenterTest {
     private fun content(state: CatalogsState) = DiscoverPresenter.list(state) as DiscoverUi.Content
     private fun select(content: DiscoverUi.Content, state: CatalogsState, category: CatalogCategory?) =
         DiscoverPresenter.select(content, state, category) as DiscoverUi.Content
+    private fun saved(time: Long) = Phrase.Text(R.string.discovery_last_refresh, Phrase.Moment(time))
+    private fun dated(state: Phrase) = Phrase.Joined(listOf(state, saved(100)), "\n")
     private fun entry(name: String) = DiscoverFocus.Entry(official.entry(name))
 }

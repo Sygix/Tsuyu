@@ -53,4 +53,5 @@
     <string name="discovery_open_error">Die Seite konnte auf diesem Fernseher nicht geöffnet werden. Verwende den QR-Code.</string>
     <string name="discovery_qr">QR-Code anzeigen</string>
     <string name="discovery_qr_body">Scanne diesen Code mit einem Smartphone oder Tablet, um die Seite zu öffnen.</string>
+    <string name="discovery_qr_error">Der QR-Code konnte nicht erstellt werden. Gehe zurück, um die offizielle Seite auf diesem Fernseher zu öffnen.</string>
 </resources>

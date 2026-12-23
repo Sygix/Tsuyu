@@ -7,6 +7,7 @@ package fr.sygix.tsuyu.discovery
 
 import androidx.annotation.StringRes
 import fr.sygix.tsuyu.R
+import fr.sygix.tsuyu.ui.theme.Severity
 
 @get:StringRes
 internal val CatalogCategory.label: Int
@@ -39,23 +40,27 @@ internal data class CategoryChip(val category: CatalogCategory?, val count: Int)
     val label get() = category?.label ?: R.string.discovery_category_all
 }
 
-internal data class SourceFailure(
-    val repository: CatalogRepository,
-    val problem: CatalogProblem,
-    val savedAt: Long?,
-    val retrying: Boolean,
-)
+internal sealed interface Phrase {
+    data class Text(@param:StringRes val id: Int, val value: Phrase? = null) : Phrase
+    data class Name(val value: String) : Phrase
+    data class Moment(val time: Long) : Phrase
+    data class Joined(val parts: List<Phrase>, val separator: String) : Phrase
+}
+
+internal data class Banner(val title: Phrase, val note: Phrase)
+
+internal data class SourceStatus(val note: Phrase, val severity: Severity)
 
 internal sealed interface DiscoverUi {
     val focus: DiscoverFocus?
 
     data class Loading(override val focus: DiscoverFocus? = null) : DiscoverUi
-    data class Empty(val problem: CatalogProblem?, override val focus: DiscoverFocus? = null) : DiscoverUi
+    data class Empty(val problem: CatalogProblem?, val retrying: Boolean = false, override val focus: DiscoverFocus? = null) : DiscoverUi
     data class Content(
         val chips: List<CategoryChip>,
         val category: CatalogCategory?,
         val entries: List<CatalogEntry>,
-        val failure: SourceFailure?,
+        val banner: Banner?,
         override val focus: DiscoverFocus,
     ) : DiscoverUi {
         val total get() = chips.first().count

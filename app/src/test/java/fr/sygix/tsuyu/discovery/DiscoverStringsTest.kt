@@ -5,38 +5,26 @@
 
 package fr.sygix.tsuyu.discovery
 
-import android.content.Context
-import android.content.res.Configuration
-import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.R
-import org.junit.Assert.assertEquals
+import fr.sygix.tsuyu.ui.assertTranslated
+import fr.sygix.tsuyu.ui.localized
+import fr.sygix.tsuyu.ui.translations
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class DiscoverStringsTest {
-    private val shared = setOf("discovery_source", "discovery_site_label", "discovery_community")
+    @Test fun everyTextIsTranslatedWithTheSameArguments() =
+        assertTranslated("discovery_", setOf("discovery_source", "discovery_site_label", "discovery_community"))
 
-    @Test fun everyTextIsTranslatedWithTheSameArguments() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val keys = R.string::class.java.fields.filter { it.name.startsWith("discovery_") }
-        val english = texts(context, "en", keys.map { it.getInt(null) })
-        assertTrue(keys.isNotEmpty())
-        listOf("fr", "de", "es", "it").forEach { language ->
-            texts(context, language, keys.map { it.getInt(null) }).forEachIndexed { index, text ->
-                assertEquals("${keys[index].name} in $language", "%1\$s" in english[index], "%1\$s" in text)
-                if (keys[index].name !in shared) assertTrue("${keys[index].name} in $language", text != english[index])
-            }
-        }
-    }
-
-    private fun texts(context: Context, language: String, keys: List<Int>): List<String> {
-        val localized = context.createConfigurationContext(Configuration().apply { setLocale(Locale.forLanguageTag(language)) })
-        return keys.map(localized::getString)
+    @Test fun theNumberOfAppsAgreesInEveryLanguage() = (translations + "en").forEach { language ->
+        fun count(apps: Int) = localized(language).resources.getQuantityString(R.plurals.discovery_count, apps, apps)
+        listOf(1, 2, 1800).forEach { assertTrue("$it in $language", "$it" in count(it)) }
+        assertNotEquals(language, count(1).replace("1", "2"), count(2))
     }
 }

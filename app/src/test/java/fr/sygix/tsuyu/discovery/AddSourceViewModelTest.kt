@@ -7,9 +7,12 @@ package fr.sygix.tsuyu.discovery
 
 import androidx.lifecycle.ViewModelStore
 import fr.sygix.tsuyu.R
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -65,6 +68,27 @@ internal class AddSourceViewModelTest {
         assertEquals("sample/other", saved.catalogs.value.last().repository.id)
     }
 
+    @Test fun unreadableStorageIsReadAgainThenTheSourceIsAdded() {
+        var reads = 0
+        val failing = object : CatalogStorage by saved {
+            override val catalogs = flow {
+                if (++reads == 1) throw IOException()
+                emitAll(saved.catalogs)
+            }
+        }
+        model(failing) { model ->
+            model.input("sample/other")
+            model.confirm()
+            assertEquals(AddSourceUi("sample/other", error = R.string.discovery_storage, focus = AddSourceControl.CONFIRM, refusals = 1), model.ui.value)
+            assertTrue(requested.isEmpty())
+            runCurrent()
+            model.confirm()
+            runCurrent()
+            assertTrue(model.ui.value.added)
+            assertEquals("sample/other", saved.catalogs.value.last().repository.id)
+        }
+    }
+
     @Test fun leavingDuringTheCheckAddsNothing() = model { model ->
         val pending = CompletableDeferred<CatalogDocument>()
         answer = { pending.await() }
@@ -79,10 +103,10 @@ internal class AddSourceViewModelTest {
         assertEquals(2, saved.catalogs.value.size)
     }
 
-    private fun model(verify: TestScope.(AddSourceViewModel) -> Unit) = runTest {
+    private fun model(storage: CatalogStorage = saved, verify: TestScope.(AddSourceViewModel) -> Unit) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
-            val model = AddSourceViewModel(Catalogs(saved, { requested += it; answer() }, backgroundScope))
+            val model = AddSourceViewModel(Catalogs(storage, { requested += it; answer() }, backgroundScope))
             store.put("add", model)
             runCurrent()
             verify(model)

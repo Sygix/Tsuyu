@@ -53,4 +53,5 @@
     <string name="discovery_open_error">The page could not be opened on this TV. Use the QR code.</string>
     <string name="discovery_qr">Show the QR code</string>
     <string name="discovery_qr_body">Scan this code with a phone or tablet to open the page.</string>
+    <string name="discovery_qr_error">The QR code could not be created. Go back to open the official page on this TV.</string>
 </resources>

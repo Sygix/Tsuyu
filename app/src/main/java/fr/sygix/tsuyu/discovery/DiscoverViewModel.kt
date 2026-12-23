@@ -12,30 +12,30 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-internal class DiscoverViewModel(private val catalogs: Catalogs) : ViewModel() {
-    private val mutable = MutableStateFlow(DiscoverPresenter.list(catalogs.state.value))
+internal class DiscoverViewModel(private val catalogs: Catalogs, restored: DiscoverFocus? = null) : ViewModel() {
+    private val mutable = MutableStateFlow(DiscoverPresenter.list(catalogs.state.value, focus = restored))
+    private var focused = restored
     val ui = mutable.asStateFlow()
 
     init {
         catalogs.open()
-        viewModelScope.launch { catalogs.state.collect { state -> mutable.update { DiscoverPresenter.list(state, it) } } }
+        viewModelScope.launch { catalogs.state.collect { state -> mutable.update { DiscoverPresenter.list(state, it, focused) } } }
     }
 
-    fun retry() {
-        mutable.update { if (it is DiscoverUi.Empty) it.copy(focus = null) else it }
-        catalogs.retry()
+    fun retry() = catalogs.retry()
+
+    fun select(category: CatalogCategory?) {
+        val content = mutable.value as? DiscoverUi.Content ?: return
+        focused = DiscoverFocus.Chip(category)
+        mutable.value = DiscoverPresenter.select(content, catalogs.state.value, category)
     }
 
-    fun select(category: CatalogCategory?) =
-        mutable.update { if (it is DiscoverUi.Content) DiscoverPresenter.select(it, catalogs.state.value, category) else it }
+    fun focused(focus: DiscoverFocus) {
+        if (mutable.value !is DiscoverUi.Loading) focused = focus
+    }
 
-    fun focused(focus: DiscoverFocus) = mutable.update { if (it is DiscoverUi.Content) it.copy(focus = focus) else it }
-
-    fun openingSources() = mutable.update {
-        when (it) {
-            is DiscoverUi.Loading -> it.copy(focus = DiscoverFocus.Sources)
-            is DiscoverUi.Empty -> it.copy(focus = DiscoverFocus.Sources)
-            is DiscoverUi.Content -> it.copy(focus = DiscoverFocus.Sources)
-        }
+    fun openingSources() {
+        focused = DiscoverFocus.Sources
+        mutable.update { DiscoverPresenter.list(catalogs.state.value, it, focused) }
     }
 }

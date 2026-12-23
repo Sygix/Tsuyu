@@ -9,6 +9,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -19,11 +20,14 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
@@ -46,6 +50,7 @@ import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.ui.capture
 import fr.sygix.tsuyu.ui.scaffold.FocusKey
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import java.net.URI
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -74,6 +79,7 @@ internal class DiscoveryScreenTest {
     private val catalogs = Catalogs(storage, { answer() }, scope)
     private val models = ViewModelStore()
     private val opened = mutableListOf<CatalogApp>()
+    private var sourcesOpened = 0
     private var opens by mutableStateOf(true)
     private var height by mutableStateOf(540.dp)
 
@@ -105,6 +111,72 @@ internal class DiscoveryScreenTest {
         answer = { document("one") }
         press(Key.DirectionCenter)
         focused("App one")
+    }
+
+    @Test fun retryStaysFocusedAndInertUntilTheAnswer() {
+        storage.forget()
+        var requests = 0
+        val answers = List(2) { CompletableDeferred<CatalogDocument>() }
+        showList()
+        focused("Réessayer")
+        answer = { answers[requests++].await() }
+        repeat(3) { press(Key.DirectionCenter) }
+        focused("Réessayer")
+        assertEquals(1, requests)
+        assertEquals(0, sourcesOpened)
+        answers[0].completeExceptionally(CatalogException(CatalogProblem.TIMEOUT))
+        compose.onNodeWithText("GitHub n’a pas répondu à temps. Réessayez.").assertExists()
+        focused("Réessayer")
+        press(Key.DirectionCenter)
+        answers[1].complete(document("one"))
+        focused("App one")
+        assertEquals(0, sourcesOpened)
+    }
+
+    @Test fun aLongListComposesOnlyWhatIsNearAndFollowsTheFocus() {
+        storage.put(official, document(*names(200)))
+        showList()
+        repeat(40) { press(Key.DirectionDown) }
+        focused("App n41")
+        assertTrue(compose.onAllNodesWithTag("app-row").fetchSemanticsNodes().size < 20)
+        repeat(41) { press(Key.DirectionUp) }
+        focused("Toutes")
+    }
+
+    @Test fun aRestoredAppFarInTheListTakesFocusOnceTheListArrives() {
+        storage.forget()
+        val list = CompletableDeferred<CatalogDocument>()
+        answer = { list.await() }
+        showList(restoredEntry(DiscoverFocus.Entry(official.entry("n150")).key))
+        focused("Gérer les sources")
+        list.complete(document(*names(200)))
+        focused("App n150")
+        press(Key.DirectionUp)
+        focused("App n149")
+    }
+
+    @Test fun chipsMoveWithoutWrappingAndUpReturnsToTheSelectedOne() {
+        showList()
+        press(Key.DirectionUp)
+        focused("Toutes")
+        listOf("Personnalisation", "Outils", "Gérer les sources", "Gérer les sources").forEach {
+            press(Key.DirectionRight)
+            focused(it)
+        }
+        listOf("Outils", "Personnalisation").forEach {
+            press(Key.DirectionLeft)
+            focused(it)
+        }
+        press(Key.DirectionCenter)
+        press(Key.DirectionRight)
+        press(Key.DirectionDown)
+        focused("App two")
+        press(Key.DirectionUp)
+        focused("Personnalisation")
+        press(Key.DirectionLeft)
+        focused("Toutes")
+        press(Key.DirectionLeft)
+        compose.onNode(isFocused() and hasTestTag("rail-item")).assertExists()
     }
 
     @Test fun aChipFiltersTheListAndDownReachesItsFirstApp() {
@@ -251,9 +323,47 @@ internal class DiscoveryScreenTest {
         }
     }
 
+    @Test fun longContentInLargeTextIsReadableInTheList() {
+        val app = longApp()
+        showList(scale = 1.4f)
+        press(Key.DirectionDown)
+        focused(app.name)
+        readThrough(app.name, "Communautaire · Outils · ${app.summary}")
+    }
+
+    @Test fun longContentInLargeTextIsReadableBeforeItsPageOpens() {
+        val app = longApp()
+        showDetail(community.entry("long"), 1.4f)
+        pressOpen()
+        compose.onNodeWithTag("discover-identity").assertIsFocused()
+        assertTrue(opened.isEmpty())
+        readThrough(
+            app.name, app.summary, "Communautaire · ${community.id}", app.domain,
+            "La compatibilité est indiquée par la personne qui publie la source.",
+        )
+        press(Key.DirectionRight)
+        pressOpen()
+        assertEquals(app, opened.single())
+    }
+
+    @Test fun longContentInLargeTextIsReadableNextToTheQrCode() {
+        val app = longApp()
+        showQr(community.entry("long"), 1.4f)
+        readThrough(app.name, "Scannez ce code avec un téléphone ou une tablette pour ouvrir la page.", "Site\u00A0: ${app.domain}")
+    }
+
+    @Test fun aQrCodeThatCannotBeCreatedSaysSo() {
+        val app = document("one").apps.single().copy(page = URI("https://example.org/" + "a".repeat(3000)))
+        compose.setContent {
+            DiscoverQrScreen(DiscoverDetailUi.Page(CatalogEntry(official, app), false, false), frame(DiscoverList), Dispatchers.Unconfined) {}
+        }
+        compose.onNodeWithTag("qr-card").assertIsFocused()
+        compose.onNodeWithText("Impossible de créer le QR code.", substring = true).assertExists()
+        compose.onNodeWithText("Scannez ce code", substring = true).assertDoesNotExist()
+    }
+
     @Test fun theQrPageFocusesTheCodeAndNamesTheSite() {
-        val model = model(DiscoverDetailViewModel(official.entry("one"), catalogs))
-        compose.setContent { DiscoverQrScreen(model.ui.collectAsState().value, frame(DiscoverDetail(official.entry("one"))), Dispatchers.Unconfined) {} }
+        showQr(official.entry("one"))
         compose.onNodeWithTag("qr-card").assertIsFocused()
         compose.onNodeWithText("Site\u00A0: example.org").assertExists()
         val code = compose.onNodeWithTag("qr-image", useUnmergedTree = true).captureToImage().asAndroidBitmap()
@@ -289,6 +399,10 @@ internal class DiscoveryScreenTest {
         compose.onNodeWithText(community.id).assertDoesNotExist()
         focused("Actualiser")
         compose.capture("DISC.19")
+        storage.put(community, document("four"))
+        compose.onNodeWithText(community.id).assertExists()
+        focused("Actualiser")
+        compose.onNodeWithText("Retirer cette source").assertIsNotFocused()
     }
 
     @Test fun anInvalidSourceFocusesTheFieldAndAValidOneCloses() {
@@ -316,18 +430,57 @@ internal class DiscoveryScreenTest {
         assertEquals(1, closed)
     }
 
-    private fun showList() {
-        val model = model(DiscoverViewModel(catalogs))
-        compose.setContent { DiscoverScreen(model.ui.collectAsState().value, frame(Home), model, {}, {}) }
+    private fun showList(restored: DiscoverFocus? = null, scale: Float = 1f) {
+        val model = model(DiscoverViewModel(catalogs, restored))
+        show(scale) { DiscoverScreen(model.ui.collectAsState().value, frame(Home), model, {}, { sourcesOpened++ }) }
+    }
+
+    private fun showQr(id: String, scale: Float = 1f) {
+        val model = model(DiscoverDetailViewModel(id, catalogs))
+        show(scale) { DiscoverQrScreen(model.ui.collectAsState().value, frame(DiscoverDetail(id)), Dispatchers.Unconfined) {} }
+    }
+
+    private fun show(scale: Float, content: @Composable () -> Unit) = compose.setContent {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale), content)
+    }
+
+    private fun names(count: Int) = Array(count) { "n${it + 1}" }
+
+    private fun longApp(): CatalogApp {
+        val host = List(3) { "a".repeat(62) }.joinToString(".") + ".example.org"
+        val record = """{"packageName":"org.example.long","name":"${"Title ".repeat(13)}","summary":"${"Long summary ".repeat(20)}","url":"https://$host/project","category":"tools"}"""
+        val text = """{"schemaVersion":1,"apps":[$record]}"""
+        storage.put(official, document("one"))
+        storage.put(community, CatalogDocument(text, CatalogFeed.parse(text)))
+        return CatalogFeed.parse(text).single()
+    }
+
+    private fun readThrough(vararg texts: String) {
+        val seen = texts.associateWith { mutableSetOf<Int>() }
+        val heights = mutableMapOf<String, Int>()
+        fun look() = seen.forEach { (text, rows) ->
+            compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.let {
+                heights[text] = it.size.height
+                val top = it.positionInRoot.y
+                rows += (it.boundsInRoot.top - top).roundToInt() until (it.boundsInRoot.bottom - top).roundToInt()
+            }
+        }
+        look()
+        listOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionUp).forEach { key ->
+            repeat(12) {
+                press(key)
+                compose.waitForIdle()
+                look()
+            }
+        }
+        seen.forEach { (text, rows) -> assertEquals(text, heights[text], rows.size) }
     }
 
     private fun showDetail(id: String, scale: Float = 1f) {
         val model = model(DiscoverDetailViewModel(id, catalogs))
-        compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
-                Box(Modifier.height(height)) {
-                    DiscoverDetailScreen(model.ui.collectAsState().value, frame(DiscoverList), model, { opened += it; opens }, {}, {})
-                }
+        show(scale) {
+            Box(Modifier.height(height)) {
+                DiscoverDetailScreen(model.ui.collectAsState().value, frame(DiscoverList), model, { opened += it; opens }, {}, {})
             }
         }
     }
