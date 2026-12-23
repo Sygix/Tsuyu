@@ -2,7 +2,7 @@
 
 ## Status
 
-12 implementation tasks are verified: 2.1–2.4, 3.1, 3.3, 3.5, 4.1, 4.3 and 4.5–4.7. Task 4.4 is partially verified: the 0.5.0 GitHub release published successfully, but the complete Play run and workflow failure matrix are still open. Open: 2.5 (Compose navigation tests per variant), 3.2, 3.4 and 3.6 (runtime transitions), 4.2 (split delivery), the reproducibility, submission and community tasks of groups 5–7.
+All tasks of this change are verified: 2.1 to 2.4, 3.1, 3.3, 3.5, 4.1, 4.3, 4.5 to 4.7 and 5.1. Every pull request that changes the build, and every push to main, builds both variants without signing inputs, and `scripts/test-artifacts.sh` rejects them if they carry a signature. The runtime transitions, the split delivery, the failure cases of the release workflows and the publication work moved to `store-publication`.
 
 ## Results
 
