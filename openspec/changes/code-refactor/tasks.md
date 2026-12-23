@@ -84,8 +84,8 @@ All boxes are implementation work, not work done by the specification PR. No tas
 
 ## 13. Integration
 
-- [ ] 13.1 Run the OpenSpec verify workflow on this change and `openspec validate --all --strict`. Done when both pass and the PR lists the result.
-- [ ] 13.2 Build `./gradlew assembleRelease` for both variants and repeat 4.5, 5.3, 7.4 and 10.5 on the final commit on the TCL Google TV running Android 14 or the emulator, plus a standalone self-update from v0.8.0. Done when every check matches v0.8.0, recorded in the PR.
+- [x] 13.1 Run the OpenSpec verify workflow on this change and `openspec validate --all --strict`. Done when both pass and the PR lists the result. Both pass; the result is in the archiving PR.
+- [x] 13.2 Build `./gradlew assembleRelease` for both variants and repeat 4.5, 5.3, 7.4 and 10.5 on the final commit on the TCL Google TV running Android 14 or the emulator, plus a standalone self-update from v0.8.0. Done when every check matches v0.8.0, recorded in the PR. Verified on the Android TV emulators at the last code commit of the refactor (Android 14, and Android 9 for the in-app update from v0.8.0); recorded in PR #71.
 
 ## Workflow follow-up
 
