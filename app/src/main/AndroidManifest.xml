@@ -55,6 +55,7 @@
             android:name=".access.AccessActivity"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
+            android:launchMode="singleTop"
             android:taskAffinity=""
             android:excludeFromRecents="true" />
         <activity

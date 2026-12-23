@@ -16,6 +16,7 @@ object TsuyuMotion {
     const val NAVIGATION_MILLIS = 250
     const val MASCOT_REACTION_MILLIS = 900
     const val MASCOT_GESTURE_MILLIS = 600
+    const val READING_MILLIS = 600
     const val LOADING_TURN_MILLIS = 1_200
     val mascotRestMillis = 20_000L..40_000L
     val easing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)

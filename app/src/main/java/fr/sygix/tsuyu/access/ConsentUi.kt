@@ -28,4 +28,5 @@ enum class ConsentFailure(@param:StringRes val title: Int, @param:StringRes val 
     CONNECTION_UNAVAILABLE(R.string.consent_connection_title, R.string.consent_ask_again_body),
     OWNER_UNVERIFIED(R.string.consent_unverified_title, R.string.consent_unverified_body),
     UNAVAILABLE(R.string.consent_unavailable_title, R.string.consent_unavailable_body),
+    UNCONFIRMED(R.string.consent_unconfirmed_title, R.string.consent_unconfirmed_body),
 }

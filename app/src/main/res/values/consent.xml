@@ -3,6 +3,7 @@
     <string name="consent_title">Allow this access?</string>
     <string name="consent_body">This app will be able to act on your TV with the same rights as Tsuyu. Only allow apps you trust.</string>
     <string name="consent_group">These apps share access: allowing or removing it affects the whole group.</string>
+    <string name="consent_group_count">These %1$d apps share access: allowing or removing it affects the whole group.</string>
     <string name="consent_always">Always allow</string>
     <string name="consent_until_disconnect">Until the app disconnects</string>
     <string name="consent_until_stop">Until Tsuyu stops</string>
@@ -19,5 +20,7 @@
     <string name="consent_unverified_body">Tsuyu could not tell which app is asking. Nothing was saved. Return to the app and ask again.</string>
     <string name="consent_unavailable_title">Request could not be handled</string>
     <string name="consent_unavailable_body">Close this screen, check that Tsuyu is active, then ask again from the app.</string>
+    <string name="consent_unconfirmed_title">Answer not confirmed</string>
+    <string name="consent_unconfirmed_body">Your choice may have been saved. Check in “Apps” before asking again.</string>
     <string name="consent_hint_back">Return to the app</string>
 </resources>

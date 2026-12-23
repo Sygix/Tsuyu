@@ -39,7 +39,7 @@ class ConsentViewModel(
 
     init {
         viewModelScope.launch { ended.collect { if (it.token == token) fail(failureFor(it.outcome)) } }
-        viewModelScope.launch { serverUpdates.drop(1).collect { fail(ConsentFailure.UNAVAILABLE) } }
+        viewModelScope.launch { serverUpdates.drop(1).collect { fail(if (answer?.isActive == true) ConsentFailure.UNCONFIRMED else ConsentFailure.UNAVAILABLE) } }
         viewModelScope.launch {
             bounded(LOOKUP_TIMEOUT_MS, "Request lookup failed") { load() }
                 .onSuccess { loaded ->
@@ -58,7 +58,7 @@ class ConsentViewModel(
             }.onSuccess { outcome ->
                 if (outcome == ConsentOutcome.ACCEPTED) mutable.value = ConsentUi.Finished
                 else fail(failureFor(outcome, choice))
-            }.onFailure { fail(ConsentFailure.UNAVAILABLE) }
+            }.onFailure { fail(ConsentFailure.UNCONFIRMED) }
         }
     }
 
@@ -92,7 +92,7 @@ class ConsentViewModel(
         ConsentOutcome.EXPIRED -> ConsentFailure.EXPIRED
         ConsentOutcome.OWNER_UNVERIFIED ->
             if (choice == ConsentChoice.CONNECTION) ConsentFailure.CONNECTION_UNAVAILABLE else ConsentFailure.OWNER_UNVERIFIED
-        else -> ConsentFailure.UNAVAILABLE
+        else -> if (choice == null) ConsentFailure.UNAVAILABLE else ConsentFailure.UNCONFIRMED
     }
 
     private suspend fun <T> bounded(timeout: Long, failureMessage: String, block: () -> T): Result<T> =

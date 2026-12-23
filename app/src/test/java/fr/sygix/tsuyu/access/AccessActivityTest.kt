@@ -7,7 +7,9 @@ package fr.sygix.tsuyu.access
 
 import android.Manifest
 import android.app.Application
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -61,6 +63,32 @@ class AccessActivityTest {
         shadowOf(Looper.getMainLooper()).idle()
         LocalizedActivity::class.java.getDeclaredMethod("onLanguageGateBack").apply { isAccessible = true }.invoke(screen.get())
         assertEquals("pending" to ConsentChoice.DISMISS, decisions.poll(5, TimeUnit.SECONDS))
+        assertTrue(decisions.isEmpty())
+    }
+
+    @Test fun aNewRequestReplacesTheOldOneWhichIsDismissedAndNeverAnswered() {
+        val decisions = LinkedBlockingQueue<Pair<String, ConsentChoice>>()
+        TsuyuGraph.get(application).broker.connectReadyServer(object : TestServerStub() {
+            override fun getRequest(token: String): Bundle { answered.await(); return Bundle() }
+            override fun chooseAccess(token: String, choice: Int): Int {
+                decisions += token to ConsentChoice.fromWire(choice)
+                return ConsentOutcome.ACCEPTED.wire
+            }
+        })
+        val next = Intent(application, AccessActivity::class.java).putExtra("request", "next")
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, application.packageManager.getActivityInfo(ComponentName(application, AccessActivity::class.java), 0).launchMode)
+        screen.setup()
+        shadowOf(Looper.getMainLooper()).idle()
+        screen.pause().stop().newIntent(next).start().resume()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("pending" to ConsentChoice.DISMISS, decisions.poll(5, TimeUnit.SECONDS))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(screen.get().isFinishing)
+        screen.newIntent(next)
+        LocalizedActivity::class.java.getDeclaredMethod("onLanguageGateBack").apply { isAccessible = true }.invoke(screen.get())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(screen.get().isFinishing)
+        assertEquals("next" to ConsentChoice.DISMISS, decisions.poll(5, TimeUnit.SECONDS))
         assertTrue(decisions.isEmpty())
     }
 }

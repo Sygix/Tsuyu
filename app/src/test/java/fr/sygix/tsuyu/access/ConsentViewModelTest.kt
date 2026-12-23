@@ -173,6 +173,51 @@ class ConsentViewModelTest {
         } finally { store.clear(); Dispatchers.resetMain() }
     }
 
+    @Test fun anAnswerThatIsNotConfirmedSendsToTheApplicationsListWhateverHappened() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val stores = mutableListOf<ViewModelStore>()
+        val sent = mutableListOf<Int>()
+        class Case(val name: String, val outcome: ConsentOutcome, val answered: Boolean = false, val restarted: Boolean = false)
+        try {
+            for (case in listOf(
+                Case("timeout", ConsentOutcome.ACCEPTED),
+                Case("failed commit", ConsentOutcome.FAILED, answered = true),
+                Case("service replaced", ConsentOutcome.ACCEPTED, restarted = true),
+            )) {
+                sent.clear()
+                val server = object : TestServerStub() {
+                    override fun getRequest(token: String) = android.os.Bundle().apply {
+                        putInt("uid", 10001)
+                        putStringArrayList("packages", arrayListOf("client"))
+                    }
+                    override fun chooseAccess(token: String, choice: Int) = case.outcome.wire.also { sent += choice }
+                }
+                val io = object : BoundedIo() {
+                    override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T =
+                        kotlinx.coroutines.withTimeout(timeout) {
+                            block().also { if (sent.isNotEmpty() && !case.answered) kotlinx.coroutines.awaitCancellation() }
+                        }
+                }
+                val updates = kotlinx.coroutines.flow.MutableStateFlow<ITsuyuServer?>(server)
+                val model = ConsentViewModel(
+                    ApplicationProvider.getApplicationContext<android.content.Context>().packageManager, { server }, "pending", io, serverUpdates = updates,
+                )
+                stores += ViewModelStore().apply { put("access", model) }
+                runCurrent()
+                model.choose(ConsentChoice.PERMANENT)
+                runCurrent()
+                if (case.restarted) {
+                    updates.value = null
+                    runCurrent()
+                    assertEquals(case.name, ConsentUi.Failed(ConsentFailure.UNCONFIRMED), model.ui.value)
+                }
+                advanceUntilIdle()
+                assertEquals(case.name, ConsentUi.Failed(ConsentFailure.UNCONFIRMED), model.ui.value)
+                assertEquals(case.name, listOf(ConsentChoice.PERMANENT.wire), sent)
+            }
+        } finally { stores.forEach { it.clear() }; Dispatchers.resetMain() }
+    }
+
     @Test fun eachTileSendsItsOwnChoiceAndEndsTheRequest() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()

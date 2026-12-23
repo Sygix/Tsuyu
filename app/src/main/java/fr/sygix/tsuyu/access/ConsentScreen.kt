@@ -5,25 +5,19 @@
 
 package fr.sygix.tsuyu.access
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.host.Section
@@ -49,12 +43,18 @@ import fr.sygix.tsuyu.ui.theme.TsuyuShapes
 import fr.sygix.tsuyu.ui.theme.TsuyuSpacing
 import fr.sygix.tsuyu.ui.theme.TsuyuType
 
+private const val LARGE_TEXT = 1.1f
 private val Close = FocusKey("close")
 private val ConsentTile.key get() = FocusKey(name)
-private val confirmKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Spacebar)
 
 @Composable
-fun ConsentScreen(ui: ConsentUi, choose: (ConsentChoice) -> Unit, close: () -> Unit) {
+fun ConsentScreen(
+    ui: ConsentUi,
+    choose: (ConsentChoice) -> Unit,
+    close: () -> Unit,
+    request: String = "",
+    now: () -> Long = SystemClock::uptimeMillis,
+) = key(request) {
     BackHandler(onBack = close)
     val frame = remember(close) { ScreenFrame(Section.APPLICATIONS, onBack = close) }
     val focus = rememberScreenFocus(frame, when (ui) {
@@ -71,7 +71,7 @@ fun ConsentScreen(ui: ConsentUi, choose: (ConsentChoice) -> Unit, close: () -> U
     TsuyuScaffold(frame, focus, title = null, hints, chrome = Chrome.Dimmed) {
         when (ui) {
             ConsentUi.Loading -> Text(stringResource(R.string.consent_loading), color = TsuyuColors.muted, style = TsuyuType.bodyL)
-            is ConsentUi.Asking -> Question(ui.apps, focus, choose)
+            is ConsentUi.Asking -> Question(ui.apps, focus, choose, now)
             is ConsentUi.Failed -> Failure(ui.failure, focus, close)
             ConsentUi.Finished -> Unit
         }
@@ -79,19 +79,18 @@ fun ConsentScreen(ui: ConsentUi, choose: (ConsentChoice) -> Unit, close: () -> U
 }
 
 @Composable
-private fun Question(apps: List<AccessApp>, focus: ScreenFocus, choose: (ConsentChoice) -> Unit) {
-    IdentityCard(
-        stringResource(R.string.consent_title), stringResource(R.string.consent_body), apps.map { it.name to it.icon },
-        stringResource(R.string.consent_group).takeIf { apps.size > 1 },
-    )
-    ActionGrid(ConsentTile.entries, Modifier.padding(top = TsuyuSpacing.xl).onlyPressesStartedHere()) { tile, modifier ->
+private fun Question(apps: List<AccessApp>, focus: ScreenFocus, choose: (ConsentChoice) -> Unit, now: () -> Long) {
+    val gate = rememberPressGate(now)
+    val tight = LocalDensity.current.fontScale > LARGE_TEXT
+    IdentityCard(stringResource(R.string.consent_title), stringResource(R.string.consent_body), apps, tight)
+    ActionGrid(ConsentTile.entries, Modifier.padding(top = if (tight) 0.dp else TsuyuSpacing.xl).pressesThrough(gate)) { tile, modifier ->
         val (icon, tone) = when (tile) {
             ConsentTile.ALWAYS -> R.drawable.ic_verified_user to Tone.Primary
             ConsentTile.UNTIL_DISCONNECT -> R.drawable.ic_schedule to Tone.Mint
             ConsentTile.UNTIL_STOP -> R.drawable.ic_timer to Tone.Lilac
             ConsentTile.REFUSE -> R.drawable.ic_block to Tone.Error
         }
-        ActionTile(stringResource(tile.label), { choose(tile.choice) }, icon, modifier.focusKey(focus, tile.key), stringResource(tile.effect), tone)
+        ActionTile(stringResource(tile.label), { if (gate.open) choose(tile.choice) }, icon, modifier.focusKey(focus, tile.key), stringResource(tile.effect), tone)
     }
 }
 
@@ -102,6 +101,7 @@ private fun Failure(failure: ConsentFailure, focus: ScreenFocus, close: () -> Un
             ConsentFailure.EXPIRED -> LargeBadge(R.drawable.ic_timer_off, Tone.Sun)
             ConsentFailure.CONNECTION_UNAVAILABLE -> LargeBadge(R.drawable.ic_link_off, Tone.Peach, TsuyuShapes.cookie6)
             ConsentFailure.OWNER_UNVERIFIED -> LargeBadge(R.drawable.ic_gpp_maybe, Tone.Peach, TsuyuShapes.cookie9)
+            ConsentFailure.UNCONFIRMED -> LargeBadge(R.drawable.ic_help, Tone.Sun)
             ConsentFailure.UNAVAILABLE -> LargeBadge(R.drawable.ic_error, Tone.Error)
         }
     }) {
@@ -109,22 +109,5 @@ private fun Failure(failure: ConsentFailure, focus: ScreenFocus, close: () -> Un
         Text(stringResource(failure.body), color = TsuyuColors.muted, style = TsuyuType.bodyL)
         Spacer(Modifier.height(TsuyuSpacing.xs))
         ActionButton(stringResource(R.string.consent_close), close, Modifier.width(ActionWidth).focusKey(focus, Close), icon = R.drawable.ic_close)
-    }
-}
-
-@Composable
-private fun Modifier.onlyPressesStartedHere(): Modifier {
-    var shown by remember { mutableStateOf(false) }
-    var started by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        shown = true
-    }
-    return onPreviewKeyEvent { event ->
-        if (event.key !in confirmKeys) return@onPreviewKeyEvent false
-        if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) started = shown
-        val ignored = !started
-        if (event.type == KeyEventType.KeyUp) started = false
-        ignored
     }
 }
