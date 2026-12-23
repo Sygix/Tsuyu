@@ -223,7 +223,7 @@ internal class DiscoveryScreenTest {
         var shown by mutableStateOf(true)
         var restored: FocusKey? = null
         compose.setContent {
-            if (shown) DiscoverScreen(model.ui.collectAsState().value, frame(Home, restored), model, { shown = false }, {})
+            if (shown) DiscoverScreen(model.ui.collectAsState().value, frame(Home, restored), model::focused, model::select, model::retry, { shown = false }, {})
         }
         press(Key.DirectionUp)
         press(Key.DirectionRight)
@@ -369,7 +369,7 @@ internal class DiscoveryScreenTest {
     @Test fun aQrCodeThatCannotBeCreatedSaysSo() {
         val app = document("one").apps.single().copy(page = URI("https://example.org/" + "a".repeat(3000)))
         compose.setContent {
-            DiscoverQrScreen(DiscoverDetailUi.Page(CatalogEntry(official, app), false, false), frame(DiscoverList), Dispatchers.Unconfined) {}
+            DiscoverQrScreen(DiscoverDetailUi.Page(CatalogEntry(official, app), false, false), frame(DiscoverList), Dispatchers.Unconfined)
         }
         compose.onNodeWithTag("qr-card").assertIsFocused()
         compose.onNodeWithText("Impossible de créer le QR code.", substring = true).assertExists()
@@ -403,7 +403,7 @@ internal class DiscoveryScreenTest {
 
     @Test fun removingASourceReturnsToTheRefreshOfTheOneLeft() {
         val model = model(SourcesViewModel(catalogs))
-        compose.setContent { SourcesScreen(model.ui.collectAsState().value, frame(DiscoverList), model) {} }
+        compose.setContent { SourcesScreen(model.ui.collectAsState().value, frame(DiscoverList), model::focused, model::retry, model::refresh, model::remove) {} }
         focused("Actualiser")
         compose.capture("DISC.11")
         press(Key.DirectionDown)
@@ -421,9 +421,8 @@ internal class DiscoveryScreenTest {
 
     @Test fun anInvalidSourceFocusesTheFieldAndAValidOneCloses() {
         val model = model(AddSourceViewModel(catalogs))
-        var closed = 0
         compose.setContent {
-            AddSourceScreen(model.ui.collectAsState().value, frame(DiscoverSources), model::input, model::confirm) { closed++ }
+            AddSourceScreen(model.ui.collectAsState().value, frame(DiscoverSources), model::input, model::confirm)
         }
         compose.capture("DISC.18")
         repeat(2) {
@@ -441,17 +440,17 @@ internal class DiscoveryScreenTest {
         answer = { document("five") }
         press(Key.DirectionCenter)
         compose.waitForIdle()
-        assertEquals(1, closed)
+        assertTrue(model.ui.value.added)
     }
 
     private fun showList(restored: DiscoverFocus? = null, scale: Float = 1f) {
         val model = model(DiscoverViewModel(catalogs, restored))
-        show(scale) { DiscoverScreen(model.ui.collectAsState().value, frame(Home), model, {}, { sourcesOpened++ }) }
+        show(scale) { DiscoverScreen(model.ui.collectAsState().value, frame(Home), model::focused, model::select, model::retry, {}, { sourcesOpened++ }) }
     }
 
     private fun showQr(id: String, scale: Float = 1f) {
         val model = model(DiscoverDetailViewModel(id, catalogs))
-        show(scale) { DiscoverQrScreen(model.ui.collectAsState().value, frame(DiscoverDetail(id)), Dispatchers.Unconfined) {} }
+        show(scale) { DiscoverQrScreen(model.ui.collectAsState().value, frame(DiscoverDetail(id)), Dispatchers.Unconfined) }
     }
 
     private fun show(scale: Float, content: @Composable () -> Unit) = compose.setContent {
@@ -494,7 +493,7 @@ internal class DiscoveryScreenTest {
         val model = model(DiscoverDetailViewModel(id, catalogs))
         show(scale) {
             Box(Modifier.height(height)) {
-                DiscoverDetailScreen(model.ui.collectAsState().value, frame(DiscoverList), model, { opened += it; opens }, {}, {})
+                DiscoverDetailScreen(model.ui.collectAsState().value, frame(DiscoverList), model::identityVisible, { model.open { opened += it; opens } }, {})
             }
         }
     }

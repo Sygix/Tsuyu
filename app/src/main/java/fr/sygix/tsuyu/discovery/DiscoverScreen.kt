@@ -74,7 +74,9 @@ private val DiscoverUi.main
 internal fun DiscoverScreen(
     ui: DiscoverUi,
     frame: ScreenFrame,
-    model: DiscoverViewModel,
+    onFocus: (DiscoverFocus) -> Unit,
+    onSelect: (CatalogCategory?) -> Unit,
+    onRetry: () -> Unit,
     openEntry: (String) -> Unit,
     openSources: () -> Unit,
 ) {
@@ -82,7 +84,7 @@ internal fun DiscoverScreen(
     val content = ui as? DiscoverUi.Content
     val chips = remember { DiscoverPresenter.categories.map { DiscoverFocus.Chip(it).key } }
     val onChips by remember { derivedStateOf { focus.current in chips } }
-    @Composable fun Modifier.tracked(control: DiscoverFocus) = focusKey(focus, control.key).onFocusChanged { if (it.hasFocus) model.focused(control) }
+    @Composable fun Modifier.tracked(control: DiscoverFocus) = focusKey(focus, control.key).onFocusChanged { if (it.hasFocus) onFocus(control) }
     TsuyuScaffold(
         frame, focus, stringResource(R.string.discovery_title), Hints(stringResource(R.string.hint_choose), horizontal = onChips),
         subtitle = content?.let { pluralStringResource(R.plurals.discovery_count, it.total, it.total) } ?: stringResource(R.string.discovery_subtitle),
@@ -106,23 +108,19 @@ internal fun DiscoverScreen(
             ) {
                 content?.chips?.forEach { chip ->
                     FilterChip(
-                        stringResource(chip.label), chip.category == content.category, { model.select(chip.category) },
+                        stringResource(chip.label), chip.category == content.category, { onSelect(chip.category) },
                         Modifier.tracked(DiscoverFocus.Chip(chip.category)).then(if (chip.category == content.category) Modifier.focusRequester(selected) else Modifier), chip.count,
                     )
                 }
             }
             ActionButton(
-                stringResource(R.string.discovery_sources),
-                {
-                    model.openingSources()
-                    openSources()
-                },
-                Modifier.focusKey(focus, ui.sourcesKey).onFocusChanged { if (it.hasFocus) model.focused(DiscoverFocus.Sources) },
+                stringResource(R.string.discovery_sources), openSources,
+                Modifier.focusKey(focus, ui.sourcesKey).onFocusChanged { if (it.hasFocus) onFocus(DiscoverFocus.Sources) },
                 ActionVariant.Text, R.drawable.ic_tune,
             )
         }
         val retry: @Composable () -> Unit = {
-            ActionButton(stringResource(R.string.discovery_retry), model::retry, Modifier.tracked(DiscoverFocus.Retry), icon = R.drawable.ic_refresh)
+            ActionButton(stringResource(R.string.discovery_retry), onRetry, Modifier.tracked(DiscoverFocus.Retry), icon = R.drawable.ic_refresh)
         }
         when (ui) {
             is DiscoverUi.Loading -> ScreenMessage(

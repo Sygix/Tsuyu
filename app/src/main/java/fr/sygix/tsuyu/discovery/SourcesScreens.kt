@@ -41,9 +41,17 @@ internal val SourcesFocus.key
     }
 
 @Composable
-internal fun SourcesScreen(ui: SourcesUi, frame: ScreenFrame, model: SourcesViewModel, openAdd: () -> Unit) {
+internal fun SourcesScreen(
+    ui: SourcesUi,
+    frame: ScreenFrame,
+    onFocus: (SourcesFocus) -> Unit,
+    onRetry: () -> Unit,
+    onRefresh: (CatalogRepository) -> Unit,
+    onRemove: (CatalogRepository) -> Unit,
+    openAdd: () -> Unit,
+) {
     val focus = rememberScreenFocus(frame, ((ui as? SourcesUi.Content)?.focus ?: SourcesFocus.Retry).key)
-    fun Modifier.tracked(control: SourcesFocus) = onFocusChanged { if (it.hasFocus) model.focused(control) }
+    fun Modifier.tracked(control: SourcesFocus) = onFocusChanged { if (it.hasFocus) onFocus(control) }
     TsuyuScaffold(
         frame, focus, stringResource(R.string.discovery_sources),
         Hints(stringResource(R.string.hint_choose)), subtitle = stringResource(R.string.discovery_sources_body),
@@ -52,12 +60,12 @@ internal fun SourcesScreen(ui: SourcesUi, frame: ScreenFrame, model: SourcesView
             SourcesUi.Loading -> ScreenMessage(stringResource(R.string.discovery_loading), visual = { LoadingVisual() })
             SourcesUi.Unavailable -> ScreenMessage(stringResource(R.string.discovery_storage)) {
                 ActionButton(
-                    stringResource(R.string.discovery_retry), model::retry,
+                    stringResource(R.string.discovery_retry), onRetry,
                     Modifier.focusKey(focus, SourcesFocus.Retry.key), icon = R.drawable.ic_refresh,
                 )
             }
             is SourcesUi.Content -> {
-                ui.sources.forEach { source -> key(source.repository) { SourceRow(source, DiscoverPresenter.status(source), model) { focusKey(focus, it.key, returns = it !is SourcesFocus.Remove).tracked(it) } } }
+                ui.sources.forEach { source -> key(source.repository) { SourceRow(source, DiscoverPresenter.status(source), onRefresh, onRemove) { focusKey(focus, it.key, returns = it !is SourcesFocus.Remove).tracked(it) } } }
                 ActionButton(
                     stringResource(R.string.discovery_add), openAdd,
                     Modifier.focusKey(focus, SourcesFocus.Add.key).tracked(SourcesFocus.Add), icon = R.drawable.ic_add,
@@ -71,7 +79,8 @@ internal fun SourcesScreen(ui: SourcesUi, frame: ScreenFrame, model: SourcesView
 private fun SourceRow(
     source: CatalogSource,
     status: SourceStatus,
-    model: SourcesViewModel,
+    onRefresh: (CatalogRepository) -> Unit,
+    onRemove: (CatalogRepository) -> Unit,
     control: @Composable Modifier.(SourcesFocus) -> Modifier,
 ) = PanelRow(
     DiscoverPresenter.name(source.repository).text(), status.note.text(),
@@ -80,19 +89,18 @@ private fun SourceRow(
     severity = status.severity,
 ) {
     ActionButton(
-        stringResource(R.string.discovery_refresh), { model.refresh(source.repository) },
+        stringResource(R.string.discovery_refresh), { onRefresh(source.repository) },
         Modifier.control(SourcesFocus.Refresh(source.repository)), icon = R.drawable.ic_refresh,
     )
     if (!source.official) ActionButton(
-        stringResource(R.string.discovery_remove), { model.remove(source.repository) },
+        stringResource(R.string.discovery_remove), { onRemove(source.repository) },
         Modifier.control(SourcesFocus.Remove(source.repository)), ActionVariant.Danger, R.drawable.ic_delete,
     )
 }
 
 @Composable
-internal fun AddSourceScreen(ui: AddSourceUi, frame: ScreenFrame, input: (String) -> Unit, confirm: () -> Unit, added: () -> Unit) {
+internal fun AddSourceScreen(ui: AddSourceUi, frame: ScreenFrame, input: (String) -> Unit, confirm: () -> Unit) {
     val focus = rememberScreenFocus(frame, AddSourceControl.INPUT.key)
-    if (ui.added && frame.onTop()) LaunchedEffect(Unit) { added() }
     if (ui.refusals > 0) LaunchedEffect(ui.refusals) { focus.request(ui.focus.key) }
     TsuyuScaffold(
         frame, focus, stringResource(R.string.discovery_add),

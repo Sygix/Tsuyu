@@ -8,6 +8,7 @@ package fr.sygix.tsuyu.discovery
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import fr.sygix.tsuyu.TsuyuGraph
@@ -23,29 +24,44 @@ import fr.sygix.tsuyu.host.destinationViewModel
 internal fun EntryProviderScope<Destination>.discoverEntries(host: TsuyuHost, catalogs: (TsuyuGraph) -> Catalogs = { it.catalogs }) {
     entry<DiscoverList> {
         val model = destinationViewModel { DiscoverViewModel(catalogs(it), restoredEntry(host.frame(DiscoverList).restored)) }
+        val ui by model.ui.collectAsStateWithLifecycle()
         DiscoverScreen(
-            model.ui.collectAsStateWithLifecycle().value, host.frame(DiscoverList), model,
-            openEntry = { host.open(DiscoverDetail(it)) }, openSources = { host.open(DiscoverSources) },
+            ui, host.frame(DiscoverList), onFocus = model::focused, onSelect = model::select, onRetry = model::retry,
+            openEntry = { host.open(DiscoverDetail(it)) },
+            openSources = {
+                model.openingSources()
+                host.open(DiscoverSources)
+            },
         )
     }
     entry<DiscoverDetail> { page ->
         val model = destinationViewModel { DiscoverDetailViewModel(page.entry, catalogs(it)) }
+        val ui by model.ui.collectAsStateWithLifecycle()
         DiscoverDetailScreen(
-            model.ui.collectAsStateWithLifecycle().value, host.frame(page), model,
-            launch = { app -> openCatalogPage(app, host::launch) }, openQr = { host.open(DiscoverQr(page.entry)) }, gone = host::back,
+            ui, host.frame(page), onSeen = model::identityVisible,
+            open = { model.open { app -> openCatalogPage(app, host::launch) } }, openQr = { host.open(DiscoverQr(page.entry)) },
         )
+        host.CloseWhen(ui == DiscoverDetailUi.Gone, page)
     }
     entry<DiscoverQr> { page ->
         val model = destinationViewModel { DiscoverDetailViewModel(page.entry, catalogs(it)) }
-        DiscoverQrScreen(model.ui.collectAsStateWithLifecycle().value, host.frame(page), gone = host::back)
+        val ui by model.ui.collectAsStateWithLifecycle()
+        DiscoverQrScreen(ui, host.frame(page))
+        host.CloseWhen(ui == DiscoverDetailUi.Gone, page)
     }
     entry<DiscoverSources> {
         val model = destinationViewModel { SourcesViewModel(catalogs(it)) }
-        SourcesScreen(model.ui.collectAsStateWithLifecycle().value, host.frame(DiscoverSources), model) { host.open(DiscoverAddSource) }
+        val ui by model.ui.collectAsStateWithLifecycle()
+        SourcesScreen(
+            ui, host.frame(DiscoverSources), onFocus = model::focused, onRetry = model::retry, onRefresh = model::refresh, onRemove = model::remove,
+            openAdd = { host.open(DiscoverAddSource) },
+        )
     }
     entry<DiscoverAddSource> {
         val model = destinationViewModel { AddSourceViewModel(catalogs(it)) }
-        AddSourceScreen(model.ui.collectAsStateWithLifecycle().value, host.frame(DiscoverAddSource), model::input, model::confirm, added = host::back)
+        val ui by model.ui.collectAsStateWithLifecycle()
+        AddSourceScreen(ui, host.frame(DiscoverAddSource), model::input, model::confirm)
+        host.CloseWhen(ui.added, DiscoverAddSource)
     }
 }
 

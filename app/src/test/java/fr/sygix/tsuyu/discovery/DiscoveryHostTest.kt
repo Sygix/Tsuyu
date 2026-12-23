@@ -16,7 +16,9 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.navigation3.runtime.NavBackStack
 import fr.sygix.tsuyu.host.Destination
+import fr.sygix.tsuyu.host.DiscoverDetail
 import fr.sygix.tsuyu.host.DiscoverList
+import fr.sygix.tsuyu.host.DiscoverQr
 import fr.sygix.tsuyu.host.Home
 import fr.sygix.tsuyu.host.TsuyuBackStack
 import fr.sygix.tsuyu.host.TsuyuHost
@@ -45,13 +47,27 @@ internal class DiscoveryHostTest {
         forgetGraph()
     }
 
-    @Test fun backRestoresEachControlAndTheChipUntilDiscoverIsReopened() {
+    private fun host(): TsuyuHost {
         val host = TsuyuHost(compose.activity, TsuyuBackStack(NavBackStack<Destination>(Home, DiscoverList), mutableMapOf()) {}) { host ->
             entry<Home> {}
             discoverEntries(host) { catalogs }
         }
         compose.setContent { host.Display() }
         focused("App one")
+        return host
+    }
+
+    @Test fun anAppThatIsNoLongerListedReturnsToTheList() {
+        val host = host()
+        for (page in listOf(DiscoverDetail("gone"), DiscoverQr("gone"))) {
+            compose.runOnUiThread { host.open(page) }
+            compose.waitForIdle()
+            assertEquals(DiscoverList, host.stack.top)
+        }
+    }
+
+    @Test fun backRestoresEachControlAndTheChipUntilDiscoverIsReopened() {
+        val host = host()
         press(Key.DirectionUp)
         press(Key.DirectionRight)
         press(Key.DirectionCenter)

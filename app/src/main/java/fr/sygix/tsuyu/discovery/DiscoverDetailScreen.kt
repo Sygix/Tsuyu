@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -63,23 +62,22 @@ internal val DetailAction.key get() = FocusKey("discover-detail-$name")
 internal fun DiscoverDetailScreen(
     ui: DiscoverDetailUi,
     frame: ScreenFrame,
-    model: DiscoverDetailViewModel,
-    launch: (CatalogApp) -> Boolean,
+    onSeen: (Identity, Int, IntRange) -> Unit,
+    open: () -> DetailAction?,
     openQr: () -> Unit,
-    gone: () -> Unit,
 ) {
     val focus = rememberScreenFocus(frame, DetailAction.OPEN.key)
-    EntryScaffold(ui, frame, focus, null, null, Hints(stringResource(R.string.hint_choose)), gone) { page ->
+    EntryScaffold(ui, frame, focus, null, null, Hints(stringResource(R.string.hint_choose))) { page ->
         val app = page.entry.app
         AppHeader(app.name, stringResource(app.category.label), appTone(app.packageName))
         SplitContent(
             main = {
                 Text(app.summary, color = TsuyuColors.text, style = TsuyuType.bodyL)
-                key(page.entry.identity) { IdentityPanel(page, focus, model::identityVisible) }
+                key(page.entry.identity) { IdentityPanel(page, focus, onSeen) }
             },
             side = {
                 ActionButton(
-                    stringResource(R.string.discovery_open), { model.open(launch)?.let { focus.request(it.key) } },
+                    stringResource(R.string.discovery_open), { open()?.let { focus.request(it.key) } },
                     Modifier.fillMaxWidth().focusKey(focus, DetailAction.OPEN.key), icon = R.drawable.ic_open_in_new,
                 )
                 ActionButton(
@@ -127,12 +125,12 @@ internal fun Fact(label: String, value: String, color: Color = TsuyuColors.text)
 }
 
 @Composable
-internal fun DiscoverQrScreen(ui: DiscoverDetailUi, frame: ScreenFrame, dispatcher: CoroutineDispatcher = Dispatchers.Default, gone: () -> Unit) {
+internal fun DiscoverQrScreen(ui: DiscoverDetailUi, frame: ScreenFrame, dispatcher: CoroutineDispatcher = Dispatchers.Default) {
     val qr = FocusKey("discover-qr")
     val focus = rememberScreenFocus(frame, qr)
     EntryScaffold(
         ui, frame, focus, (ui as? DiscoverDetailUi.Page)?.entry?.app?.name, stringResource(R.string.discovery_qr),
-        Hints(), gone,
+        Hints(),
     ) { page ->
         val site = stringResource(R.string.discovery_site, page.entry.app.domain)
         var failed by remember { mutableStateOf(false) }
@@ -155,10 +153,8 @@ private fun EntryScaffold(
     title: String?,
     subtitle: String?,
     hints: Hints,
-    gone: () -> Unit,
     content: @Composable (DiscoverDetailUi.Page) -> Unit,
 ) {
-    if (ui == DiscoverDetailUi.Gone && frame.onTop()) LaunchedEffect(Unit) { gone() }
     TsuyuScaffold(frame, focus, title, hints, subtitle = subtitle) {
         when (ui) {
             is DiscoverDetailUi.Page -> content(ui)

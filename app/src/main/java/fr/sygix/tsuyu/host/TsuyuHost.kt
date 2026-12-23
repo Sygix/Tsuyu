@@ -78,6 +78,11 @@ class TsuyuHost(
     )
 
     @Composable
+    fun CloseWhen(closed: Boolean, destination: Destination) {
+        if (closed && stack.top == destination) LaunchedEffect(Unit) { back() }
+    }
+
+    @Composable
     fun Display() {
         NavDisplay(
             backStack = stack.path,
