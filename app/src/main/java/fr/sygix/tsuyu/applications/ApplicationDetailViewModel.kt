@@ -36,12 +36,12 @@ internal class ApplicationDetailViewModel(
 
     private val local = MutableStateFlow(Local())
     private var work: Job? = null
-    private var watched = false
 
     val ui = combine(feed.state, local, feed.refreshing, ::present)
         .stateIn(viewModelScope, SharingStarted.Eagerly, present(feed.state.value, local.value, feed.refreshing.value))
 
     init {
+        feed.keep()
         viewModelScope.launch { ui.collect { if (it !is ApplicationDetailUi.Page) local.update { shown -> shown.copy(focused = null) } } }
     }
 
@@ -49,11 +49,7 @@ internal class ApplicationDetailViewModel(
         if (local.revoked) ApplicationDetailUi.Closed
         else ApplicationsPresenter.detail(local.during?.takeIf { clients is ClientsState.Ready } ?: clients, uid, local.operation, local.focused, refreshing)
 
-    suspend fun watch() {
-        val reload = watched
-        watched = true
-        feed.watch(reload)
-    }
+    suspend fun watch() = feed.watch()
 
     fun focused(action: ApplicationAction) = local.update { it.copy(focused = action) }
 

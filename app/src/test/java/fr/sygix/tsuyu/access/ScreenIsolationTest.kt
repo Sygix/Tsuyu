@@ -84,7 +84,7 @@ class ScreenIsolationTest {
     }
 
     private fun watchClients(graph: TsuyuGraph, reached: Semaphore) {
-        val watching = CoroutineScope(Dispatchers.Default).launch { graph.clientFeed(graph.screenIo()).watch(reload = true) }
+        val watching = CoroutineScope(Dispatchers.Default).launch { graph.clientFeed(graph.screenIo()).watch() }
         assertTrue("The client list never reached the server", reached.tryAcquire(5, TimeUnit.SECONDS))
         runBlocking { watching.cancelAndJoin() }
     }

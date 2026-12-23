@@ -35,6 +35,7 @@ internal class ClientFeed(
     private val mutableRefreshing = MutableStateFlow(false)
     val state = clients.asStateFlow()
     val refreshing = mutableRefreshing.asStateFlow()
+    private var kept = false
 
     fun refresh() {
         mutableRefreshing.value = true
@@ -48,8 +49,11 @@ internal class ClientFeed(
 
     private fun markOutdated() = clients.update { (it as? ClientsState.Ready)?.copy(outdated = true) ?: it }
 
-    suspend fun watch(reload: Boolean) {
-        var required = reload
+    fun keep() { kept = true }
+
+    suspend fun watch() {
+        var required = !kept
+        kept = false
         servers.collectLatest { service ->
             if (service == null) {
                 mutableRefreshing.value = false

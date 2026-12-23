@@ -65,7 +65,6 @@ internal class HomeViewModel(
     private var resuming: Job? = null
     private val reads = MutableStateFlow(0)
     private var unreadable = false
-    private var returning = false
     val openSettings = settings.receiveAsFlow()
 
     private val service = combine(manual.state, stopping.target, local) { service, target, local ->
@@ -100,13 +99,9 @@ internal class HomeViewModel(
         after.copy(cue = HomePresenter.reaction(before.hero, after.hero)?.let(::MascotCue) ?: before.cue)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomePresenter.present(HomeState()))
 
-    suspend fun watch() {
-        val reload = !returning
-        returning = false
-        feed.watch(reload)
-    }
+    suspend fun watch() = feed.watch()
 
-    fun opened() { returning = true }
+    fun opened() = feed.keep()
 
     fun resume() {
         if (unreadable) {

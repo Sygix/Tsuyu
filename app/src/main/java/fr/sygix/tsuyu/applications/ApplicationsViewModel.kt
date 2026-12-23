@@ -16,24 +16,19 @@ import kotlinx.coroutines.launch
 internal class ApplicationsViewModel(private val feed: ClientFeed) : ViewModel() {
     private val mutable = MutableStateFlow(ApplicationsPresenter.list(feed.state.value))
     val ui = mutable.asStateFlow()
-    private var returning = false
     private var chosen: ApplicationsFilter? = null
 
     init {
         viewModelScope.launch { feed.state.collect { clients -> mutable.update { ApplicationsPresenter.list(clients, it, chosen) } } }
     }
 
-    suspend fun watch() {
-        val reload = !returning
-        returning = false
-        feed.watch(reload)
-    }
+    suspend fun watch() = feed.watch()
 
     fun refresh() = feed.refresh()
 
     fun opened(uid: Int) {
         focused(ApplicationsFocus.Row(uid))
-        returning = true
+        feed.keep()
     }
 
     fun select(filter: ApplicationsFilter) {
