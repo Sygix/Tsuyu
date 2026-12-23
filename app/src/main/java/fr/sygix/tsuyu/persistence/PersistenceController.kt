@@ -33,6 +33,7 @@ data class PersistenceUi(
     val settingsError: Boolean = false,
     val keyRefresh: KeyRefreshOutcome = KeyRefreshOutcome.NONE,
     val renewing: Boolean = false,
+    val unread: Boolean = false,
 ) {
     val ready get() = uid == Preparation.READY && pkg == Preparation.READY
     val unsupported get() = uid == Preparation.UNSUPPORTED && pkg == Preparation.UNSUPPORTED
@@ -73,8 +74,8 @@ class PersistenceController(
     fun settingsFailed() {
         mutable.value = mutable.value.copy(loading = false, error = true, settingsError = true)
     }
-    suspend fun refresh(showProgress: Boolean = false) = operation(showProgress) { inspect() }
-    suspend fun storageChanged(saved: StoredPersistence) = operation(showProgress = false) { if (saved != inspected) inspect() }
+    suspend fun refresh(showProgress: Boolean = false) = operation(showProgress, reading = true) { inspect() }
+    suspend fun storageChanged(saved: StoredPersistence) = operation(showProgress = false, reading = true) { if (saved != inspected) inspect() }
     suspend fun recovered() = operation {
         withTimeout(STORAGE_TIMEOUT_MS) { store.recovered() }
         inspect()
@@ -138,7 +139,7 @@ class PersistenceController(
         )
         val binder = server()
         if (binder == null) {
-            mutable.value = mutable.value.copy(uid = Preparation.UNKNOWN, pkg = Preparation.UNKNOWN, expiry = null, loading = false, error = false, settingsError = false)
+            mutable.value = mutable.value.copy(uid = Preparation.UNKNOWN, pkg = Preparation.UNKNOWN, expiry = null, loading = false, error = false, settingsError = false, unread = false)
         } else {
             update(PersistenceWire.fromBundle(io.call(STATUS_TIMEOUT_MS) { binder.persistence }))
         }
@@ -160,20 +161,20 @@ class PersistenceController(
     private suspend fun outcome(saved: StoredPersistence): RestartOutcome =
         if (saved.record.event == PersistenceStore.MANUAL || io.call(5000) { currentEvent(saved.record.event) }) saved.record.outcome
         else RestartOutcome.NONE
-    private suspend fun operation(showProgress: Boolean = true, block: suspend () -> Unit) = mutex.withLock {
-        if (showProgress) mutable.value = mutable.value.copy(loading = true, error = false)
+    private suspend fun operation(showProgress: Boolean = true, reading: Boolean = false, block: suspend () -> Unit) = mutex.withLock {
+        if (showProgress) mutable.value = mutable.value.copy(loading = true, error = false, unread = false)
         try { block() }
-        catch (timeout: TimeoutCancellationException) { failed("Persistence operation timed out", timeout) }
+        catch (timeout: TimeoutCancellationException) { failed("Persistence operation timed out", timeout, reading) }
         catch (cancelled: CancellationException) {
             mutable.value = mutable.value.copy(loading = false, renewing = false)
             throw cancelled
         }
-        catch (failure: Exception) { failed("Persistence operation failed", failure) }
+        catch (failure: Exception) { failed("Persistence operation failed", failure, reading) }
     }
-    private fun failed(message: String, failure: Exception) {
+    private fun failed(message: String, failure: Exception, reading: Boolean) {
         Log.e("Tsuyu", message, failure)
         mutable.value = mutable.value.copy(
-            loading = false, error = true, uid = Preparation.UNKNOWN, pkg = Preparation.UNKNOWN, expiry = null,
+            loading = false, error = true, uid = Preparation.UNKNOWN, pkg = Preparation.UNKNOWN, expiry = null, unread = reading,
         )
     }
     companion object {

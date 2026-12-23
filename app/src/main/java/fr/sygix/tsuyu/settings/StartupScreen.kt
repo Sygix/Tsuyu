@@ -73,7 +73,12 @@ internal fun ExpiryScreen(ui: ExpiryUi, frame: ScreenFrame, onAct: (ExpiryAction
             )
         }) {
             ui.actions.forEach { action ->
-                key(action) { ActionButton(stringResource(action.label), { onAct(action) }, Modifier.fillMaxWidth().focusKey(focus, action.key), icon = action.icon) }
+                key(action) {
+                    ActionButton(
+                        stringResource(action.label), { onAct(action) }, Modifier.fillMaxWidth().focusKey(focus, action.key),
+                        icon = action.icon, badgeTone = Tone.Sun.takeIf { action == ExpiryAction.REMOVE },
+                    )
+                }
             }
             if (ui.note) Text(stringResource(R.string.settings_expiry_note), color = TsuyuColors.muted, style = TsuyuType.supportingAid)
         }
@@ -88,7 +93,7 @@ private val StartupCard.icon: Int?
         StartupCard.ON, StartupCard.RESTARTED -> R.drawable.ic_check
         StartupCard.PAUSED, StartupCard.PAUSED_OFF -> R.drawable.ic_bedtime
         StartupCard.TO_CONFIRM -> R.drawable.ic_help
-        StartupCard.NOT_CHECKED, StartupCard.UNVERIFIED -> R.drawable.ic_warning
+        StartupCard.NOT_CHECKED, StartupCard.UNVERIFIED, StartupCard.UNREAD -> R.drawable.ic_warning
         StartupCard.ASKING, StartupCard.REQUIRED -> R.drawable.ic_key
         StartupCard.FAILED, StartupCard.RENEWAL_FAILED, StartupCard.UNAVAILABLE -> R.drawable.ic_error
     }
@@ -99,6 +104,7 @@ private val StartupAction.icon: Int
         StartupAction.RENEW, StartupAction.ASK_AGAIN -> R.drawable.ic_key
         StartupAction.REPAIR -> R.drawable.ic_build
         StartupAction.ENABLE -> R.drawable.ic_check
+        StartupAction.REFRESH -> R.drawable.ic_refresh
         StartupAction.CANCEL -> R.drawable.ic_close
         StartupAction.GO_TO_START -> R.drawable.ic_play_arrow
         StartupAction.OPEN_ANDROID -> R.drawable.ic_settings

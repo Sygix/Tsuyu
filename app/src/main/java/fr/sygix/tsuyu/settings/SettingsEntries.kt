@@ -75,7 +75,7 @@ fun EntryProviderScope<Destination>.settingsEntries(host: TsuyuHost) {
 }
 
 private fun settingsModel(graph: TsuyuGraph) =
-    SettingsViewModel(graph.coordinator, graph.manualService, graph.persistenceController, graph.distribution.updateSummary)
+    SettingsViewModel(graph.coordinator, graph.manualService, graph.persistenceController, graph.distribution.updateSummary, graph.scope)
 
 @Composable
 private fun installedVersion(): String {

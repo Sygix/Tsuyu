@@ -16,6 +16,7 @@ import fr.sygix.tsuyu.settings.StartupAction.DISABLE
 import fr.sygix.tsuyu.settings.StartupAction.ENABLE
 import fr.sygix.tsuyu.settings.StartupAction.GO_TO_START
 import fr.sygix.tsuyu.settings.StartupAction.OPEN_ANDROID
+import fr.sygix.tsuyu.settings.StartupAction.REFRESH
 import fr.sygix.tsuyu.settings.StartupAction.RENEW
 import fr.sygix.tsuyu.settings.StartupAction.REPAIR
 import fr.sygix.tsuyu.start.Phase
@@ -53,7 +54,10 @@ class StartupPresenterTest {
         Case(ready.copy(setup = true), StartupCard.UNVERIFIED, listOf(REPAIR, OPEN_ANDROID, DISABLE), REPAIR, Phase.SETUP),
         Case(ready.copy(error = true), StartupCard.UNVERIFIED, listOf(REPAIR, DISABLE), REPAIR),
         Case(off.copy(error = true), StartupCard.FAILED, listOf(REPAIR, OPEN_ANDROID), REPAIR),
-        Case(PersistenceUi(loading = false, error = true), StartupCard.UNVERIFIED, listOf(REPAIR), REPAIR),
+        Case(PersistenceUi(loading = false, error = true), StartupCard.UNREAD, listOf(REFRESH), REFRESH),
+        Case(off.copy(error = true, unread = true), StartupCard.UNREAD, listOf(REFRESH, ENABLE), REFRESH),
+        Case(off.copy(error = true, unread = true), StartupCard.UNREAD, listOf(REFRESH, GO_TO_START), REFRESH, Phase.STOPPED, true),
+        Case(ready.copy(error = true, unread = true), StartupCard.UNVERIFIED, listOf(REPAIR, DISABLE), REPAIR),
         Case(off.copy(error = true, settingsError = true), StartupCard.UNAVAILABLE, listOf(REPAIR, OPEN_ANDROID), REPAIR),
         Case(ready.copy(keyRefresh = KeyRefreshOutcome.AUTHORIZATION_REQUIRED), StartupCard.REQUIRED, listOf(RENEW, REPAIR, DISABLE), RENEW),
         Case(ready.copy(keyRefresh = KeyRefreshOutcome.FAILED), StartupCard.RENEWAL_FAILED, listOf(RENEW, REPAIR, DISABLE), RENEW),

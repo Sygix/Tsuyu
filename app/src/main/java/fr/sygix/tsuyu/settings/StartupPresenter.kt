@@ -35,7 +35,11 @@ internal object StartupPresenter {
         start.phase == Phase.CONNECTING || start.phase == Phase.LAUNCHING -> StartupCard.STARTING
         state.settingsError -> StartupCard.UNAVAILABLE
         state.loading -> StartupCard.CHECKING
-        state.error -> if (state.enabled || !state.enabledKnown) StartupCard.UNVERIFIED else StartupCard.FAILED
+        state.error -> when {
+            state.enabled -> StartupCard.UNVERIFIED
+            state.unread || !state.enabledKnown -> StartupCard.UNREAD
+            else -> StartupCard.FAILED
+        }
         paused -> if (state.enabled) StartupCard.PAUSED else StartupCard.PAUSED_OFF
         !state.enabled -> StartupCard.OFF
         state.setup -> StartupCard.UNVERIFIED
@@ -76,10 +80,11 @@ internal object StartupPresenter {
         val renewable = !state.setup && state.keyRefresh in listOf(KeyRefreshOutcome.AUTHORIZATION_REQUIRED, KeyRefreshOutcome.FAILED)
         val failed = card == StartupCard.FAILED || card == StartupCard.UNAVAILABLE
         return listOfNotNull(
+            StartupAction.REFRESH.takeIf { card == StartupCard.UNREAD },
             StartupAction.GO_TO_START.takeIf { paused },
             StartupAction.RENEW.takeIf { !paused && state.enabled && renewable },
-            StartupAction.REPAIR.takeIf { !paused && (state.enabled || failed || card == StartupCard.UNVERIFIED) },
-            StartupAction.ENABLE.takeIf { !paused && card == StartupCard.OFF || card == StartupCard.CHECKING && !state.enabled && !paused },
+            StartupAction.REPAIR.takeIf { !paused && (state.enabled || failed) },
+            StartupAction.ENABLE.takeIf { !paused && !state.enabled && state.enabledKnown && card in listOf(StartupCard.OFF, StartupCard.CHECKING, StartupCard.UNREAD) },
             StartupAction.OPEN_ANDROID.takeIf { failed || state.setup && state.enabled },
             StartupAction.DISABLE.takeIf { state.enabled },
         )

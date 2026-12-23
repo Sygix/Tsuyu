@@ -72,6 +72,8 @@
     <string name="settings_startup_confirm_body">Der automatische Start ist eingeschaltet, aber auf diesem Fernseher lässt sich nicht prüfen, ob er funktioniert.</string>
     <string name="settings_startup_unverified_title">Start nicht geprüft</string>
     <string name="settings_startup_unverified_body">Prüfe USB-Debugging und repariere dann den Start.</string>
+    <string name="settings_startup_unread_title">Status nicht lesbar</string>
+    <string name="settings_startup_unread_body">Tsuyu konnte den Status des Starts nicht lesen. Aktualisiere, um es erneut zu versuchen.</string>
     <string name="settings_startup_failed_title">Einschalten nicht möglich</string>
     <string name="settings_startup_failed_body">Prüfe USB-Debugging in den Einstellungen und versuche es erneut.</string>
     <string name="settings_startup_required_title">Autorisierung erforderlich</string>

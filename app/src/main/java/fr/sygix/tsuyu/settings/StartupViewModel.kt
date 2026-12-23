@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 internal class StartupViewModel(private val controller: PersistenceController) : ViewModel() {
-    private var renewal: Job? = null
+    private var operation: Job? = null
 
     val ui = combine(controller.state, controller.startState, controller.pause) { state, start, pause ->
         StartupPresenter.present(state, start, pause == ManualPause.ACTIVE)
@@ -29,13 +29,21 @@ internal class StartupViewModel(private val controller: PersistenceController) :
     fun act(action: StartupAction) {
         when (action) {
             StartupAction.CANCEL -> {
-                renewal?.cancel()
+                operation?.cancel()
                 controller.cancelStart()
             }
-            StartupAction.ASK_AGAIN -> viewModelScope.launch { controller.retryAuthorization() }
-            StartupAction.RENEW -> settled { renewal = viewModelScope.launch { controller.renewAuthorization() } }
-            StartupAction.REPAIR, StartupAction.ENABLE -> settled { viewModelScope.launch { controller.enable() } }
-            StartupAction.DISABLE -> settled { viewModelScope.launch { controller.disable() } }
+            StartupAction.ASK_AGAIN -> {
+                val previous = operation
+                previous?.cancel()
+                operation = viewModelScope.launch {
+                    previous?.join()
+                    controller.retryAuthorization()
+                }
+            }
+            StartupAction.RENEW -> once { controller.renewAuthorization() }
+            StartupAction.REPAIR, StartupAction.ENABLE -> once { controller.enable() }
+            StartupAction.DISABLE -> once { controller.disable() }
+            StartupAction.REFRESH -> once { controller.refresh(showProgress = true) }
             StartupAction.GO_TO_START, StartupAction.OPEN_ANDROID -> Unit
         }
     }
@@ -44,13 +52,15 @@ internal class StartupViewModel(private val controller: PersistenceController) :
 
     fun androidUnavailable() = controller.settingsFailed()
 
-    private fun settled(operation: () -> Unit) {
-        if (!controller.state.value.loading) operation()
+    private fun once(work: suspend () -> Unit) {
+        if (controller.state.value.loading || operation?.isActive == true) return
+        operation = viewModelScope.launch { work() }
     }
 }
 
 internal class ExpiryViewModel(private val controller: PersistenceController) : ViewModel() {
     private val attempted = MutableStateFlow(false)
+    private var operation: Job? = null
 
     val ui = combine(controller.state, attempted, StartupPresenter::expiry)
         .stateIn(viewModelScope, SharingStarted.Eagerly, StartupPresenter.expiry(controller.state.value, false))
@@ -58,13 +68,13 @@ internal class ExpiryViewModel(private val controller: PersistenceController) : 
     suspend fun watch() = controller.refresh()
 
     fun act(action: ExpiryAction) {
-        if (controller.state.value.loading) return
+        if (controller.state.value.loading || operation?.isActive == true) return
         when (action) {
             ExpiryAction.REMOVE -> {
                 attempted.value = true
-                viewModelScope.launch { controller.disableExpiry() }
+                operation = viewModelScope.launch { controller.disableExpiry() }
             }
-            ExpiryAction.REFRESH -> viewModelScope.launch { controller.refresh(showProgress = true) }
+            ExpiryAction.REFRESH -> operation = viewModelScope.launch { controller.refresh(showProgress = true) }
             ExpiryAction.KEEP -> Unit
         }
     }

@@ -72,6 +72,8 @@
     <string name="settings_startup_confirm_body">Automatic startup is on, but this TV gives no way to check that it works.</string>
     <string name="settings_startup_unverified_title">Startup not verified</string>
     <string name="settings_startup_unverified_body">Check USB debugging, then repair startup.</string>
+    <string name="settings_startup_unread_title">Status unavailable</string>
+    <string name="settings_startup_unread_body">Tsuyu could not read the startup status. Refresh to try again.</string>
     <string name="settings_startup_failed_title">Could not turn it on</string>
     <string name="settings_startup_failed_body">Check USB debugging in the settings, then try again.</string>
     <string name="settings_startup_required_title">Authorization needed</string>

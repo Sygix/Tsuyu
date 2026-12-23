@@ -72,6 +72,8 @@
     <string name="settings_startup_confirm_body">Le démarrage automatique est activé, mais cette TV ne permet pas de vérifier qu’il fonctionne.</string>
     <string name="settings_startup_unverified_title">Démarrage non vérifié</string>
     <string name="settings_startup_unverified_body">Vérifiez le débogage USB, puis réparez le démarrage.</string>
+    <string name="settings_startup_unread_title">État illisible</string>
+    <string name="settings_startup_unread_body">Tsuyu n’a pas pu lire l’état du démarrage. Actualisez pour réessayer.</string>
     <string name="settings_startup_failed_title">Activation impossible</string>
     <string name="settings_startup_failed_body">Vérifiez le débogage USB dans les paramètres, puis réessayez.</string>
     <string name="settings_startup_required_title">Autorisation nécessaire</string>

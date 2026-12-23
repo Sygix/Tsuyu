@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 
 enum class ManualServiceStatus { IDLE, STOPPING, SAVE_FAILED, SHUTDOWN_UNVERIFIED, RESUME_FAILED }
@@ -84,6 +85,11 @@ class ManualService(
     suspend fun start(): Boolean {
         if (!actions.tryLock()) return false
         return try { startLocked() } finally { actions.unlock() }
+    }
+
+    suspend fun restart(): Boolean {
+        coordinator.cancelAndJoin()
+        return actions.withLock { startLocked() }
     }
 
     private suspend fun startLocked(): Boolean {

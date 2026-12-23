@@ -15,8 +15,8 @@ import fr.sygix.tsuyu.start.ManualService
 import fr.sygix.tsuyu.start.ManualServiceStatus
 import fr.sygix.tsuyu.start.StartCoordinator
 import fr.sygix.tsuyu.start.StartState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +29,7 @@ internal class SettingsViewModel(
     private val manual: ManualService,
     private val startup: PersistenceController,
     updates: Flow<UpdateSummary?>,
+    private val work: CoroutineScope,
 ) : ViewModel() {
     private val confirmation = MutableStateFlow<ITsuyuServer?>(null)
     private var starting: Job? = null
@@ -55,10 +56,13 @@ internal class SettingsViewModel(
             ServiceAction.START, ServiceAction.RETRY -> start()
             ServiceAction.CHECK -> viewModelScope.launch { watch() }
             ServiceAction.CANCEL -> cancel()
-            ServiceAction.ASK_AGAIN -> viewModelScope.launch {
-                starting?.cancelAndJoin()
-                coordinator.cancelAndJoin()
-                start()
+            ServiceAction.ASK_AGAIN -> {
+                val previous = starting
+                cancel()
+                starting = work.launch {
+                    previous?.join()
+                    if (manual.restart()) startup.recovered()
+                }
             }
             ServiceAction.OPEN_ANDROID -> Unit
         }
@@ -83,11 +87,7 @@ internal class SettingsViewModel(
 
     private fun start() {
         if (starting?.isActive == true) return
-        starting = viewModelScope.launch { if (manual.start()) startup.recovered() }
-    }
-
-    override fun onCleared() {
-        if (starting?.isActive == true) coordinator.cancel()
+        starting = work.launch { if (manual.start()) startup.recovered() }
     }
 
     private data class Service(

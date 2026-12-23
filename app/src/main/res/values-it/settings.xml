@@ -72,6 +72,8 @@
     <string name="settings_startup_confirm_body">L’avvio automatico è attivo, ma questa TV non permette di verificare che funzioni.</string>
     <string name="settings_startup_unverified_title">Avvio non verificato</string>
     <string name="settings_startup_unverified_body">Controlla il debug USB, poi ripara l’avvio.</string>
+    <string name="settings_startup_unread_title">Stato non leggibile</string>
+    <string name="settings_startup_unread_body">Tsuyu non è riuscito a leggere lo stato dell’avvio. Aggiorna per riprovare.</string>
     <string name="settings_startup_failed_title">Attivazione non riuscita</string>
     <string name="settings_startup_failed_body">Controlla il debug USB nelle impostazioni, poi riprova.</string>
     <string name="settings_startup_required_title">Autorizzazione necessaria</string>

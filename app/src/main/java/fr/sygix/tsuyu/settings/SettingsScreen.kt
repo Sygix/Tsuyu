@@ -43,6 +43,8 @@ import fr.sygix.tsuyu.ui.theme.Tone
 import fr.sygix.tsuyu.ui.theme.TsuyuColors
 import fr.sygix.tsuyu.ui.theme.TsuyuType
 import fr.sygix.tsuyu.ui.theme.severityOf
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 private const val AUTHOR_PAGE = "https://github.com/Sygix"
 private const val AUTHOR_ADDRESS = "github.com/Sygix"
@@ -75,11 +77,11 @@ internal fun SettingsScreen(
             val tile = Modifier.weight(1f).fillMaxHeight()
             Tile(
                 stringResource(R.string.details_title), stringResource(ui.service.title), { onOpen(SettingsDetails) }, R.drawable.ic_info,
-                Tone.Neutral, tile.focusKey(focus, detailsKey), severityOf(ui.service.status),
+                Tone.Neutral, tile.focusKey(focus, detailsKey), severityOf(ui.service.status), badgeTone = Tone.Primary, large = true,
             )
             Tile(
                 stringResource(R.string.settings_startup), stringResource(ui.startup.tile), { onOpen(SettingsBoot) }, R.drawable.ic_restart_alt,
-                Tone.Sun, tile.focusKey(focus, startupKey), severityOf(ui.startup.status),
+                Tone.Sun, tile.focusKey(focus, startupKey), severityOf(ui.startup.status), large = true,
             )
         }
         SettingTiles {
@@ -87,17 +89,17 @@ internal fun SettingsScreen(
             Tile(
                 stringResource(R.string.settings_pause), stringResource(ui.service.pause),
                 { if (ui.stoppable) onAct(ServiceAction.STOP) else onOpen(SettingsDetails) }, R.drawable.ic_pause,
-                if (ui.service == ServiceState.PAUSED) Tone.Night else Tone.Lilac, tile.focusKey(focus, pauseKey),
+                if (ui.service == ServiceState.PAUSED) Tone.Night else Tone.Lilac, tile.focusKey(focus, pauseKey), large = true,
             )
             ui.updates?.let {
                 Tile(
                     stringResource(R.string.updates_title), stringResource(it.text, it.argument.orEmpty()), { onOpen(SettingsUpdates) },
-                    R.drawable.ic_system_update, Tone.Primary, tile.focusKey(focus, updatesKey), severityOf(it.state),
+                    R.drawable.ic_system_update, Tone.Primary, tile.focusKey(focus, updatesKey), severityOf(it.state), large = true,
                 )
             }
             Tile(
                 stringResource(R.string.language_title), language ?: stringResource(R.string.language_system), { onOpen(SettingsLanguage) },
-                R.drawable.ic_translate, Tone.Mint, tile.focusKey(focus, languageKey),
+                R.drawable.ic_translate, Tone.Mint, tile.focusKey(focus, languageKey), large = true,
             )
         }
     }
@@ -129,7 +131,12 @@ internal fun DetailsScreen(
         }) {
             if (ui.actions.isNotEmpty()) SideActions {
                 ui.actions.forEach { action ->
-                    key(action) { ActionButton(stringResource(action.label), { onAct(action) }, Modifier.fillMaxWidth().focusKey(focus, action.key), icon = action.icon) }
+                    key(action) {
+                        ActionButton(
+                            stringResource(action.label), { onAct(action) }, Modifier.fillMaxWidth().focusKey(focus, action.key),
+                            icon = action.icon, badgeTone = Tone.Lilac.takeIf { action == ServiceAction.STOP },
+                        )
+                    }
                 }
             }
             AboutPanel(stringResource(R.string.settings_about), PRODUCT, stringResource(R.string.settings_about_author), AUTHOR_ADDRESS)
@@ -142,13 +149,13 @@ internal fun DetailsScreen(
 }
 
 @Composable
-internal fun AuthorScreen(version: String, frame: ScreenFrame) {
+internal fun AuthorScreen(version: String, frame: ScreenFrame, dispatcher: CoroutineDispatcher = Dispatchers.Default) {
     val focus = rememberScreenFocus(frame, authorKey)
     TsuyuScaffold(
         frame, focus, stringResource(R.string.settings_about), Hints(browse = false),
         subtitle = stringResource(R.string.settings_about_subtitle),
     ) {
-        QrPage(AUTHOR_PAGE, Modifier.focusKey(focus, authorKey)) {
+        QrPage(AUTHOR_PAGE, Modifier.focusKey(focus, authorKey), dispatcher) {
             Signature("$PRODUCT $version", stringResource(R.string.settings_about_author), mascot = MascotSize.Author)
             Text(stringResource(R.string.settings_about_scan), color = TsuyuColors.text, style = TsuyuType.titleM)
             Text(stringResource(R.string.settings_about_site, AUTHOR_ADDRESS), color = TsuyuColors.muted, style = TsuyuType.bodyM)

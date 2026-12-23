@@ -72,6 +72,8 @@
     <string name="settings_startup_confirm_body">El inicio automático está activado, pero esta TV no permite comprobar que funciona.</string>
     <string name="settings_startup_unverified_title">Inicio no verificado</string>
     <string name="settings_startup_unverified_body">Comprueba la depuración USB y repara el inicio.</string>
+    <string name="settings_startup_unread_title">Estado ilegible</string>
+    <string name="settings_startup_unread_body">Tsuyu no ha podido leer el estado del inicio. Actualiza para volver a intentarlo.</string>
     <string name="settings_startup_failed_title">No se ha podido activar</string>
     <string name="settings_startup_failed_body">Comprueba la depuración USB en los ajustes y vuelve a intentarlo.</string>
     <string name="settings_startup_required_title">Autorización necesaria</string>
