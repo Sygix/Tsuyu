@@ -17,7 +17,7 @@
     <string name="applications_unavailable_body">Tsuyu no ha podido cargar la lista. Comprueba que está activo y vuelve a intentarlo.</string>
     <string name="applications_retry">Reintentar</string>
     <string name="applications_status_allowed">Siempre permitida</string>
-    <string name="applications_status_connection">Hasta la desconexión</string>
+    <string name="applications_status_connection">Hasta que se cierre</string>
     <string name="applications_status_until_stop">Hasta que se detenga Tsuyu</string>
     <string name="applications_status_refused">Acceso denegado</string>
     <string name="applications_status_revoke">Retirada incompleta</string>

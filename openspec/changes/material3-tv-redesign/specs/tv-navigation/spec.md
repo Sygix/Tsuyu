@@ -125,7 +125,7 @@ Every screen SHALL keep text, controls and the focus outline inside a five-perce
 - **THEN** identities, warnings and focused controls remain readable and reachable with D-pad scrolling inside the safe area, without truncating essential consent information
 
 ### Requirement: Centered permission surface and grouped access rows
-Permission requests SHALL use a centered distinct surface with the verified identity, the access explanation and an action grid of four equal choices in this order: « Toujours autoriser », « Jusqu'à la déconnexion », « Jusqu'à l'arrêt de Tsuyu », « Refuser ». « Applications » SHALL show each access group, its identities and its textual status in one row that opens the group's detail page. These SHALL preserve `client-access` semantics and the Remote focus contract.
+Permission requests SHALL use a centered distinct surface with the verified identity, the access explanation and an action grid of four equal choices in this order: « Toujours autoriser », « Jusqu'à la fermeture de l'application », « Jusqu'à l'arrêt de Tsuyu », « Refuser ». « Applications » SHALL show each access group, its identities and its textual status in one row that opens the group's detail page. These SHALL preserve `client-access` semantics and the Remote focus contract.
 
 #### Scenario: Live request succeeds
 - **WHEN** a live client calls `Shizuku.requestPermission(requestCode)` and the user chooses one of the three granting choices
@@ -136,7 +136,7 @@ Permission requests SHALL use a centered distinct surface with the verified iden
 - **THEN** « Toujours autoriser » initially holds focus, directions move between the four tiles in reading order without wrapping or leaving the grid, the dimmed rail cannot take focus, and « Refuser » or Back returns to the caller with PERMISSION_DENIED
 
 #### Scenario: Duration choice and return
-- **WHEN** the user moves to « Jusqu'à la déconnexion » or « Jusqu'à l'arrêt de Tsuyu » and activates it, or presses Back instead
+- **WHEN** the user moves to « Jusqu'à la fermeture de l'application » or « Jusqu'à l'arrêt de Tsuyu » and activates it, or presses Back instead
 - **THEN** the chosen duration applies at once from the same surface, with no separate duration screen and no « Choisir la durée » step; Back refuses the request and the caller receives PERMISSION_DENIED
 
 #### Scenario: Missing request or unavailable service
@@ -363,7 +363,7 @@ Home SHALL show, without rail or hint bar: a status hero, a help button, an « A
 
 #### Scenario: Apps block contents
 - **WHEN** the service runs and the access list loads
-- **THEN** the block shows up to three authorized groups, each with its real status « Toujours autorisée », « Jusqu'à la déconnexion » or « Jusqu'à l'arrêt de Tsuyu », and never claims an app is connected
+- **THEN** the block shows up to three authorized groups, each with its real status « Toujours autorisée », « Jusqu'à la fermeture » or « Jusqu'à l'arrêt de Tsuyu », and never claims an app is connected
 
 #### Scenario: Apps block without data
 - **WHEN** no group is authorized, the service is stopped or paused, or the list lookup times out

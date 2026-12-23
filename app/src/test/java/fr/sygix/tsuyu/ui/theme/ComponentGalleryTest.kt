@@ -73,7 +73,7 @@ class ComponentGalleryTest {
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                         AppCard("SygixOs", "Toujours autorisée", {}, Tone.Primary, Modifier.width(160.dp).heightIn(min = 107.dp))
                         AppCard("Remote+", "Refusée", {}, Tone.Peach, Modifier.width(160.dp).heightIn(min = 107.dp), Severity.Attention)
-                        AppCard("Launcher", "Jusqu’à la déconnexion", {}, Tone.Sun, Modifier.width(160.dp).heightIn(min = 107.dp))
+                        AppCard("Launcher", "Jusqu’à la fermeture", {}, Tone.Sun, Modifier.width(160.dp).heightIn(min = 107.dp))
                     }
                     DiscoverBanner("Découvrir plus d’applications", "8 applications compatibles avec Tsuyu", {}, Modifier.width(520.dp).heightIn(min = 107.dp))
                 }
@@ -148,8 +148,13 @@ class ComponentGalleryTest {
 
     @Test fun consent() = show("gallery-consent", "Toujours autoriser") {
         Column(Modifier.padding(48.dp), Arrangement.spacedBy(20.dp)) {
-            ActionGrid(listOf("Toujours autoriser", "Jusqu’à la déconnexion", "Jusqu’à l’arrêt de Tsuyu", "Refuser")) { label, modifier ->
-                ActionTile(label, {}, R.drawable.ic_schedule, modifier, "Accès temporaire", if (label == "Refuser") Tone.Error else Tone.Mint)
+            ActionGrid(
+                listOf(
+                    "Toujours autoriser" to "Accès permanent", "Jusqu’à la fermeture de l’application" to "À redemander ensuite",
+                    "Jusqu’à l’arrêt de Tsuyu" to "Même si l’application se ferme", "Refuser" to "Aucun accès accordé",
+                ),
+            ) { (label, note), modifier ->
+                ActionTile(label, {}, R.drawable.ic_schedule, modifier, note, if (label == "Refuser") Tone.Error else Tone.Mint)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 MascotBadge()

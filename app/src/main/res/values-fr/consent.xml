@@ -5,11 +5,12 @@
     <string name="consent_group">Ces applications partagent un accès : autoriser ou retirer concerne tout le groupe.</string>
     <string name="consent_group_count">Ces %1$d applications partagent un accès : autoriser ou retirer concerne tout le groupe.</string>
     <string name="consent_always">Toujours autoriser</string>
-    <string name="consent_until_disconnect">Jusqu’à la déconnexion</string>
+    <string name="consent_until_disconnect">Jusqu’à la fermeture de l’application</string>
     <string name="consent_until_stop">Jusqu’à l’arrêt de Tsuyu</string>
     <string name="consent_refuse">Refuser</string>
     <string name="consent_effect_permanent">Accès permanent</string>
-    <string name="consent_effect_temporary">Accès temporaire</string>
+    <string name="consent_effect_until_close">À redemander ensuite</string>
+    <string name="consent_effect_until_stop">Même si l’application se ferme</string>
     <string name="consent_effect_none">Aucun accès accordé</string>
     <string name="consent_loading">Vérification de la demande…</string>
     <string name="consent_close">Fermer</string>

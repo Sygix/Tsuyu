@@ -5,11 +5,12 @@
     <string name="consent_group">Queste app condividono l’accesso: consentirlo o revocarlo riguarda tutto il gruppo.</string>
     <string name="consent_group_count">Queste %1$d app condividono l’accesso: consentirlo o revocarlo riguarda tutto il gruppo.</string>
     <string name="consent_always">Consenti sempre</string>
-    <string name="consent_until_disconnect">Fino alla disconnessione dell’app</string>
+    <string name="consent_until_disconnect">Fino alla chiusura dell’app</string>
     <string name="consent_until_stop">Finché Tsuyu non si arresta</string>
     <string name="consent_refuse">Nega</string>
     <string name="consent_effect_permanent">Accesso permanente</string>
-    <string name="consent_effect_temporary">Accesso temporaneo</string>
+    <string name="consent_effect_until_close">Poi dovrà chiederlo di nuovo</string>
+    <string name="consent_effect_until_stop">Anche se l’app si chiude</string>
     <string name="consent_effect_none">Nessun accesso concesso</string>
     <string name="consent_loading">Verifica della richiesta…</string>
     <string name="consent_close">Chiudi</string>

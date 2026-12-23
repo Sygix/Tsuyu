@@ -80,7 +80,7 @@ class ConsentScreenTest {
         time += 601
         compose.onNodeWithText("SygixOs").assertIsDisplayed()
         compose.capture("CONS.1")
-        for (label in listOf("Toujours autoriser", "Jusqu’à la déconnexion", "Jusqu’à l’arrêt de Tsuyu", "Refuser")) {
+        for (label in listOf("Toujours autoriser", "Jusqu’à la fermeture de l’application", "Jusqu’à l’arrêt de Tsuyu", "Refuser")) {
             compose.onNode(hasClickAction() and hasText(label)).assertIsFocused()
             press(KeyEvent.KEYCODE_DPAD_UP)
             press(KeyEvent.KEYCODE_DPAD_DOWN)
@@ -124,7 +124,7 @@ class ConsentScreenTest {
     @Test fun aNewPressInsideTheReadingDelayNeverGrantsAndArrowsMoveAtOnce() {
         ask(app("SygixOs"))
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        tile("Jusqu’à la déconnexion").assertIsFocused().assertIsEnabled()
+        tile("Jusqu’à la fermeture de l’application").assertIsFocused().assertIsEnabled()
         press(KeyEvent.KEYCODE_DPAD_LEFT)
         for (code in confirmCodes + KeyEvent.KEYCODE_SPACE + KeyEvent.KEYCODE_BUTTON_A) {
             request = "$code"

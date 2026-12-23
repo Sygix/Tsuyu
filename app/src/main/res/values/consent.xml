@@ -5,11 +5,12 @@
     <string name="consent_group">These apps share access: allowing or removing it affects the whole group.</string>
     <string name="consent_group_count">These %1$d apps share access: allowing or removing it affects the whole group.</string>
     <string name="consent_always">Always allow</string>
-    <string name="consent_until_disconnect">Until the app disconnects</string>
+    <string name="consent_until_disconnect">Until the app closes</string>
     <string name="consent_until_stop">Until Tsuyu stops</string>
     <string name="consent_refuse">Deny</string>
     <string name="consent_effect_permanent">Permanent access</string>
-    <string name="consent_effect_temporary">Temporary access</string>
+    <string name="consent_effect_until_close">It must ask again next time</string>
+    <string name="consent_effect_until_stop">Even if the app closes</string>
     <string name="consent_effect_none">No access granted</string>
     <string name="consent_loading">Checking the request…</string>
     <string name="consent_close">Close</string>

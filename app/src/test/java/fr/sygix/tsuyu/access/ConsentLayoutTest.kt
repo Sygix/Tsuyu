@@ -60,7 +60,9 @@ class ConsentLayoutTest {
             }
             if (count in 2..3) found += compose.textProblems(case, resources.getString(R.string.consent_group))
             if (count == 12) found += compose.textProblems(case, resources.getString(R.string.consent_group_count, 12))
-            for (tile in ConsentTile.entries) found += compose.textProblems(case, resources.getString(tile.label), inside = hasClickAction())
+            for (tile in ConsentTile.entries) for (text in listOf(tile.label, tile.effect)) {
+                found += compose.textProblems(case, resources.getString(text), inside = hasClickAction())
+            }
         }
         assertEquals(emptyList<String>(), found)
     }

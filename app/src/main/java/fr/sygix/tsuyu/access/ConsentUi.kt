@@ -18,8 +18,8 @@ sealed interface ConsentUi {
 
 enum class ConsentTile(val choice: ConsentChoice, @param:StringRes val label: Int, @param:StringRes val effect: Int) {
     ALWAYS(ConsentChoice.PERMANENT, R.string.consent_always, R.string.consent_effect_permanent),
-    UNTIL_DISCONNECT(ConsentChoice.CONNECTION, R.string.consent_until_disconnect, R.string.consent_effect_temporary),
-    UNTIL_STOP(ConsentChoice.UNTIL_STOP, R.string.consent_until_stop, R.string.consent_effect_temporary),
+    UNTIL_DISCONNECT(ConsentChoice.CONNECTION, R.string.consent_until_disconnect, R.string.consent_effect_until_close),
+    UNTIL_STOP(ConsentChoice.UNTIL_STOP, R.string.consent_until_stop, R.string.consent_effect_until_stop),
     REFUSE(ConsentChoice.REFUSE, R.string.consent_refuse, R.string.consent_effect_none),
 }
 

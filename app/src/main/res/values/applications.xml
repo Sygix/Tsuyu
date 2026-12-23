@@ -17,7 +17,7 @@
     <string name="applications_unavailable_body">Tsuyu could not load the list. Check that it is running, then try again.</string>
     <string name="applications_retry">Try again</string>
     <string name="applications_status_allowed">Always allowed</string>
-    <string name="applications_status_connection">Until it disconnects</string>
+    <string name="applications_status_connection">Until it closes</string>
     <string name="applications_status_until_stop">Until Tsuyu stops</string>
     <string name="applications_status_refused">Access denied</string>
     <string name="applications_status_revoke">Removal incomplete</string>

@@ -28,14 +28,14 @@ Tsuyu SHALL manage access independently of Android permission grants, authentica
 - **THEN** persisted matching client decisions survive and `checkSelfPermission()` after new-binder attachment reflects only the preserved grant or denial
 
 ### Requirement: Remote permission confirmation
-The request screen SHALL open over the requesting app, identify it with verified name/icon, explain the effect of access and follow `tv-navigation`. It SHALL offer four equal choices in one step: « Toujours autoriser », initially focused, « Jusqu'à la déconnexion », « Jusqu'à l'arrêt de Tsuyu » and « Refuser ». No access SHALL be granted until a granting choice is activated on the visible screen. Back SHALL refuse. Completing the request SHALL return to the requesting app.
+The request screen SHALL open over the requesting app, identify it with verified name/icon, explain the effect of access and follow `tv-navigation`. It SHALL offer four equal choices in one step: « Toujours autoriser », initially focused, « Jusqu'à la fermeture de l'application », « Jusqu'à l'arrêt de Tsuyu » and « Refuser ». No access SHALL be granted until a granting choice is activated on the visible screen. Back SHALL refuse. Completing the request SHALL return to the requesting app.
 
 #### Scenario: Request screen navigation
 - **WHEN** a live request opens and the user moves between the choices
 - **THEN** « Toujours autoriser » holds focus first, directions follow the visible grid without wrapping, focus cannot leave the four choices or reach the dimmed rail, and center activates only the focused choice
 
 #### Scenario: Each choice
-- **WHEN** the user activates « Toujours autoriser », « Jusqu'à la déconnexion », « Jusqu'à l'arrêt de Tsuyu » or « Refuser »
+- **WHEN** the user activates « Toujours autoriser », « Jusqu'à la fermeture de l'application », « Jusqu'à l'arrêt de Tsuyu » or « Refuser »
 - **THEN** Tsuyu records a permanent grant, a grant until the last connection ends, a grant until the service instance ends, or a durable refusal respectively, under "Two temporary grant lifetimes", and the listener receives the matching result
 
 #### Scenario: Key pressed before the screen appeared
@@ -135,7 +135,7 @@ A recorded refusal SHALL answer later permission requests of the same identity g
 Tsuyu SHALL offer a grant until the last authenticated client connection of the verified group ends, and a grant until the current Tsuyu service instance ends. A connection SHALL count only while its authenticated attaching process and callback are both live. Both grants SHALL remain in memory and use normal upstream consent, identity and revocation rules. Only explicit permanent authorization SHALL create a durable grant.
 
 #### Scenario: Grant for this connection
-- **WHEN** the user selects « Jusqu'à la déconnexion » for a verified pending request
+- **WHEN** the user selects « Jusqu'à la fermeture de l'application » for a verified pending request
 - **THEN** the matching listener receives PERMISSION_GRANTED, connected group clients can use privileged calls, and access remains only while at least one authenticated client connection of that group is live; returning to the launcher alone does not establish a disconnect
 
 #### Scenario: Last client disconnects
@@ -168,4 +168,4 @@ Tsuyu SHALL offer a grant until the last authenticated client connection of the 
 
 #### Scenario: Temporary grant status
 - **WHEN** the user checks « Applications » or the home « Applications autorisées » block during a temporary grant
-- **THEN** the grant shows « Jusqu'à la déconnexion » or « Jusqu'à l'arrêt de Tsuyu », distinct from « Toujours autorisée », and can be revoked with « Retirer l'accès »; access ending is not displayed as recorded refusal
+- **THEN** the grant shows « Jusqu'à la fermeture » or « Jusqu'à l'arrêt de Tsuyu », distinct from « Toujours autorisée », and can be revoked with « Retirer l'accès »; access ending is not displayed as recorded refusal

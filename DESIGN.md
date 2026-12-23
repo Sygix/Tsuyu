@@ -33,7 +33,7 @@ Success means:
   - « Détails » leads to « À propos », « Au démarrage » to « Autorisation permanente ».
 - **Aide:** four reminders.
   - **Dépannage:** eight problems, each with a page that explains it and links to the screen that fixes it. Help repairs nothing itself.
-- **Consent:** opens over the requesting app. It shows who asks and what the access allows, then four equal choices: « Toujours autoriser » (initial focus), « Jusqu'à la déconnexion », « Jusqu'à l'arrêt de Tsuyu », « Refuser ».
+- **Consent:** opens over the requesting app. It shows who asks and what the access allows, then four equal choices: « Toujours autoriser » (initial focus), « Jusqu'à la fermeture de l'application », « Jusqu'à l'arrêt de Tsuyu », « Refuser ».
 
 The exact scope of each screen is decided in OpenSpec changes.
 

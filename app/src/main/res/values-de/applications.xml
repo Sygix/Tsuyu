@@ -17,7 +17,7 @@
     <string name="applications_unavailable_body">Tsuyu konnte die Liste nicht laden. Prüfe, ob Tsuyu läuft, und versuche es erneut.</string>
     <string name="applications_retry">Erneut versuchen</string>
     <string name="applications_status_allowed">Immer erlaubt</string>
-    <string name="applications_status_connection">Bis zur Trennung</string>
+    <string name="applications_status_connection">Bis zum Schließen</string>
     <string name="applications_status_until_stop">Bis Tsuyu stoppt</string>
     <string name="applications_status_refused">Zugriff abgelehnt</string>
     <string name="applications_status_revoke">Entzug unvollständig</string>
