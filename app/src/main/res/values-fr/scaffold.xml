@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rail_home">Accueil</string>
+    <string name="rail_applications">Applications</string>
+    <string name="rail_discover">Découvrir</string>
+    <string name="rail_settings">Paramètres</string>
+    <string name="rail_help">Aide</string>
+    <string name="hint_menu">Menu</string>
+    <string name="hint_browse">Parcourir</string>
+    <string name="hint_open">Ouvrir</string>
+    <string name="hint_choose">Choisir</string>
+    <string name="hint_change_section">Changer de section</string>
+    <string name="hint_close_menu">Fermer le menu</string>
+    <string name="hint_back_home">Retour à l’accueil</string>
+    <string name="hint_back_list">Retour à la liste</string>
+    <string name="hint_back_entry">Retour à la fiche</string>
+    <string name="hint_back_sources">Retour aux sources</string>
+    <string name="hint_back_settings">Retour aux paramètres</string>
+    <string name="hint_back_details">Retour aux détails</string>
+    <string name="hint_back_boot">Retour à Au démarrage</string>
+    <string name="hint_back_updates">Retour aux mises à jour</string>
+    <string name="hint_back_help">Retour à l’aide</string>
+    <string name="hint_back_troubleshooting">Retour au dépannage</string>
+</resources>

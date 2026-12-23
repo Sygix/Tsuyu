@@ -32,8 +32,8 @@ import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.ui.theme.*
 
 @Composable
-fun HomeScreen(ui: HomeUi, onAction: (Action) -> Unit) {
-    StateScreen(ui, onAction, home = true, requestFocus = !ui.confirmStop) {
+fun HomeScreen(ui: HomeUi, active: Boolean = true, onAction: (Action) -> Unit) {
+    StateScreen(ui, onAction, home = true, requestFocus = active && !ui.confirmStop) {
         ui.notice?.let { StatusSurface(stringResource(R.string.update_installed, it), StatusKind.ACTIVE, Modifier.testTag("update-notice")) }
         if (ui.updateBlocked) StatusSurface(stringResource(R.string.update_blocked_home), StatusKind.ATTENTION, Modifier.testTag("update-blocked"))
         ui.persistenceStatus?.let {

@@ -7,23 +7,30 @@ package fr.sygix.tsuyu
 
 import android.content.Intent
 import android.os.Bundle
-import fr.sygix.tsuyu.access.AccessActivity
-import fr.sygix.tsuyu.language.LanguageActivity
 import fr.sygix.tsuyu.language.LocalizedActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.serialization.NavBackStackSerializer
+import androidx.savedstate.serialization.saved
 import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
-import fr.sygix.tsuyu.discovery.DiscoveryActivity
-import fr.sygix.tsuyu.persistence.PersistenceActivity
+import fr.sygix.tsuyu.host.Destination
+import fr.sygix.tsuyu.host.Home
+import fr.sygix.tsuyu.host.Section
+import fr.sygix.tsuyu.host.TsuyuBackStack
+import fr.sygix.tsuyu.host.TsuyuHost
+import fr.sygix.tsuyu.host.sectionEntries
 import fr.sygix.tsuyu.ui.*
+import fr.sygix.tsuyu.ui.scaffold.FocusKey
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 
 class MainActivity : LocalizedActivity() {
     private lateinit var model: HomeViewModel
+    private lateinit var host: TsuyuHost
+    private val path by saved(NavBackStackSerializer(Destination.serializer()), key = "path") { NavBackStack<Destination>(Home) }
+    private val focused by saved<MutableMap<String, String>>(key = "focused") { mutableMapOf() }
     private var observer: AutoCloseable? = null
     private val diagnostics = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == DiagnosticsActivity.START_RECOVERY) model.diagnosticsRecovery()
@@ -36,6 +43,10 @@ class MainActivity : LocalizedActivity() {
             HomeViewModel(it.coordinator, it.compatibility, it.persistenceController.state, it.distribution.notice,
                 it.distribution.updateBlocked, it.persistenceController::startRoute, it.persistenceController::recovered, it.distribution.offersUpdates, it.manualService)
         }
+        host = TsuyuHost(this, TsuyuBackStack(path, focused, model::leave)) { host ->
+            entry<Home> { HomeBridge(host, model, ::refresh) }
+            sectionEntries(host)
+        }
         performEvents(model.events, ::perform)
         lifecycleScope.launch { graph.broker.server.withIndex().collect { (index, server) -> if (server == null) model.died() else if (index > 0) model.resume() } }
         lifecycleScope.launch {
@@ -43,25 +54,23 @@ class MainActivity : LocalizedActivity() {
                 .catch { failure -> android.util.Log.e("Tsuyu", "Persistence state unreadable", failure); graph.persistenceController.refresh() }
                 .collect { graph.persistenceController.storageChanged(it) }
         }
-        setLocalizedContent {
-            val ui = model.ui.collectAsStateWithLifecycle().value
-            BackHandler { model.leave(ui.screen) }
-            HomeScreen(ui, model::act)
-        }
+        setLocalizedContent { host.Display() }
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == SHOW_START) model.focusStart()
+        if (intent.action == SHOW_START) {
+            host.section(Section.HOME)
+            model.focusStart()
+        }
     }
     private fun perform(event: HomeEvent) {
         when (event) {
-            HomeEvent.Language -> startActivity(Intent(this, LanguageActivity::class.java))
-            HomeEvent.Persistence -> startActivity(Intent(this, PersistenceActivity::class.java))
-            HomeEvent.Updates -> TsuyuGraph.get(this).distribution.openUpdates(this)
-            HomeEvent.Access -> startActivity(Intent(this, AccessActivity::class.java))
+            is HomeEvent.Open -> {
+                host.stack.focused(Home, FocusKey(event.from))
+                host.open(event.destination)
+            }
             HomeEvent.Diagnostics -> diagnostics.launch(Intent(this, DiagnosticsActivity::class.java))
-            HomeEvent.Discovery -> startActivity(Intent(this, DiscoveryActivity::class.java))
-            is HomeEvent.Settings -> SettingsNavigation.open({ startActivity(SettingsNavigation.intent(event.developer)) }, model::settingsFailed)
+            is HomeEvent.Settings -> host.openSettings(event.developer, model::settingsFailed)
             HomeEvent.Close -> finish()
         }
     }
@@ -76,7 +85,11 @@ class MainActivity : LocalizedActivity() {
         return try { packageManager.getApplicationInfo(name, 0).loadLabel(packageManager).toString() }
         catch (missing: android.content.pm.PackageManager.NameNotFoundException) { null }
     }
-    override fun onResume() { super.onResume(); model.caller(resolveCaller()); model.resume(); lifecycleScope.launch { TsuyuGraph.get(this@MainActivity).persistenceController.refresh() } }
+    override fun onResume() { super.onResume(); model.caller(resolveCaller()); refresh() }
+    private fun refresh() {
+        model.resume()
+        lifecycleScope.launch { TsuyuGraph.get(this@MainActivity).persistenceController.refresh() }
+    }
     override fun onStop() {
         TsuyuGraph.get(this).distribution.homeStopped()
         try { observer?.close() } catch (failure: Exception) { model.settingsFailed() }

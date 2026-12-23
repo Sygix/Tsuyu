@@ -5,7 +5,6 @@
 
 package fr.sygix.tsuyu.distribution
 
-import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.util.Log
@@ -26,7 +25,6 @@ object StoreDistribution : Distribution {
     override val updateBlocked = flowOf(false)
     override fun homeCreated() = Unit
     override fun homeStopped() = Unit
-    override fun openUpdates(activity: Activity) = Unit
 }
 
 internal fun createDistribution(context: Context, graph: TsuyuGraph): Distribution = StoreDistribution
