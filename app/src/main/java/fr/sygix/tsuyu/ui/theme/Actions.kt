@@ -166,21 +166,14 @@ fun ActionTile(
     }
 }
 
-fun actionGridColumns(count: Int): Int = when {
-    count <= 4 -> count.coerceAtLeast(1)
-    count <= 6 -> 3
-    else -> 4
-}
-
 @Composable
 fun <T> ActionGrid(
     items: List<T>,
     modifier: Modifier = Modifier,
-    columns: Int = actionGridColumns(items.size),
-    itemKey: (T) -> Any? = { it },
+    columns: Int = items.size,
     tile: @Composable (item: T, modifier: Modifier) -> Unit,
 ) {
-    Layout({ items.forEach { key(itemKey(it)) { tile(it, Modifier) } } }, modifier.testTag("action-grid")) { tiles, constraints ->
+    Layout({ items.forEach { key(it) { tile(it, Modifier) } } }, modifier.testTag("action-grid")) { tiles, constraints ->
         val gap = TsuyuSpacing.m.roundToPx()
         val cell = (constraints.maxWidth - gap * (columns - 1)) / columns
         val rows = tiles.chunked(columns).map { row ->
