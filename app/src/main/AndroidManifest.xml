@@ -46,9 +46,6 @@
             android:name=".diagnostics.DiagnosticsActivity"
             android:exported="false" />
         <activity
-            android:name=".discovery.DiscoveryActivity"
-            android:exported="false" />
-        <activity
             android:name=".persistence.PersistenceActivity"
             android:exported="false" />
         <activity

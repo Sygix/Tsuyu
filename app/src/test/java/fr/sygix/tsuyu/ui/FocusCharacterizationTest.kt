@@ -12,14 +12,6 @@ import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.diagnostics.DiagnosticsPresentation
 import fr.sygix.tsuyu.diagnostics.DiagnosticsUi
 import fr.sygix.tsuyu.diagnostics.DiagnosticsViewModel
-import fr.sygix.tsuyu.discovery.AddCatalogResult
-import fr.sygix.tsuyu.discovery.CatalogFeed
-import fr.sygix.tsuyu.discovery.CatalogRepository
-import fr.sygix.tsuyu.discovery.CatalogSnapshot
-import fr.sygix.tsuyu.discovery.CatalogStorage
-import fr.sygix.tsuyu.discovery.DiscoveryPage
-import fr.sygix.tsuyu.discovery.DiscoveryViewModel
-import fr.sygix.tsuyu.discovery.SavedCatalog
 import fr.sygix.tsuyu.ipc.ClientDiagnostic
 import fr.sygix.tsuyu.ipc.DiagnosticAttachment
 import fr.sygix.tsuyu.ipc.DiagnosticConsent
@@ -138,111 +130,5 @@ class FocusCharacterizationTest {
             shown.cancelAndJoin()
         }
         return result
-    }
-
-    @Test fun discoveryKeepsAPresentEntryAndFollowsTheMainActionWhenNoneRemains() {
-        assertEquals(entry("b"), discovery("b", listOf("a", "b", "c"), listOf("a", "c", "b")))
-        assertEquals("discovery-refresh-${official.id}", discovery("b", listOf("a", "b", "c"), emptyList()))
-        assertEquals(entry("c"), discovery("b", listOf("a", "b"), listOf("c", "d")))
-    }
-
-    private fun discovery(wanted: String, before: List<String>, after: List<String>): String {
-        val list = discoveryModel(before) { model, storage ->
-            model.listFocused(entry(wanted))
-            storage.show(after)
-        }
-        val details = discoveryModel(before) { model, storage ->
-            model.openDetails(model.ui.value.sources.first().entries.single { it.id == entry(wanted) })
-            storage.show(after)
-        }
-        if (wanted in after) {
-            assertEquals(0, list.focusChanges)
-            assertTrue(details.model.ui.value.page is DiscoveryPage.Details)
-            return entry(wanted)
-        }
-        assertEquals(1, list.focusChanges)
-        assertEquals(DiscoveryPage.List, details.model.ui.value.page)
-        assertEquals(list.model.ui.value.focus, details.model.ui.value.focus)
-        return list.model.ui.value.focus
-    }
-
-    @Test fun discoveryLeavesFocusAloneUnlessTheFocusedEntryDisappeared() {
-        for (id in listOf("discovery-manage", "unknown")) {
-            val shown = discoveryModel(listOf("a", "b")) { model, storage ->
-                model.listFocused(id)
-                storage.show(listOf("b"))
-            }
-            assertEquals(id, entry("a"), shown.model.ui.value.focus)
-            assertEquals(id, 0, shown.focusChanges)
-        }
-        val otherPage = discoveryModel(listOf("a", "b")) { model, storage ->
-            model.listFocused(entry("a"))
-            model.openSources()
-            storage.show(listOf("b"))
-        }
-        assertEquals(DiscoveryPage.Sources, otherPage.model.ui.value.page)
-        assertEquals("discovery-add", otherPage.model.ui.value.focus)
-    }
-
-    @Test fun discoveryWithoutARememberedEntryFollowsTheMainAction() {
-        val changed = discoveryModel(listOf("a", "b")) { _, storage -> storage.show(listOf("b", "c")) }
-        assertEquals(entry("b"), changed.model.ui.value.focus)
-        assertEquals(1, changed.focusChanges)
-        val filled = discoveryModel(emptyList()) { _, storage -> storage.show(listOf("a")) }
-        assertEquals(entry("a"), filled.model.ui.value.focus)
-        val emptied = discoveryModel(listOf("a")) { _, storage -> storage.show(emptyList()) }
-        assertEquals("discovery-refresh-${official.id}", emptied.model.ui.value.focus)
-    }
-
-    @Test fun discoveryCrossesIntoTheNeighbouringSource() {
-        val next = discoveryModel(listOf("a", "b"), listOf("c")) { model, storage ->
-            model.listFocused(entry("b"))
-            storage.show(listOf("a"), listOf("c"))
-        }
-        assertEquals(entry("c", community), next.model.ui.value.focus)
-        val previous = discoveryModel(listOf("a", "b"), listOf("c")) { model, storage ->
-            model.listFocused(entry("c", community))
-            storage.show(listOf("a", "b"))
-        }
-        assertEquals(entry("b"), previous.model.ui.value.focus)
-    }
-
-    private val official = CatalogRepository.official
-    private val community = CatalogRepository.parse("sample/list")!!
-    private fun entry(name: String, repository: CatalogRepository = official) = "discovery-entry-${repository.id}/org.example.$name"
-
-    private class Shown(val model: DiscoveryViewModel, val focusChanges: Int)
-
-    private fun discoveryModel(vararg before: List<String>, change: (DiscoveryViewModel, Storage) -> Unit): Shown {
-        lateinit var shown: Shown
-        runTest {
-            val storage = Storage(listOf(official, community)).apply { show(*before) }
-            val model = DiscoveryViewModel(storage, { error("Unexpected fetch") })
-            store.put("discovery", model)
-            advanceUntilIdle()
-            val catalogs = storage.catalogs.value
-            change(model, storage)
-            assertNotEquals(catalogs, storage.catalogs.value)
-            val revision = model.ui.value.focusRevision
-            advanceUntilIdle()
-            shown = Shown(model, model.ui.value.focusRevision - revision)
-        }
-        return shown
-    }
-
-    private class Storage(private val repositories: List<CatalogRepository>) : CatalogStorage {
-        override val catalogs = MutableStateFlow(emptyList<SavedCatalog>())
-        fun show(vararg names: List<String>) {
-            catalogs.value = names.mapIndexed { index, apps -> SavedCatalog(repositories[index], CatalogSnapshot(parse(apps), 100)) }
-        }
-        private fun parse(names: List<String>) = CatalogFeed.parse(
-            names.joinToString(",", """{"schemaVersion":1,"apps":[""", "]}") {
-                """{"packageName":"org.example.$it","name":"App $it","summary":"An app.","url":"https://example.org/$it","category":"tools"}"""
-            },
-        )
-        override suspend fun beginRefresh(repository: CatalogRepository): Long? = error("Unexpected refresh")
-        override suspend fun replace(repository: CatalogRepository, token: Long, text: String, updatedAt: Long): Boolean = error("Unexpected refresh")
-        override suspend fun add(repository: CatalogRepository, text: String, updatedAt: Long): AddCatalogResult = error("Unexpected addition")
-        override suspend fun remove(repository: CatalogRepository) = error("Unexpected removal")
     }
 }

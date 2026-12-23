@@ -17,8 +17,8 @@
 - **Connection status** — each app's page shows whether Tsuyu contacted it, whether the app or its shared group connected, and what access it has. The list follows installs and uninstalls by itself. Checking runs locally, leaves access unchanged, and cannot confirm that a client's features work.
 - **Designed to survive reboots and updates** — prepare automatic startup so Tsuyu resumes after the TV restarts or after one of its own updates.
 - **Updates from the TV** — in the GitHub build, check the published releases, install a verified update in one press, or turn on silent automatic updates (off by default). Store builds are updated by their store.
-- **Compatible apps** — browse official and community lists, keep them offline, and open an app's page on the TV or scan its QR code.
-- **No account or telemetry** — in both builds, Compatible apps requests public lists from GitHub when needed. The GitHub build also checks this repository's public releases for updates.
+- **Discover** — browse compatible apps from official and community sources, keep the lists offline, and open an app's page on the TV or scan its QR code.
+- **No account or telemetry** — in both builds, Discover requests public lists from GitHub when needed. The GitHub build also checks this repository's public releases for updates.
 
 ## Getting started
 
@@ -50,9 +50,9 @@ An app can open Tsuyu to help the user set it up. Launch `fr.sygix.tsuyu.MainAct
 
 ## Find compatible apps
 
-Open **Compatible apps** from Home, even if the Tsuyu service is stopped. The [official catalog](https://github.com/Sygix/Tsuyu-compatible-apps) lists apps verified with Tsuyu. Under **Manage sources**, you can add or remove other public lists. Each entry describes what the app does and shows its primary category, publisher and destination domain. Select an entry to open its official page or bring up its QR code without launching an external app.
+Open **Discover** from the menu or from Home, even if the Tsuyu service is stopped. The [official catalog](https://github.com/Sygix/Tsuyu-compatible-apps) lists apps verified with Tsuyu. Filter the list by category, or choose **Manage sources** to refresh each source and to add or remove community sources. An app’s page describes what it does and names its source and the site it opens. From there, open the official page or show its QR code. Tsuyu opens the page only once its source and site were shown on screen.
 
-Tsuyu requests `apps.json` through GitHub's public API only for a new or uncached source, or when you refresh it. The request names the repository and does not include installed apps or access decisions. Tsuyu keeps the last valid list and its date for each source so you can browse offline.
+Tsuyu requests `apps.json` through GitHub's public API only for a new or uncached source, or when you refresh it. If GitHub asks to wait, reopening Discover within the hour sends no new request; **Try again** still does. The request names the repository and does not include installed apps or access decisions. Tsuyu keeps the last valid list and its date for each source so you can browse offline.
 
 ## Help and troubleshooting
 

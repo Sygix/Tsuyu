@@ -72,7 +72,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 5. Découvrir, Paramètres and Aide
 
-- [ ] 5.1 Build « Découvrir » with filter chips, retry on empty or unavailable lists, and refresh in « Gérer les sources ». Done when:
+- [x] 5.1 Build « Découvrir » with filter chips, retry on empty or unavailable lists, and refresh in « Gérer les sources ». Done when:
   - presenter tests show filtering without refetch and counts per category;
   - both `DiscoveryIdentityTest` tests are ported to the new details page and pass, with a third one where the identity is taller than the visible area and « Ouvrir la page officielle » opens once it was scrolled through;
   - `DiscoveryScreenTest` covers chip navigation, an empty category, keeping the chip after details, « Toutes » on reopen, « Réessayer », QR and open-page focus, and Left into the rail.

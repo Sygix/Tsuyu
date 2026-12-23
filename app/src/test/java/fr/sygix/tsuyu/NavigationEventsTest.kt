@@ -17,7 +17,6 @@ import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.diagnostics.DiagnosticAction
 import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.diagnostics.DiagnosticsViewModel
-import fr.sygix.tsuyu.discovery.DiscoveryActivity
 import fr.sygix.tsuyu.language.LanguageActivity
 import fr.sygix.tsuyu.persistence.PersistenceActivity
 import fr.sygix.tsuyu.persistence.PersistenceViewModel
@@ -77,11 +76,11 @@ class NavigationEventsTest {
         idle()
         assertEquals(listOf(LanguageActivity::class.java.name), started())
         home.pause().stop()
-        home.model<HomeViewModel>().act(Action.DISCOVERY)
+        home.model<HomeViewModel>().act(Action.PERSISTENCE)
         home.recreate()
         home.restart().start().resume()
         idle()
-        assertEquals(listOf(DiscoveryActivity::class.java.name), started())
+        assertEquals(listOf(PersistenceActivity::class.java.name), started())
     }
 
     @Test fun pressesArePerformedAtOnceAndInOrderLikeDirectCalls() {

@@ -16,6 +16,7 @@ import fr.sygix.tsuyu.applications.ClientsState
 import fr.sygix.tsuyu.applications.installedApp
 import fr.sygix.tsuyu.applications.packageChanges
 import fr.sygix.tsuyu.discovery.CatalogStore
+import fr.sygix.tsuyu.discovery.Catalogs
 import fr.sygix.tsuyu.discovery.GitHubCatalog
 import fr.sygix.tsuyu.distribution.Distribution
 import fr.sygix.tsuyu.distribution.createDistribution
@@ -41,6 +42,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 
 class TsuyuGraph private constructor(private val context: Context) {
     val consent = ConsentStorage(context)
@@ -90,12 +92,12 @@ class TsuyuGraph private constructor(private val context: Context) {
     internal val restartRunner = RestartRunner(persistence, coordinator, settings, SystemClock::elapsedRealtime, workerIo)
     internal val keyRefreshRunner = KeyRefreshRunner(persistence, settings, LocalAdbClient(context, workerIo)::refreshKey, workerIo, report = { Log.e("Tsuyu", "ADB key refresh failed", it) })
     internal val catalogStore by lazy { CatalogStore(context) }
-    internal val catalogReader by lazy { GitHubCatalog() }
     internal val lostSettings by lazy {
         LostSettings(mapOf(
             LostSetting.AUTHORIZATIONS to consent.loss, LostSetting.STARTUP to persistence.loss, LostSetting.SOURCES to catalogStore.loss,
         )) { Log.e("Tsuyu", "Lost setting record unavailable", it) }
     }
+    internal val catalogs by lazy { Catalogs(catalogStore, GitHubCatalog(), scope + Dispatchers.Main.immediate) }
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default +
         CoroutineExceptionHandler { _, failure -> Log.e("Tsuyu", "Background operation failed", failure) })
     val manualService = ManualService(coordinator, activation, broker.server, shutdown, scope, io,
