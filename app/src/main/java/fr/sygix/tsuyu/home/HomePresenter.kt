@@ -24,10 +24,14 @@ internal object HomePresenter {
     private val granted = setOf(DiagnosticConsent.ALLOWED, DiagnosticConsent.CONNECTION, DiagnosticConsent.UNTIL_STOP)
 
     private val starting = setOf(HomeHero.STARTING, HomeHero.WAITING_FOR_ANDROID)
+    private val paused = setOf(HomeHero.PAUSED, HomeHero.PAUSED_NO_DEBUGGING)
+    private val running = setOf(
+        HomeHero.RUNNING, HomeHero.RUNNING_NOT_ASKED, HomeHero.RUNNING_NO_ACCESS, HomeHero.RUNNING_ACCESS_LOST, HomeHero.RUNNING_APP_FAILED,
+    )
 
     fun present(state: HomeState): HomeUi {
         val hero = hero(state)
-        val caller = state.caller.takeIf { hero.title == HomeHero.RUNNING.title && persistenceSettled(state) }
+        val caller = state.caller.takeIf { hero in running && persistenceSettled(state) }
         val action = if (caller != null) HeroAction.RETURN else hero.action
         val apps = apps(state)
         val appsFocus = when (apps) {
@@ -51,8 +55,8 @@ internal object HomePresenter {
     }
 
     fun reaction(before: HomeHero, after: HomeHero): MascotMove? = when {
-        after.title == HomeHero.PAUSED.title && before.title != after.title && before != HomeHero.CHECKING -> MascotMove.FallAsleep
-        after.title == HomeHero.RUNNING.title && before in starting -> MascotMove.Rejoice
+        after in paused && before !in paused && before != HomeHero.CHECKING -> MascotMove.FallAsleep
+        after in running && before in starting -> MascotMove.Rejoice
         else -> null
     }
 
