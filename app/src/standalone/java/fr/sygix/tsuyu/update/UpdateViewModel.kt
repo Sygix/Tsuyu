@@ -50,6 +50,7 @@ internal class UpdateViewModel(
     suspend fun watch() {
         resumed()
         refresh()
+        updates.recheckBlocked()
     }
 
     fun resumed() {

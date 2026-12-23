@@ -29,6 +29,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 enum class UpdatePhase { IDLE, CHECKING, DOWNLOADING, WAITING, INSTALLING }
 
+private val blockers = setOf(UpdateCause.SERVICE.name, UpdateCause.PREPARATION.name)
+
 data class UpdateUi(
     val installed: String = "",
     val offer: Release? = null,
@@ -38,7 +40,7 @@ data class UpdateUi(
     val prereleases: Boolean = false,
     val phase: UpdatePhase = UpdatePhase.IDLE,
 ) {
-    val blocked: Boolean get() = auto && result in setOf(UpdateCause.SERVICE.name, UpdateCause.PREPARATION.name)
+    val blocked: Boolean get() = auto && result in blockers
 }
 
 interface UpdateHost {
@@ -132,6 +134,22 @@ class UpdateController(
 
     suspend fun setPrereleases(enabled: Boolean) {
         publish(storage.update { it.copy(prereleases = enabled) }, mutable.value.phase)
+    }
+
+    suspend fun recheckBlocked() {
+        attempt {
+            mutex.withLock {
+                val before = storage.read().result
+                if (before !in blockers) return@withLock
+                val cause = preconditions()
+                if (cause?.name == before) return@withLock
+                val saved = storage.update {
+                    val offer = Releases.offer(it.releases, host.installed, it.prereleases)
+                    it.copy(result = cause?.name ?: if (offer == null) UP_TO_DATE else AVAILABLE)
+                }
+                publish(saved, UpdatePhase.IDLE)
+            }
+        }.onFailure { Log.e("Tsuyu", "Blocked update could not be checked again", it) }
     }
 
     suspend fun update(): UpdateCause? = mutex.withLock {

@@ -65,7 +65,8 @@ internal object UpdatesPresenter {
     }
 
     private fun reason(cause: UpdateCause): Int = when (cause) {
-        UpdateCause.NETWORK, UpdateCause.TIMEOUT -> R.string.update_cause_connection
+        UpdateCause.NETWORK -> R.string.update_cause_connection
+        UpdateCause.TIMEOUT -> R.string.update_cause_timeout
         UpdateCause.UNREADABLE -> R.string.update_cause_unreadable
         UpdateCause.LIMITED -> R.string.update_cause_limited
         UpdateCause.WITHDRAWN -> R.string.update_cause_withdrawn

@@ -22,6 +22,7 @@
     <string name="update_unconfirmed_title">Stato aggiornamento sconosciuto</string>
     <string name="update_unconfirmed_body">Android non ha confermato l’aggiornamento. Se serve, avvia Tsuyu, poi cerca gli aggiornamenti prima di riprovare.</string>
     <string name="update_cause_connection">Connessione interrotta. Riprova.</string>
+    <string name="update_cause_timeout">Tempo di attesa scaduto. Verifica la connessione della TV e riprova.</string>
     <string name="update_cause_limited">GitHub è molto richiesto. Riprova più tardi.</string>
     <string name="update_cause_unreadable">La risposta di GitHub è incompleta. Riprova più tardi.</string>
     <string name="update_cause_withdrawn">Questa versione non è più disponibile. Non è stato installato nulla.</string>

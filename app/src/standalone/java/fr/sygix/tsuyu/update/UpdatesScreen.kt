@@ -32,12 +32,16 @@ import fr.sygix.tsuyu.ui.theme.SettingRows
 import fr.sygix.tsuyu.ui.theme.SplitContent
 import fr.sygix.tsuyu.ui.theme.StatusPanel
 import fr.sygix.tsuyu.ui.theme.Tone
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 private val coloured = listOf(UpdateCard.NEVER, UpdateCard.CURRENT, UpdateCard.AVAILABLE, UpdateCard.WAITING)
 private val UpdateAction.key get() = FocusKey("update-${name.lowercase()}")
 
 @Composable
-internal fun UpdatesScreen(ui: UpdatesUi, frame: ScreenFrame, onAct: (UpdateAction) -> Unit) {
+internal fun UpdatesScreen(
+    ui: UpdatesUi, frame: ScreenFrame, dispatcher: CoroutineDispatcher = Dispatchers.Default, onAct: (UpdateAction) -> Unit,
+) {
     val main = ui.actions.firstOrNull() ?: UpdateAction.AUTO.takeIf { ui.switchable }
     val focus = rememberScreenFocus(frame, main?.key) { (UpdateAction.CHECK.takeIf { it in ui.actions } ?: main)?.key }
     TsuyuScaffold(
@@ -73,7 +77,7 @@ internal fun UpdatesScreen(ui: UpdatesUi, frame: ScreenFrame, onAct: (UpdateActi
                     ActionButton(stringResource(action.label, offered), { onAct(action) }, Modifier.fillMaxWidth().focusKey(focus, action.key), icon = action.icon)
                 }
             }
-            ui.notes?.let { QrNote(it, stringResource(R.string.update_notes), Modifier.testTag("update-notes")) }
+            ui.notes?.let { QrNote(it, stringResource(R.string.update_notes), Modifier.testTag("update-notes"), dispatcher) }
         }
     }
 }

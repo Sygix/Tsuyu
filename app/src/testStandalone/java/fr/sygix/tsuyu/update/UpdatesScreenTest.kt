@@ -44,7 +44,7 @@ class UpdatesScreenTest {
     private fun show(ui: UpdateUi, running: Boolean = true) = compose.runOnIdle { state.value = UpdatesPresenter.present(ui, running) }
 
     @Test fun theOfferTakesFocusAndInformationNeverDoes() {
-        compose.setContent { UpdatesScreen(state.value, frame, acted::add) }
+        compose.setContent { UpdatesScreen(state.value, frame, onAct = acted::add) }
         node("Update to 0.3.0").assertIsFocused()
         compose.onNodeWithTag("update-checked").assertExists()
         compose.onNodeWithTag("update-notes").assertExists()
@@ -56,7 +56,7 @@ class UpdatesScreenTest {
     }
 
     @Test fun aFailureSaysWhyNextToTheOfferUntilANewAttempt() {
-        compose.setContent { UpdatesScreen(state.value, frame, acted::add) }
+        compose.setContent { UpdatesScreen(state.value, frame, onAct = acted::add) }
         listOf("NETWORK" to "Connection lost. Try again.", "LIMITED" to "GitHub is very busy. Try again later.").forEach { (cause, reason) ->
             show(available.copy(result = cause))
             compose.onNode(hasText(reason) and hasParent(hasTestTag("notice-panel"))).assertExists()
@@ -68,7 +68,7 @@ class UpdatesScreenTest {
     }
 
     @Test fun togglesKeepFocusWithTheirNewState() {
-        compose.setContent { UpdatesScreen(state.value, frame, acted::add) }
+        compose.setContent { UpdatesScreen(state.value, frame, onAct = acted::add) }
         press("Update to 0.3.0", Key.DirectionDown)
         press("Check for updates", Key.DirectionLeft)
         val row = if (compose.onAllNodes(hasText("Automatic updates") and isFocused()).fetchSemanticsNodes().isEmpty()) "Test versions" else "Automatic updates"
@@ -78,7 +78,7 @@ class UpdatesScreenTest {
     }
 
     @Test fun focusFallsBackWhenWorkOrAMissingOfferRemovesTheAction() {
-        compose.setContent { UpdatesScreen(state.value, frame, acted::add) }
+        compose.setContent { UpdatesScreen(state.value, frame, onAct = acted::add) }
         node("Update to 0.3.0").assertIsFocused()
         show(available.copy(phase = UpdatePhase.DOWNLOADING))
         node("Automatic updates").assertIsFocused()
@@ -89,7 +89,7 @@ class UpdatesScreenTest {
 
     @Test fun aStoppedServiceKeepsTheOfferWithoutInstalling() {
         state.value = UpdatesPresenter.present(available, false)
-        compose.setContent { UpdatesScreen(state.value, frame, acted::add) }
+        compose.setContent { UpdatesScreen(state.value, frame, onAct = acted::add) }
         node("Check for updates").assertIsFocused()
         node("Update to 0.3.0").assertDoesNotExist()
         compose.onNode(hasText("Version 0.3.0 available")).assertExists()

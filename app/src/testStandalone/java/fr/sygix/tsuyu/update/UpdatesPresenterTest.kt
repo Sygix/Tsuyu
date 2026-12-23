@@ -34,6 +34,7 @@ class UpdatesPresenterTest {
         Case(offered, UpdateCard.AVAILABLE, listOf(INSTALL, CHECK)),
         Case(offered, UpdateCard.STOPPED, listOf(CHECK), running = false),
         Case(offered.copy(result = "NETWORK"), UpdateCard.AVAILABLE, listOf(INSTALL, CHECK), R.string.update_cause_connection),
+        Case(offered.copy(result = "TIMEOUT"), UpdateCard.AVAILABLE, listOf(INSTALL, CHECK), R.string.update_cause_timeout),
         Case(offered.copy(result = "LIMITED"), UpdateCard.AVAILABLE, listOf(INSTALL, CHECK), R.string.update_cause_limited),
         Case(offered.copy(result = "NETWORK", phase = UpdatePhase.CHECKING), UpdateCard.CHECKING, emptyList()),
         Case(offered.copy(phase = UpdatePhase.DOWNLOADING), UpdateCard.DOWNLOADING, emptyList()),

@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.Section
@@ -42,6 +41,7 @@ import fr.sygix.tsuyu.update.UpdateUi
 import fr.sygix.tsuyu.update.UpdatesPresenter
 import fr.sygix.tsuyu.update.UpdatesScreen
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,7 +66,7 @@ class SettingsCaptureTest {
         compose.setContent { key(shown.value.first) { shown.value.second() } }
         boards.forEach {
             compose.runOnIdle { shown.value = it }
-            compose.waitUntil(10_000) { compose.onAllNodesWithTag("qr-placeholder").fetchSemanticsNodes().isEmpty() }
+            compose.onNodeWithTag("qr-placeholder").assertDoesNotExist()
             compose.capture("SET.${it.first}")
         }
     }
@@ -82,7 +82,7 @@ class SettingsCaptureTest {
     private fun expiry(state: PersistenceUi, attempted: Boolean = false): @Composable () -> Unit =
         { ExpiryScreen(StartupPresenter.expiry(state, attempted), frame(SettingsBoot), {}) }
     private fun updates(state: UpdateUi, running: Boolean = true): @Composable () -> Unit =
-        { UpdatesScreen(UpdatesPresenter.present(state, running), frame(), {}) }
+        { UpdatesScreen(UpdatesPresenter.present(state, running), frame(), Dispatchers.Unconfined) {} }
     private fun language(state: LanguageState): @Composable () -> Unit = { LanguageScreen(LanguageUi(state), frame(), {}, {}) }
 
     @Test fun overviewAndDetails() = shoot(
@@ -92,7 +92,7 @@ class SettingsCaptureTest {
         5 to details(service(Phase.STOPPED, pause = ManualPause.ACTIVE)),
         "1-store" to { SettingsScreen(service(Phase.RUNNING).copy(updates = null), null, frame(Home), {}, {}, {}, {}) },
         6 to details(service(Phase.RUNNING, ManualServiceStatus.SHUTDOWN_UNVERIFIED)),
-        33 to { AuthorScreen("0.8.0", frame(SettingsDetails)) },
+        33 to { AuthorScreen("0.8.0", frame(SettingsDetails), Dispatchers.Unconfined) },
     )
 
     @Test fun startup() = shoot(
@@ -104,6 +104,7 @@ class SettingsCaptureTest {
         12 to startup(ready.copy(uid = Preparation.UNSUPPORTED, pkg = Preparation.UNSUPPORTED)),
         13 to startup(ready.copy(error = true)),
         14 to startup(off.copy(error = true)),
+        "unread" to startup(off.copy(error = true, unread = true)),
         15 to startup(ready.copy(keyRefresh = KeyRefreshOutcome.AUTHORIZATION_REQUIRED)),
         16 to startup(ready.copy(keyRefresh = KeyRefreshOutcome.FAILED)),
         17 to expiry(ready),

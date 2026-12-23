@@ -36,6 +36,7 @@ class UpdateViewModelTest {
         override fun clean(keep: File?) = Unit
     }
     private var ready = false
+    private var running = true
     private val installs = mutableListOf<Release>()
     private val host = object : UpdateHost {
         override val installed = 100099L
@@ -43,7 +44,7 @@ class UpdateViewModelTest {
         override fun boot() = 1
         override fun foreground() = true
         override fun online() = true
-        override suspend fun running() = true
+        override suspend fun running() = running
         override suspend fun prepared() = ready
         override suspend fun idle() = true
         override suspend fun install(file: File, release: Release, permit: suspend (suspend () -> Boolean) -> Boolean): UpdateCause? =
@@ -84,5 +85,34 @@ class UpdateViewModelTest {
             advanceUntilIdle()
             assertFalse(storage.saved.auto)
         } finally { store.clear(); work.cancel(); Dispatchers.resetMain() }
+    }
+
+    @Test fun aBlockedAutomaticUpdateIsCheckedAgainOnReturn() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            storage.saved = storage.saved.copy(auto = true)
+            val updates = UpdateController(storage, { Fetch.Found(listOf(release)) }, files, host, { 10L }, direct)
+            updates.load()
+            running = false
+            updates.automatic()
+            val connected = MutableStateFlow(false)
+            val model = UpdateViewModel(updates, connected, { host.prepared() }, backgroundScope, refresh = { connected.value = running })
+            store.put("updates", model)
+            suspend fun returned(): UpdateCard { model.watch(); advanceUntilIdle(); return model.ui.value.card }
+            assertEquals(UpdateCard.NEEDS_SERVICE, returned())
+            running = true
+            assertEquals(UpdateCard.NEEDS_STARTUP, returned())
+            assertEquals(listOf(UpdateAction.OPEN_STARTUP, UpdateAction.CHECK), model.ui.value.actions)
+            ready = true
+            assertEquals(UpdateCard.AVAILABLE, returned())
+            assertEquals(listOf(UpdateAction.INSTALL, UpdateAction.CHECK), model.ui.value.actions)
+            assertEquals(UpdateController.AVAILABLE, storage.saved.result)
+            assertTrue(storage.saved.auto)
+            assertTrue(installs.isEmpty())
+            storage.saved = storage.saved.copy(result = "NETWORK")
+            returned()
+            assertEquals("NETWORK", storage.saved.result)
+        } finally { store.clear(); Dispatchers.resetMain() }
     }
 }
