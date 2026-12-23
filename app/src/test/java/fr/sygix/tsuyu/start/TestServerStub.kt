@@ -18,6 +18,16 @@ internal val direct: BoundedIo = object : BoundedIo() {
     override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T = block()
 }
 
+internal fun startCoordinator(
+    running: () -> Boolean = { true },
+    settings: () -> Pair<Boolean, Debugging> = { true to Debugging.ENABLED },
+    launcher: suspend ((Phase) -> Unit) -> Unit = {},
+) = StartCoordinator(
+    object : SystemSettings { override fun read() = settings() },
+    object : ServerAccess { override suspend fun alive() = running() },
+    object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = launcher(progress) }, direct,
+)
+
 internal fun ServerBroker.connectReadyServer(server: ITsuyuServer = TestServerStub()) {
     val (token, generation) = prepare()
     receive(2000, Bundle().apply {

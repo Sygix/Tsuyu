@@ -48,7 +48,7 @@ class PersistenceControllerTest {
     @Test fun automaticRefreshKeepsTheVerifiedPresentationUntilTheNewResultArrives() = runTest {
         val store = Store()
         store.saved = StoredPersistence(enabled = true)
-        val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+        val coordinator = startCoordinator()
         val controller = PersistenceController(store, coordinator, { null }, direct)
         store.gate = CompletableDeferred()
         val initial = launch { controller.refresh() }
@@ -78,7 +78,7 @@ class PersistenceControllerTest {
     @Test fun storedStateArrivingAfterAFailedRefreshIsReadAgain() = runTest {
         val store = Store()
         store.saved = StoredPersistence(enabled = true)
-        val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+        val coordinator = startCoordinator()
         val controller = PersistenceController(store, coordinator, { null }, direct)
         controller.refresh()
         store.failRead = true
@@ -94,13 +94,11 @@ class PersistenceControllerTest {
         store.saved = StoredPersistence(enabled = true)
         var failing = true
         var inspections = 0
-        val coordinator = StartCoordinator(object : SystemSettings {
-            override fun read(): Pair<Boolean, Debugging> {
-                inspections++
-                if (failing) throw StartException(Failure.SETTINGS)
-                return true to Debugging.ENABLED
-            }
-        }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+        val coordinator = startCoordinator(settings = {
+            inspections++
+            if (failing) throw StartException(Failure.SETTINGS)
+            true to Debugging.ENABLED
+        })
         val controller = PersistenceController(store, coordinator, { null }, direct)
         controller.refresh()
         assertEquals(Phase.ERROR, controller.startState.value.phase)
@@ -117,7 +115,7 @@ class PersistenceControllerTest {
         try {
             val store = Store()
             store.saved = StoredPersistence(enabled = true)
-            val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+            val coordinator = startCoordinator()
             val controller = PersistenceController(store, coordinator, { null }, direct)
             controller.refresh()
             val model = StartupViewModel(controller)
@@ -141,12 +139,11 @@ class PersistenceControllerTest {
         val server = object : TestServerStub() {
             override fun preparePersistence() = Bundle().apply { putString("uid", "READY"); putString("package", "READY"); putBoolean("schedulable", true) }
         }
-        val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = running }, object : ServerLauncher {
-            override suspend fun launch(progress: (Phase) -> Unit) {
-                progress(Phase.AUTHORIZING)
-                if (++attempts == 1) awaitCancellation() else running = true
-            }
-        }, direct)
+        val coordinator = startCoordinator({ running }) { progress ->
+            progress(Phase.AUTHORIZING)
+            if (++attempts == 1) awaitCancellation()
+            running = true
+        }
         val controller = PersistenceController(store, coordinator, { server }, direct, scheduleKeyRefresh = { scheduled++ })
         val first = launch { controller.enable() }
         runCurrent()
@@ -163,7 +160,7 @@ class PersistenceControllerTest {
     @Test fun previousBootSuccessIsNotPresentedAsCurrentAndManualRecoveryClearsFailureButNotTheKeyWarning() = runTest {
         val store = Store()
         store.saved = StoredPersistence(true, RestartRecord("boot:1", outcome = RestartOutcome.RUNNING))
-        val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+        val coordinator = startCoordinator()
         val controller = PersistenceController(store, coordinator, { null }, direct, currentEvent = { it == "boot:2" })
         controller.refresh()
         assertEquals(RestartOutcome.NONE, controller.state.value.outcome)
@@ -178,7 +175,7 @@ class PersistenceControllerTest {
         val store = Store()
         store.saved = StoredPersistence(true, keyRefresh = KeyRefreshOutcome.AUTHORIZATION_REQUIRED)
         var launches = 0
-        val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) { launches++ } }, direct)
+        val coordinator = startCoordinator { launches++ }
         var result: Failure? = Failure.AUTHENTICATION
         var prompted: StartupUi? = null
         lateinit var controller: PersistenceController
@@ -213,7 +210,7 @@ class PersistenceControllerTest {
         try {
             val store = Store()
             store.saved = StoredPersistence(true, keyRefresh = KeyRefreshOutcome.AUTHORIZATION_REQUIRED)
-            val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+            val coordinator = startCoordinator()
             val controller = PersistenceController(store, coordinator, { null }, direct)
             controller.refresh()
             val model = StartupViewModel(controller)
@@ -231,7 +228,7 @@ class PersistenceControllerTest {
     @Test fun cancellingRenewalKeepsTheWarningAndLeavesNoProgress() = runTest {
         val store = Store()
         store.saved = StoredPersistence(true, keyRefresh = KeyRefreshOutcome.AUTHORIZATION_REQUIRED)
-        val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+        val coordinator = startCoordinator()
         val controller = PersistenceController(store, coordinator, { null }, direct, renewKey = { awaiting -> awaiting(); awaitCancellation() })
         controller.refresh()
         val renewal = launch { controller.renewAuthorization() }
@@ -247,7 +244,7 @@ class PersistenceControllerTest {
         val store = Store()
         store.saved = StoredPersistence(true, keyRefresh = KeyRefreshOutcome.FAILED)
         var cancelled = 0
-        val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+        val coordinator = startCoordinator()
         val controller = PersistenceController(store, coordinator, { null }, direct, cancelKeyRefresh = { cancelled++ })
         controller.refresh()
         assertTrue(StartupAction.DISABLE in startup(controller).actions)
@@ -266,7 +263,7 @@ class PersistenceControllerTest {
             val server = object : TestServerStub() {
                 override fun preparePersistence() = Bundle().apply { putString("uid", mode); putString("package", mode); putBoolean("schedulable", false) }
             }
-            val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+            val coordinator = startCoordinator()
             var preparationBudget = 0L
             val measured = object : BoundedIo() {
                 override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T {
@@ -296,7 +293,7 @@ class PersistenceControllerTest {
             override fun preparePersistence(): Bundle { prepare++; return persistence }
             override fun disableKeyExpiry(): Bundle { expiryWrites++; expiry = 0; return persistence }
         }
-        val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+        val coordinator = startCoordinator()
         val controller = PersistenceController(store, coordinator, { server }, direct)
         controller.refresh()
         assertEquals(0, prepare); assertEquals(0, expiryWrites); assertFalse(controller.state.value.enabled)
@@ -316,7 +313,7 @@ class PersistenceControllerTest {
     @Test fun missingShellAndDisabledDebuggingDoNotPrepareOrEnable() = runTest {
         val store = Store()
         var launches = 0
-        val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.DISABLED }, object : ServerAccess { override suspend fun alive() = false }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) { launches++ } }, direct)
+        val coordinator = startCoordinator({ false }, { true to Debugging.DISABLED }) { launches++ }
         val controller = PersistenceController(store, coordinator, { null }, direct)
         controller.enable()
         assertEquals(0, launches); assertFalse(store.saved.enabled)
@@ -334,8 +331,7 @@ class PersistenceControllerTest {
                 return Bundle().apply { putString("uid", "READY"); putString("package", "READY"); putBoolean("schedulable", true) }
             }
         }
-        val settings = object : SystemSettings { override fun read() = true to Debugging.ENABLED }
-        val coordinator = StartCoordinator(settings, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
+        val coordinator = startCoordinator()
         val controller = PersistenceController(store, coordinator, { server }, direct)
         controller.refresh()
         assertTrue(controller.state.value.ready)
@@ -353,18 +349,12 @@ class PersistenceControllerTest {
             override fun getPersistence() = Bundle().apply { putString("uid", "READY"); putString("package", "READY"); putBoolean("schedulable", true) }
             override fun preparePersistence() = persistence
         }
-        val coordinator = StartCoordinator(
-            object : SystemSettings { override fun read() = true to Debugging.ENABLED },
-            object : ServerAccess { override suspend fun alive() = server.value != null },
-            object : ServerLauncher {
-                override suspend fun launch(progress: (Phase) -> Unit) {
-                    launches++
-                    progress(Phase.AUTHORIZING)
-                    answer.await()
-                    server.value = live
-                }
-            }, direct,
-        )
+        val coordinator = startCoordinator({ server.value != null }) { progress ->
+            launches++
+            progress(Phase.AUTHORIZING)
+            answer.await()
+            server.value = live
+        }
     }
 
     @Test fun enablingDuringAStartWaitsForItAndLaunchesNothingElse() = runTest {

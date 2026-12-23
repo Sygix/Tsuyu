@@ -70,20 +70,14 @@ class ManualServiceTest {
         var answer = CompletableDeferred(Unit)
         var scheduled = 0
         var recovered = 0
-        val coordinator = StartCoordinator(
-            object : SystemSettings { override fun read() = true to Debugging.ENABLED },
-            object : ServerAccess { override suspend fun alive() = server.value?.asBinder()?.isBinderAlive == true },
-            object : ServerLauncher {
-                override suspend fun launch(progress: (Phase) -> Unit) {
-                    launches++
-                    if (launchingFails) throw StartException(Failure.AUTHENTICATION)
-                    active++
-                    try { progress(Phase.AUTHORIZING); answer.await() } finally { active-- }
-                    launched = Service()
-                    server.value = launched
-                }
-            }, direct,
-        )
+        val coordinator = startCoordinator({ server.value?.asBinder()?.isBinderAlive == true }) { progress ->
+            launches++
+            if (launchingFails) throw StartException(Failure.AUTHENTICATION)
+            active++
+            try { progress(Phase.AUTHORIZING); answer.await() } finally { active-- }
+            launched = Service()
+            server.value = launched
+        }
         private val policy = ActivationPolicy(store)
         val manual = ManualService(coordinator, policy, server, ServerShutdown(direct) { server.value },
             scope, direct, onPause = {}, onResume = { policy.scheduleIfEnabled { scheduled++ } }, report = {},

@@ -27,12 +27,9 @@ import fr.sygix.tsuyu.persistence.StoredPersistence
 import fr.sygix.tsuyu.start.Debugging
 import fr.sygix.tsuyu.start.ManualService
 import fr.sygix.tsuyu.start.Phase
-import fr.sygix.tsuyu.start.ServerAccess
-import fr.sygix.tsuyu.start.ServerLauncher
 import fr.sygix.tsuyu.start.ServerShutdown
-import fr.sygix.tsuyu.start.StartCoordinator
+import fr.sygix.tsuyu.start.startCoordinator
 import fr.sygix.tsuyu.start.StartState
-import fr.sygix.tsuyu.start.SystemSettings
 import fr.sygix.tsuyu.start.TestServerStub
 import fr.sygix.tsuyu.start.direct
 import kotlinx.coroutines.CompletableDeferred
@@ -78,18 +75,12 @@ internal class HomeFixture(scope: CoroutineScope) {
     val storage = FakePersistenceStorage().apply { value = StoredPersistence(enabled = true) }
     val server = MutableStateFlow<ITsuyuServer?>(null)
     val live = TestServerStub()
-    val coordinator = StartCoordinator(
-        object : SystemSettings { override fun read() = (debugging == Debugging.ENABLED) to debugging },
-        object : ServerAccess { override suspend fun alive() = server.value != null },
-        object : ServerLauncher {
-            override suspend fun launch(progress: (Phase) -> Unit) {
-                launches++
-                progress(Phase.AUTHORIZING)
-                if (!answered) answer.await()
-                server.value = live
-            }
-        }, direct,
-    )
+    val coordinator = startCoordinator({ server.value != null }, { (debugging == Debugging.ENABLED) to debugging }) { progress ->
+        launches++
+        progress(Phase.AUTHORIZING)
+        if (!answered) answer.await()
+        server.value = live
+    }
     val manual = ManualService(coordinator, ActivationPolicy(storage), server, ServerShutdown(direct) { server.value },
         scope, direct, onPause = { stopped++ }, onResume = {}, report = {}, recovered = { recovered++; recover() })
     val feed = ClientFeed(MutableStateFlow<ClientsState>(ClientsState.Loading), server, emptyFlow(),

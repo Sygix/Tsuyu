@@ -42,19 +42,13 @@ class SetupViewModelTest {
         var prepared = CompletableDeferred<Unit>()
         val persistence = MutableStateFlow(PersistenceUi())
         private val server = MutableStateFlow<ITsuyuServer?>(null)
-        val coordinator = StartCoordinator(
-            object : SystemSettings { override fun read() = developer to debugging },
-            object : ServerAccess { override suspend fun alive() = server.value != null },
-            object : ServerLauncher {
-                override suspend fun launch(progress: (Phase) -> Unit) {
-                    launches++
-                    progress(Phase.AUTHORIZING)
-                    answer.await()
-                    progress(Phase.LAUNCHING)
-                    server.value = TestServerStub()
-                }
-            }, direct,
-        )
+        val coordinator = startCoordinator({ server.value != null }, { developer to debugging }) { progress ->
+            launches++
+            progress(Phase.AUTHORIZING)
+            answer.await()
+            progress(Phase.LAUNCHING)
+            server.value = TestServerStub()
+        }
         private val manual = ManualService(coordinator, ActivationPolicy(FakePersistenceStorage()), server, ServerShutdown(direct) { server.value },
             scope.backgroundScope, direct, onPause = {}, onResume = { check(!startsFail) }, report = { if (!startsFail) throw it },
             recovered = { recovered++ })

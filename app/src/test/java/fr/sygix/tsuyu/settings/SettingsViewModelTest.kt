@@ -14,11 +14,9 @@ import fr.sygix.tsuyu.persistence.RestartOutcome
 import fr.sygix.tsuyu.start.Debugging
 import fr.sygix.tsuyu.start.ManualService
 import fr.sygix.tsuyu.start.Phase
-import fr.sygix.tsuyu.start.ServerAccess
-import fr.sygix.tsuyu.start.ServerLauncher
 import fr.sygix.tsuyu.start.ServerShutdown
 import fr.sygix.tsuyu.start.StartCoordinator
-import fr.sygix.tsuyu.start.SystemSettings
+import fr.sygix.tsuyu.start.startCoordinator
 import fr.sygix.tsuyu.start.TestServerStub
 import fr.sygix.tsuyu.start.direct
 import kotlinx.coroutines.CompletableDeferred
@@ -44,12 +42,13 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SettingsViewModelTest {
-    private class Launches(val server: MutableStateFlow<ITsuyuServer?>) : ServerLauncher {
+    private class Launches {
+        val server = MutableStateFlow<ITsuyuServer?>(null)
         val answer = CompletableDeferred<Unit>()
         var debugging = Debugging.ENABLED
         var count = 0
         var active = 0
-        override suspend fun launch(progress: (Phase) -> Unit) {
+        suspend fun launch(progress: (Phase) -> Unit) {
             count++
             active++
             try {
@@ -64,13 +63,10 @@ class SettingsViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         var store = ViewModelStore()
         try {
-            val launches = Launches(MutableStateFlow(null))
+            val launches = Launches()
             val saved = FakePersistenceStorage(enabled = true)
             val policy = ActivationPolicy(saved)
-            val coordinator = StartCoordinator(
-                object : SystemSettings { override fun read() = true to launches.debugging },
-                object : ServerAccess { override suspend fun alive() = launches.server.value != null }, launches, direct,
-            )
+            val coordinator = startCoordinator({ launches.server.value != null }, { true to launches.debugging }, launches::launch)
             val startup = PersistenceController(saved, coordinator, { null }, direct, activation = policy)
             val manual = ManualService(coordinator, policy, launches.server, ServerShutdown(direct) { launches.server.value }, backgroundScope, direct,
                 onPause = {}, onResume = {}, report = {}, recovered = startup::recovered)

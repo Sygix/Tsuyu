@@ -12,12 +12,8 @@ import fr.sygix.tsuyu.persistence.FakePersistenceStorage
 import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
 import fr.sygix.tsuyu.persistence.PersistenceController
 import fr.sygix.tsuyu.persistence.StoredPersistence
-import fr.sygix.tsuyu.start.Debugging
 import fr.sygix.tsuyu.start.Phase
-import fr.sygix.tsuyu.start.ServerAccess
-import fr.sygix.tsuyu.start.ServerLauncher
-import fr.sygix.tsuyu.start.StartCoordinator
-import fr.sygix.tsuyu.start.SystemSettings
+import fr.sygix.tsuyu.start.startCoordinator
 import fr.sygix.tsuyu.start.TestServerStub
 import fr.sygix.tsuyu.start.direct
 import kotlinx.coroutines.CompletableDeferred
@@ -63,17 +59,11 @@ class StartupViewModelTest {
         override fun getPersistence() = preparePersistence().apply { putLong("expiry", expiry) }
         override fun disableKeyExpiry(): Bundle { removals++; expiry = 0; return getPersistence() }
     }
-    private val coordinator = StartCoordinator(
-        object : SystemSettings { override fun read() = true to Debugging.ENABLED },
-        object : ServerAccess { override suspend fun alive() = running },
-        object : ServerLauncher {
-            override suspend fun launch(progress: (Phase) -> Unit) {
-                launches++
-                waiting++
-                try { progress(Phase.AUTHORIZING); answer.await(); running = true } finally { waiting-- }
-            }
-        }, direct,
-    )
+    private val coordinator = startCoordinator({ running }) { progress ->
+        launches++
+        waiting++
+        try { progress(Phase.AUTHORIZING); answer.await(); running = true } finally { waiting-- }
+    }
     private val controller = PersistenceController(storage, coordinator, { server.takeIf { running } }, direct, renewKey = { awaiting ->
         renewals++
         awaiting()

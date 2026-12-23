@@ -24,13 +24,9 @@ import fr.sygix.tsuyu.persistence.FakePersistenceStorage
 import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
 import fr.sygix.tsuyu.persistence.PersistenceController
 import fr.sygix.tsuyu.persistence.PersistenceUi
-import fr.sygix.tsuyu.start.Debugging
 import fr.sygix.tsuyu.start.Phase
-import fr.sygix.tsuyu.start.ServerAccess
-import fr.sygix.tsuyu.start.ServerLauncher
-import fr.sygix.tsuyu.start.StartCoordinator
+import fr.sygix.tsuyu.start.startCoordinator
 import fr.sygix.tsuyu.start.StartState
-import fr.sygix.tsuyu.start.SystemSettings
 import fr.sygix.tsuyu.start.TestServerStub
 import fr.sygix.tsuyu.start.direct
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
@@ -120,11 +116,7 @@ class StartupScreenTest {
             override fun preparePersistence() = Bundle().apply { putString("uid", "READY"); putString("package", "READY"); putBoolean("schedulable", true) }
             override fun getPersistence() = preparePersistence().apply { putLong("expiry", 604_800_000) }
         }
-        val coordinator = StartCoordinator(
-            object : SystemSettings { override fun read() = true to Debugging.ENABLED },
-            object : ServerAccess { override suspend fun alive() = true },
-            object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct,
-        )
+        val coordinator = startCoordinator()
         val controller = PersistenceController(storage, coordinator, { server }, direct)
         runBlocking { controller.refresh() }
         val model = StartupViewModel(controller)
