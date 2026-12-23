@@ -70,3 +70,10 @@ Each entry SHALL identify the app, what it does and the destination domain. Its 
 #### Scenario: List, sources and disappearing focus
 - **WHEN** discovery opens, the user navigates at an edge, an entry disappears on refresh, or the user returns from a source screen or external app
 - **THEN** the first entry or refresh action is initially focused, details focus the link or QR action, and source management focuses its first action; movement follows visible order without wrapping and return restores the initiating action or the next entry, previous entry or current main action in that order
+
+### Requirement: Damaged catalog storage
+When the catalog file cannot be decoded, Tsuyu SHALL restart that file from empty, keep the official source and load its list again. Automatic startup, authorizations, language and update settings SHALL be kept.
+
+#### Scenario: Discover opens with a damaged file
+- **WHEN** the user opens Discover and the catalog file is damaged
+- **THEN** only the official source is present, its list is fetched again, and the user can add the other sources again
