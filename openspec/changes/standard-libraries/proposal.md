@@ -15,7 +15,7 @@ Steps 1 to 5 change no behavior, except the download's `User-Agent` in step 4. E
 5. **Shared utilities:** one DataStore transaction, one corruption handler, one reader for boot count and update time, one hex format, and a tidier manager contract.
 6. **Server connection recovery (behavior):** a second launch that disconnects no longer kills the running server, it waits long enough for that server to answer, and a slow package check no longer cuts the server's cleanup short. An update file received from a refused caller is closed.
 7. **GitHub secondary rate limit (behavior):** a limit announced only by `Retry-After` is stored as a rate limit with its retry time, not as a network failure. A retry time is never more than 24 hours away, and it also holds back the release read before an automatic download. A successful read clears it, and an automatic run stops when its check fails.
-8. **Test audit, last:** keep one test per behavior that a user or a client app would notice, merge or remove the others, and do the two test moves postponed by `code-refactor`.
+8. **Test audit, last:** keep one test per behavior that a user or a client app would notice, add the missing ones, merge or remove the others, and do the two test moves postponed by `code-refactor`.
 
 ## Capabilities
 

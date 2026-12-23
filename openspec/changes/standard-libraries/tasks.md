@@ -55,7 +55,7 @@ All boxes are implementation work, not work done by the specification PR. One gr
 
 ## 8. Test audit
 
-- [ ] 8.1 Run the one-hour PIT pilot of design.md §8, from outside the repository, on test classes that do not use Robolectric. Done when the PR gives the classes covered, the duration and the tests that detect nothing unique, or says that PIT was dropped and why, and `git status` shows no file from it.
+- [ ] 8.1 Break the chosen production lines in grouped runs and measure coverage before the audit. Done when the PR lists each mutation with the tests that noticed it, every rule that none noticed has a test or a reason, and `git status` shows no trace of it.
 - [ ] 8.2 Move `ui/AccessViewModelTest` to `access/` and `ui/DiagnosticsViewModelTest` to `diagnostics/`. Done when `git diff -M` shows only package and import lines for this commit.
 - [ ] 8.3 List the rules asserted only by tests that the redesign deletes, and give each rule that outlives its screen a pure test. Done when the PR lists them, including Home's `busy` state (`NavigationTest`) and the QR content and external opening of a Discovery entry (`DiscoveryNavigationTest`).
 - [ ] 8.4 Add the missing tests found by the review: the download failure path of `UpdateController`, `HomeViewModel.focusStart`, and `PersistenceController` inspecting again after an inspection made in the `ERROR` phase. Done when each new test fails if its production line is broken.
@@ -67,7 +67,7 @@ All boxes are implementation work, not work done by the specification PR. One gr
 
 - [ ] 9.1 Run the OpenSpec verify workflow on this change and `openspec validate --all --strict`. Done when both pass and the results are in the last PR.
 - [ ] 9.2 With release builds of the final commit of both variants on the emulator: update from v0.8.0 with saved state, start, stop, restart after a reboot, connect the Shizuku-API demo app, refresh a catalog, and check for updates. Done when each result matches v0.8.0 except for the scenarios of this change, recorded in the PR.
-- [ ] 9.3 Before any stable release containing step 4, and with Sygix's agreement to publish, publish two prereleases and update from the first to the second from inside Tsuyu on the TCL Google TV running Android 14. Done when the second runs with its settings and authorizations kept, recorded without device details.
+- [ ] 9.3 Before the stable release, update the final build from inside Tsuyu to a higher version on the emulator, on Android 9 and a recent image, with a local copy of the GitHub API and a throwaway key, including a connection cut during the download. Done when the new version runs with its settings and authorizations kept, the cut is explained and a retry succeeds, recorded in the PR.
 
 ## Workflow follow-up
 

@@ -117,7 +117,7 @@ A call timeout covers the whole body. If updates inherited the catalog's 12 s, e
 
 The download has no direct test today, so tests of its current behavior come first. `AndroidUpdateFiles` first gets a parameter that opens a connection, so the tests can script one; the switch then replaces that parameter with a `Call.Factory`, and the scripted answers and assertions stay.
 
-A broken updater cannot repair itself with an update. Before a stable release, two prereleases are published and the first updates itself to the second on the real TV.
+A broken updater cannot repair itself with an update. So before the release, a build of the final code updates itself on the emulator to a higher version served by a local copy of the GitHub API, on Android 9 and a recent image, once through a connection cut during the download. Both builds are signed with the same throwaway key. Sygix decided to publish no prerelease; what stays unproven is the behavior of a real TV.
 
 ### 5. Shared utilities
 
@@ -177,13 +177,15 @@ The release read before an automatic download follows the same rule: `automatic(
 
 The tests that go with the redesign are the Compose navigation and rendering tests, `FocusCharacterizationTest` and `NavigationEventsTest`. One exception is removed now, `aStartRouteReadAcrossRecreationOpensPersistenceOnce`: it polls for up to ten seconds and may fail at random. `DiscoveryIdentityTest` is a security rule that the redesign ports.
 
-**Finding tests that detect nothing unique.** Mutation testing breaks the code in small ways and reports which tests notice. With the full matrix, it lists every test that notices each defect, so a test that is never alone on any line is a candidate for removal. It is a one-off tool here and **nothing about it enters the repository**: an init script kept outside prints the test classpaths, and PIT's command line runs on them.
+**A test earns its place by failing.** The audit breaks the production line that a test claims to protect and notes which tests fail. A test that no such change makes fail is rewritten or removed; a rule that no test notices gets one first. The mutations are chosen by hand, grouped so that one Gradle run settles several, and never committed.
 
-A pilot of one hour at most, with the emulator off, covers tests that do not need Robolectric. Robolectric's class loader can hide the broken code from PIT (PIT issue 744), which makes good tests look useless, so those tests are never judged this way. If the pilot gives no usable matrix within the hour, PIT is dropped.
+**Coverage** is measured before and after. About 80 % of the useful code is an indication, not a target: no test is added only to raise it.
 
-Everything PIT does not cover is checked by hand: break the production line that a test claims to protect, and note which tests fail.
+**Grouped cases.** Several settings or values of one rule share one test, and its failure names the case.
 
-*Alternatives rejected:* a PIT Gradle plugin for Android (0.3.0, experimental, and it would enter the build); mutflow (no Android modules); mutant-kraken (one Gradle build per defect).
+**No flaky test.** A test controls its threads, clock and shared state. Its cause is fixed; it is never rerun, given a longer limit or retried to pass.
+
+*Alternatives rejected:* PIT. It needs a separate plugin for Kotlin, its Robolectric class loader problem (PIT issue 744) makes good tests look useless, and only a third of the classes run without Robolectric. Also its Android Gradle plugin (0.3.0, experimental), mutflow (no Android modules) and mutant-kraken (one Gradle build per defect).
 
 This replaces group 6 of `code-refactor`: only the two ViewModel tests are worth moving.
 
@@ -206,7 +208,7 @@ This replaces group 6 of `code-refactor`: only the two ViewModel tests are worth
 
 ## Risks / Trade-offs
 
-- **[Users can no longer update]** → no call timeout on the update clients, asserted by a test; a download slower than 12 s on the emulator; two prereleases on the real TV before a stable release.
+- **[Users can no longer update]** → no call timeout on the update clients, asserted by a test; a download slower than 12 s on the emulator; an update from inside the final build on the emulator before a stable release.
 - **[Stored state becomes unreadable]** → the v0.8.0 oracle in both directions, and an update from v0.8.0 with saved state on the emulator.
 - **[R8 removes a serializer]** → the emulator check of step 3 uses a release build.
 - **[A site's cancellation rule changes unnoticed]** → the lists of §2 are the reference, and existing tests pass unchanged.
