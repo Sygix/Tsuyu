@@ -150,7 +150,12 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
 
 @Composable
 fun rememberScreenFocus(frame: ScreenFrame, main: FocusKey?, fallback: (FocusKey) -> FocusKey? = { main }): ScreenFocus {
-    val focus = remember { ScreenFocus(frame) }
+    val focus = remember {
+        ScreenFocus(frame).also {
+            it.main = main
+            it.fallback = fallback
+        }
+    }
     SideEffect {
         focus.main = main
         focus.fallback = fallback

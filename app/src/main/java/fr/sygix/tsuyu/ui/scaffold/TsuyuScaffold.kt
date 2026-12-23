@@ -112,27 +112,6 @@ fun TsuyuScaffold(
     val canBrowse by remember(focus) { derivedStateOf { focus.requesters.size > 1 || scroll.maxValue > 0 } }
     val contentBack = remember { ContentBack() }
 
-    LaunchedEffect(focus, onTop, chrome) {
-        var waiting = true
-        if (onTop) snapshotFlow { Triple(focus.target, focus.requested, focus.target?.let(focus.requesters::get)) }.collectLatest { (target, requested) ->
-            when {
-                target == null -> {
-                    waiting = true
-                    focus.emptied()
-                    repeat(FRAMES_BEFORE_RAIL) { withFrameNanos { } }
-                    if (chrome == Chrome.Full && railEntry == null) {
-                        drawer.setValue(DrawerValue.Open)
-                        screen.requestFocus()
-                    }
-                }
-                chrome == Chrome.Full && railEntry != null && railEntry != frame.section -> waiting = false
-                waiting || railEntry == null || requested != null -> {
-                    waiting = false
-                    focus.enter()
-                }
-            }
-        }
-    }
     BackHandler(onTop && (railOpen && !empty || contentBack.handled || onBack != null)) {
         when {
             !frame.onTop() -> frame.onBack()
@@ -186,6 +165,27 @@ fun TsuyuScaffold(
                         bottom = TsuyuSpacing.safeVertical,
                     ),
                 )
+            }
+        }
+    }
+    LaunchedEffect(focus, onTop, chrome) {
+        var waiting = true
+        if (onTop) snapshotFlow { Triple(focus.target, focus.requested, focus.target?.let(focus.requesters::get)) }.collectLatest { (target, requested) ->
+            when {
+                target == null -> {
+                    waiting = true
+                    focus.emptied()
+                    repeat(FRAMES_BEFORE_RAIL) { withFrameNanos { } }
+                    if (chrome == Chrome.Full && railEntry == null) {
+                        drawer.setValue(DrawerValue.Open)
+                        screen.requestFocus()
+                    }
+                }
+                chrome == Chrome.Full && railEntry != null && railEntry != frame.section -> waiting = false
+                waiting || railEntry == null || requested != null -> {
+                    waiting = false
+                    focus.enter()
+                }
             }
         }
     }
