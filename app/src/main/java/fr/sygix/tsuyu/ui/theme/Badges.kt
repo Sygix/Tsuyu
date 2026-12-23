@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import fr.sygix.tsuyu.R
+import java.text.BreakIterator
 import kotlin.math.roundToInt
 
 enum class BadgeSize(val box: Dp, val icon: Dp) {
@@ -44,11 +45,17 @@ fun IconBadge(@DrawableRes icon: Int, tone: Tone, modifier: Modifier = Modifier,
     }
 }
 
+fun initialOf(name: String): String {
+    val text = name.trim()
+    val end = BreakIterator.getCharacterInstance().apply { setText(text) }.next()
+    return if (end == BreakIterator.DONE) "" else text.substring(0, end).uppercase()
+}
+
 @Composable
 fun AppAvatar(name: String, tone: Tone, modifier: Modifier = Modifier, size: BadgeSize = BadgeSize.App) {
     Box(modifier.size(size.box).background(tone.accent, tone.shape), Alignment.Center) {
         Text(
-            name.trim().take(1).uppercase(), Modifier.clearAndSetSemantics {}, color = tone.onAccent,
+            initialOf(name), Modifier.clearAndSetSemantics {}, color = tone.onAccent,
             style = TsuyuType.titleM.copy(fontSize = if (size == BadgeSize.Header) 36.sp else 20.sp, fontWeight = FontWeight.SemiBold),
         )
     }

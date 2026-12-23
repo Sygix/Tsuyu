@@ -87,6 +87,11 @@ class TokensTest {
         }
     }
 
+    @Test fun anInitialIsTheFirstWholeCharacter() {
+        val names = listOf("sygixOs", "  été", "\uD83C\uDFAC Player", "e\u0301cran", "", "  ")
+        assertEquals(listOf("S", "É", "\uD83C\uDFAC", "E\u0301", "", ""), names.map(::initialOf))
+    }
+
     @Test fun eachStateHasOneStatusColour() {
         val failures = setOf(
             AppState.ActionFailed, AppState.ConnectionFailed, AppState.StopUnconfirmed, AppState.BootFailed, AppState.TvNotRecognised,
