@@ -55,7 +55,7 @@ All boxes are implementation work, not work done by the specification PR. One gr
 
 ## 8. Test audit
 
-- [ ] 8.1 Break the chosen production lines in grouped runs and measure coverage before the audit. Done when the PR lists each mutation with the tests that noticed it, every rule that none noticed has a test or a reason, and `git status` shows no trace of it.
+- [x] 8.1 Break the chosen production lines in grouped runs and measure coverage before the audit. Done when the PR lists each mutation with the tests that noticed it, every rule that none noticed has a test or a reason, and `git status` shows no trace of it.
 - [x] 8.2 Move `ui/AccessViewModelTest` to `access/` and `ui/DiagnosticsViewModelTest` to `diagnostics/`. Done when `git diff -M` shows only package and import lines for this commit.
 - [x] 8.3 List the rules asserted only by tests that the redesign deletes, and give each rule that outlives its screen a pure test. Done when the PR lists them, including Home's `busy` state (`NavigationTest`) and the QR content and external opening of a Discovery entry (`DiscoveryNavigationTest`).
 - [x] 8.4 Add the missing tests found by the review: the download failure path of `UpdateController`, `HomeViewModel.focusStart`, and `PersistenceController` inspecting again after an inspection made in the `ERROR` phase. Done when each new test fails if its production line is broken.
