@@ -8,10 +8,10 @@ package fr.sygix.tsuyu.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.sygix.tsuyu.host.HelpOverview
 import fr.sygix.tsuyu.host.Home
+import fr.sygix.tsuyu.host.HomeExit
 import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.SettingsDetails
 import fr.sygix.tsuyu.host.Setup
@@ -29,11 +29,8 @@ private val blocks = mapOf(
 internal fun HomeBridge(host: TsuyuHost, model: HomeViewModel, refresh: () -> Unit) {
     val ui = model.ui.collectAsStateWithLifecycle().value
     val onTop = host.stack.top == Home
-    BackHandler(enabled = onTop) { if (ui.screen == Screen.HOME) host.back() else model.back() }
-    LifecycleResumeEffect(host) {
-        host.stack.homeShown = true
-        onPauseOrDispose { host.stack.homeShown = false }
-    }
+    HomeExit(host.stack)
+    BackHandler(enabled = onTop && ui.screen != Screen.HOME) { model.back() }
     LaunchedEffect(onTop) {
         if (onTop && host.stack.lastMove != null) {
             model.returned(host.stack.focusOf(Home)?.let { blocks[it.id] ?: it.id } ?: "action-main")

@@ -7,6 +7,12 @@ package fr.sygix.tsuyu.host
 
 import android.app.Activity
 import android.content.Intent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.platform.LocalContext
@@ -21,9 +27,11 @@ import androidx.navigation3.ui.NavDisplay
 import fr.sygix.tsuyu.TsuyuGraph
 import fr.sygix.tsuyu.ui.SettingsNavigation
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
+import fr.sygix.tsuyu.ui.theme.TsuyuMotion
 
 private const val ACTIVITY = "activity"
 private const val MISSING = "missing"
+private const val SLIDE_FRACTION = 12
 
 @Stable
 class TsuyuHost(
@@ -67,6 +75,9 @@ class TsuyuHost(
             backStack = stack.path,
             onBack = ::back,
             entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+            transitionSpec = { stack.lastMove.transition() },
+            popTransitionSpec = { stack.lastMove.transition() },
+            predictivePopTransitionSpec = { Move.BACK.transition() },
             entryProvider = entries,
         )
     }
@@ -76,6 +87,15 @@ class TsuyuHost(
         launch(Intent(activity, target))
         return true
     }
+}
+
+private fun Move?.transition(): ContentTransform {
+    val enter = fadeIn(TsuyuMotion.navigation())
+    val exit = fadeOut(TsuyuMotion.navigation())
+    if (this != Move.OPEN && this != Move.BACK) return enter togetherWith exit
+    val side = if (this == Move.OPEN) 1 else -1
+    return slideInHorizontally(TsuyuMotion.navigation()) { side * it / SLIDE_FRACTION } + enter togetherWith
+        slideOutHorizontally(TsuyuMotion.navigation()) { -side * it / SLIDE_FRACTION } + exit
 }
 
 inline fun <reified D : Destination> EntryProviderScope<Destination>.legacy(target: Class<out Activity>) =
