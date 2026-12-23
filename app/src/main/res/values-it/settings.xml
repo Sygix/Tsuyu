@@ -2,7 +2,7 @@
 <resources>
     <string name="settings_title">Impostazioni</string>
     <string name="settings_subtitle">Configura Tsuyu su questa TV.</string>
-    <string name="settings_startup">All’accensione</string>
+    <string name="settings_startup">All’avvio</string>
     <string name="settings_pause">Pausa</string>
     <string name="settings_state">Stato</string>
     <string name="settings_version">Versione</string>
@@ -90,7 +90,7 @@
     <string name="settings_startup_disable">Disattiva</string>
     <string name="settings_startup_go_to_start">Vai all’opzione di avvio</string>
     <string name="settings_expiry_title">Autorizzazione permanente</string>
-    <string name="settings_expiry_subtitle">All’accensione · facoltativo.</string>
+    <string name="settings_expiry_subtitle">All’avvio · facoltativo.</string>
     <string name="settings_expiry_optional">Facoltativo</string>
     <string name="settings_expiry_active">Attiva</string>
     <string name="settings_expiry_choose_title">Non chiedere più</string>

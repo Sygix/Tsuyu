@@ -15,7 +15,7 @@
     <string name="update_waiting_title">Aggiornamento in attesa</string>
     <string name="update_waiting_body">La versione %1$s è pronta. Si installerà quando nessuna app userà Tsuyu.</string>
     <string name="update_blocked_title">Aggiornamento automatico bloccato</string>
-    <string name="update_blocked_startup_body">Prepara «All’accensione» perché Tsuyu si riavvii da solo dopo l’aggiornamento.</string>
+    <string name="update_blocked_startup_body">Prepara «All’avvio» perché Tsuyu si riavvii da solo dopo l’aggiornamento.</string>
     <string name="update_blocked_service_body">Tsuyu deve essere attivo per installare l’aggiornamento.</string>
     <string name="update_failed_title">Aggiornamento non riuscito</string>
     <string name="update_check_failed_title">Verifica non riuscita</string>
@@ -31,11 +31,11 @@
     <string name="update_cause_refused">Android ha rifiutato l’aggiornamento. Non è cambiato nulla. Riprova più tardi.</string>
     <string name="update_cause_storage">Manca spazio sulla TV. Liberane un po’, poi riprova.</string>
     <string name="update_cause_service">Tsuyu non era attivo. Avvialo, poi riprova.</string>
-    <string name="update_cause_startup">«All’accensione» non è pronto. Preparalo, poi riprova.</string>
+    <string name="update_cause_startup">«All’avvio» non è pronto. Preparalo, poi riprova.</string>
     <string name="update_cause_busy">Tsuyu sta terminando una verifica precedente. Riprova tra un momento.</string>
     <string name="update_install">Aggiorna a %1$s</string>
     <string name="update_check">Cerca aggiornamenti</string>
-    <string name="update_open_startup">Apri All’accensione</string>
+    <string name="update_open_startup">Apri All’avvio</string>
     <string name="update_auto">Aggiornamenti automatici</string>
     <string name="update_prereleases">Versioni di prova</string>
     <string name="update_toggle_on">Attivi</string>

@@ -72,7 +72,7 @@
     <string name="home_settings">Ajustes</string>
     <string name="home_all_settings">Todos los ajustes</string>
     <string name="home_tile_boot">Al encender</string>
-    <string name="home_tile_updates">Actualizaciones</string>
+    <string name="home_tile_updates">Actualizar</string>
     <string name="home_tile_language">Idioma</string>
     <string name="home_tile_pause">Pausa</string>
     <string name="home_boot_on">Activado</string>

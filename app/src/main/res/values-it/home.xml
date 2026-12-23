@@ -71,8 +71,8 @@
     <string name="home_discover_body">App compatibili con Tsuyu</string>
     <string name="home_settings">Impostazioni</string>
     <string name="home_all_settings">Tutte le impostazioni</string>
-    <string name="home_tile_boot">All’accensione</string>
-    <string name="home_tile_updates">Aggiornamenti</string>
+    <string name="home_tile_boot">All’avvio</string>
+    <string name="home_tile_updates">Aggiorna</string>
     <string name="home_tile_language">Lingua</string>
     <string name="home_tile_pause">Pausa</string>
     <string name="home_boot_on">Attivo</string>
