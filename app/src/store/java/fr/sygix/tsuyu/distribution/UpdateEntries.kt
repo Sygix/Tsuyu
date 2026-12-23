@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package fr.sygix.tsuyu.update
+package fr.sygix.tsuyu.distribution
 
 import androidx.navigation3.runtime.EntryProviderScope
 import fr.sygix.tsuyu.host.Destination

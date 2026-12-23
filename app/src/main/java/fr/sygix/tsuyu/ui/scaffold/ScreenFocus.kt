@@ -30,15 +30,25 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
     var current by mutableStateOf<FocusKey?>(null)
         private set
 
+    internal var requested by mutableStateOf<Request?>(null)
+        private set
+
     internal val target: FocusKey?
-        get() = (current ?: frame.restored)?.let { known(it) ?: known(fallback(it)) } ?: known(main)
+        get() = known(requested?.key) ?: (current ?: frame.restored)?.let { known(it) ?: known(fallback(it)) } ?: known(main)
+
+    fun request(key: FocusKey) {
+        requested = Request(key)
+    }
 
     internal fun focused(key: FocusKey) {
+        requested = null
         current = key
         if (frame.onTop()) frame.onFocused(key)
     }
 
     private fun known(key: FocusKey?) = key?.takeIf { it in requesters }
+
+    internal class Request(val key: FocusKey)
 }
 
 @Composable

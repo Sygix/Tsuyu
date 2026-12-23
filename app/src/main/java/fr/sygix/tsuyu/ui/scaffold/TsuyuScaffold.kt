@@ -65,6 +65,6 @@ fun TsuyuScaffold(
         }
         val target = focus.target
         val onTop = frame.onTop()
-        LaunchedEffect(target, onTop) { if (onTop) focus.requesters[target]?.requestFocus(FocusDirection.Enter) }
+        LaunchedEffect(target, focus.requested, onTop) { if (onTop) focus.requesters[target]?.requestFocus(FocusDirection.Enter) }
     }
 }
