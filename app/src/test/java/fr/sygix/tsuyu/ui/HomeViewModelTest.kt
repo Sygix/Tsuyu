@@ -6,6 +6,11 @@
 package fr.sygix.tsuyu.ui
 
 import androidx.lifecycle.ViewModelStore
+import fr.sygix.tsuyu.host.ApplicationsList
+import fr.sygix.tsuyu.host.DiscoverList
+import fr.sygix.tsuyu.host.SettingsBoot
+import fr.sygix.tsuyu.host.SettingsLanguage
+import fr.sygix.tsuyu.host.SettingsUpdates
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.persistence.ActivationPolicy
@@ -304,12 +309,12 @@ class HomeViewModelTest {
         val store = ViewModelStore()
         try {
             for ((action, event, focus) in listOf(
-                Triple(Action.LANGUAGE, HomeEvent.Language, "action-language"),
-                Triple(Action.PERSISTENCE, HomeEvent.Persistence, "action-persistence"),
-                Triple(Action.UPDATES, HomeEvent.Updates, "action-updates"),
-                Triple(Action.APPS, HomeEvent.Access, "action-apps"),
+                Triple(Action.LANGUAGE, HomeEvent.Open(SettingsLanguage, "action-language"), "action-language"),
+                Triple(Action.PERSISTENCE, HomeEvent.Open(SettingsBoot, "action-persistence"), "action-persistence"),
+                Triple(Action.UPDATES, HomeEvent.Open(SettingsUpdates, "action-updates"), "action-updates"),
+                Triple(Action.APPS, HomeEvent.Open(ApplicationsList, "action-apps"), "action-apps"),
                 Triple(Action.DIAGNOSTICS, HomeEvent.Diagnostics, "action-diagnostics"),
-                Triple(Action.DISCOVERY, HomeEvent.Discovery, "action-discovery"),
+                Triple(Action.DISCOVERY, HomeEvent.Open(DiscoverList, "action-discovery"), "action-discovery"),
             )) {
                 val model = homeViewModel(stopped())
                 store.put("home", model)
@@ -338,7 +343,7 @@ class HomeViewModelTest {
                 model.act(Action.APPS); runCurrent()
                 events.clear()
                 model.act(action); runCurrent()
-                assertEquals(listOf<HomeEvent>(HomeEvent.Persistence), events)
+                assertEquals(listOf<HomeEvent>(HomeEvent.Open(SettingsBoot, "action-main")), events)
                 assertEquals("action-main", model.ui.value.focus)
                 assertEquals(Screen.HOME, model.ui.value.screen)
             }
@@ -389,10 +394,10 @@ class HomeViewModelTest {
             assertEquals(listOf<HomeEvent>(HomeEvent.Close), events)
             events.clear()
             model.act(Action.HELP); runCurrent()
-            model.leave(Screen.HELP); model.leave(Screen.HELP); runCurrent()
+            model.back(); model.back(); runCurrent()
             assertTrue(events.isEmpty())
             assertEquals(Screen.HOME, model.ui.value.screen)
-            model.leave(Screen.HOME); runCurrent()
+            model.leave(); runCurrent()
             assertEquals(listOf<HomeEvent>(HomeEvent.Close), events)
         } finally { store.clear(); Dispatchers.resetMain() }
     }

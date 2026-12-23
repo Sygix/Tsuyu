@@ -5,10 +5,8 @@
 
 package fr.sygix.tsuyu.distribution
 
-import android.app.Activity
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import fr.sygix.tsuyu.TsuyuGraph
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.update.AndroidUpdateFiles
@@ -16,7 +14,6 @@ import fr.sygix.tsuyu.update.AndroidUpdateHost
 import fr.sygix.tsuyu.update.ForegroundTracker
 import fr.sygix.tsuyu.update.GitHubReleases
 import fr.sygix.tsuyu.update.ReleaseSource
-import fr.sygix.tsuyu.update.UpdateActivity
 import fr.sygix.tsuyu.update.UpdateController
 import fr.sygix.tsuyu.update.UpdateStore
 import kotlinx.coroutines.flow.map
@@ -48,7 +45,6 @@ class StandaloneDistribution(
         }
     }
     override fun homeStopped() { graph.scope.launch { updates.consumeNotice() } }
-    override fun openUpdates(activity: Activity) { activity.startActivity(Intent(activity, UpdateActivity::class.java)) }
     override suspend fun settleUpdateBeforePause(target: ITsuyuServer) = host.settleUpdateBeforePause(target)
 }
 
