@@ -57,7 +57,7 @@ The exact scope of each screen is decided in OpenSpec changes.
 - **`returns = false`:** given to every control that removes, stops or turns something off. Once it has disappeared, focus never comes back to it by itself; the user has to move there.
 - **Nothing to focus:** focus rests on the content without a mark, and the rail stays closed: it opens only with Left. Back and scrolling still work. When controls appear, focus follows the order above, unless the user has opened the rail.
 - **A press counts only where it started:** a key pressed on one control and released on another does nothing. Consent also ignores a key that was already down when the request appeared.
-- **Look:** a white outline outside the shape and a soft shadow. Size and colour do not change.
+- **Look:** a white outline outside the shape and a soft shadow. Size and colour do not change. A button without a background has no outline or shadow: its label turns white and is underlined.
 
 ## Visual language
 - **Reference:** Google Material 3 Expressive for TV, dark only, laid out in the Penpot file « Tsuyu · Material 3 TV ». The written specs take precedence over the boards.

@@ -20,8 +20,8 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - a pure test maps each state to its status colour;
   - existing screens still pass their tests.
 - [x] 1.2 Implement `tsuyuFocus` and extend `FocusPolicy.neighbour` as design.md §2 states. Done when:
-  - a component test shows that a focused element's bounds and colours equal its resting ones and that only one element carries the outline;
-  - pure tests cover the next row → previous row → active chip → rail fallback, a static list without `before`, and an unknown key against a known key with no neighbour left.
+  - a component test shows that a focused element's bounds and colours equal its resting ones and that only one element carries the outline, and that a button without a background underlines its label instead;
+  - pure tests cover the next row → previous row → active chip → nothing left, a static list without `before`, and an unknown key against a known key with no neighbour left.
 - [x] 1.3 Implement the components of design.md §3 on the tv-material bases listed there, with Material Symbols vector drawables. Done when:
   - component tests cover resting, focused and unavailable states of each `ActionButton` variant and `ActionTile`, and the grid's spatial navigation without wrap;
   - tests show that `StatusHero` shows the neutral surface for the `Error` tone, that `StatusLine` colours only its line, and that `QrImage` encodes off the main thread;

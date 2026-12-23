@@ -97,7 +97,7 @@ class ComponentsTest {
                 ActionButton("Far", {}, Modifier.testTag("Far"))
             }
         }
-        val tags = ActionVariant.entries.map { it.name } + "Tile"
+        val tags = (ActionVariant.entries - ActionVariant.Text).map { it.name } + "Tile"
         fun look(tag: String) = node(tag).getUnclippedBoundsInRoot() to node(tag).captureToImage().toPixelMap().let { pixels ->
             (10 until pixels.width - 10 step 7).map { pixels[it, pixels.height / 2] }
         }
@@ -110,6 +110,28 @@ class ComponentsTest {
             assertEquals(tag, resting, look(tag))
             assertEquals(listOf(tag), (tags + "Far").filter { compose.outline(it) > 0.9f })
         }
+    }
+
+    @Test fun focusUnderlinesTheLabelOfAButtonWithoutBackground() {
+        compose.show {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ActionButton("Tout voir", {}, Modifier.testTag("link"), ActionVariant.Text, R.drawable.ic_arrow_forward)
+                ActionButton("Far", {}, Modifier.testTag("far"))
+            }
+        }
+        fun widestLine(): Int = node("link").captureToImage().toPixelMap().let { pixels ->
+            (0 until pixels.height).maxOf { y -> (0 until pixels.width).count { pixels[it, y] == TsuyuColors.focus } }
+        }
+        node("far").requestFocus()
+        compose.waitForIdle()
+        val resting = node("link").getUnclippedBoundsInRoot()
+        assertEquals(0, widestLine())
+        node("link").requestFocus()
+        compose.waitForIdle()
+        val label = compose.onNodeWithText("Tout voir", useUnmergedTree = true).fetchSemanticsNode().size.width
+        assertEquals(label.toFloat(), widestLine().toFloat(), 4f)
+        assertEquals(resting, node("link").getUnclippedBoundsInRoot())
+        assertEquals(0f, compose.outline("link"))
     }
 
     @Test fun anUnavailableActionNeverTakesFocus() {

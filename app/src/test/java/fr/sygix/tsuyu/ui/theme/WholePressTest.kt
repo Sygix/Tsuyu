@@ -42,7 +42,7 @@ class WholePressTest {
 
     private val clicks = mutableListOf<String>()
     private var enabled by mutableStateOf(true)
-    private val targets = listOf("button", "icon", "action tile", "tile", "card", "row", "chip", "banner", "rail")
+    private val targets = listOf("button", "link", "icon", "action tile", "tile", "card", "row", "chip", "banner", "rail")
 
     private fun node(tag: String) = compose.onNodeWithTag(tag)
 
@@ -55,6 +55,7 @@ class WholePressTest {
                     Column {
                         ActionButton("Start", click("start"), tag("start"), enabled = enabled)
                         ActionButton("Button", click("button"), tag("button"))
+                        ActionButton("Link", click("link"), tag("link"), ActionVariant.Text)
                         RoundIconButton(R.drawable.ic_help, "Icon", click("icon"), tag("icon"))
                         ActionTile("Action", click("action tile"), R.drawable.ic_check, tag("action tile"))
                         Tile("Tile", "On", click("tile"), R.drawable.ic_check, Tone.Sun, tag("tile"))

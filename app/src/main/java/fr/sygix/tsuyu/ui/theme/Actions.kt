@@ -6,8 +6,10 @@
 package fr.sygix.tsuyu.ui.theme
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -19,20 +21,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
@@ -58,6 +67,9 @@ enum class ActionVariant(
     Hero(TsuyuColors.primary, TsuyuColors.onPrimary, TsuyuColors.onPrimary, TsuyuColors.primary),
 }
 
+private val UnderlineGap = 4.dp
+private val UnderlineWidth = 2.dp
+
 @Composable
 fun ActionButton(
     label: String,
@@ -70,9 +82,11 @@ fun ActionButton(
 ) {
     val source = remember { MutableInteractionSource() }
     val text = variant == ActionVariant.Text
+    val focused by source.collectIsFocusedAsState()
+    val shadow = if (variant == ActionVariant.Hero) TsuyuColors.primary else Color.Black
     Button(
         onClick, modifier.testTag("action-button").heightIn(min = if (text) 36.dp else 56.dp)
-            .tsuyuFocus(source, TsuyuShapes.pill, if (variant == ActionVariant.Hero) TsuyuColors.primary else Color.Black, enabled),
+            .then(if (text) Modifier.pressable(focused, enabled) else Modifier.tsuyuFocus(source, TsuyuShapes.pill, shadow, enabled)),
         enabled = enabled,
         shape = ButtonDefaults.shape(TsuyuShapes.pill),
         colors = FlatButtonDefaults.colors(variant.container, variant.content),
@@ -89,9 +103,29 @@ fun ActionButton(
             Spacer(Modifier.width(10.dp))
         }
         Box(Modifier.weight(1f, fill = false).heightIn(min = if (text) 18.dp else BadgeSize.Action.box), Alignment.CenterStart) {
-            Text(label, style = TsuyuType.bodyL.copy(fontWeight = if (variant == ActionVariant.Hero) FontWeight.SemiBold else FontWeight.Medium))
+            if (text) UnderlinedLabel(label, focused)
+            else Text(label, style = TsuyuType.bodyL.copy(fontWeight = if (variant == ActionVariant.Hero) FontWeight.SemiBold else FontWeight.Medium))
         }
     }
+}
+
+@Composable
+private fun UnderlinedLabel(label: String, focused: Boolean) {
+    val visibility by animateFloatAsState(if (focused) 1f else 0f, TsuyuMotion.focus(), label = "underline")
+    var lines by remember { mutableStateOf<TextLayoutResult?>(null) }
+    Text(
+        label,
+        Modifier.drawBehind {
+            val shown = lines ?: return@drawBehind
+            repeat(shown.lineCount) { line ->
+                val y = shown.getLineBaseline(line) + UnderlineGap.toPx()
+                drawLine(
+                    TsuyuColors.focus, Offset(shown.getLineLeft(line), y), Offset(shown.getLineRight(line), y), UnderlineWidth.toPx(), alpha = visibility,
+                )
+            }
+        },
+        color = lerp(TsuyuColors.primary, TsuyuColors.focus, visibility), onTextLayout = { lines = it }, style = TsuyuType.bodyL,
+    )
 }
 
 @Composable

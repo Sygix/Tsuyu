@@ -75,11 +75,15 @@ Tsuyu SHALL use localized resource strings in its five supported languages (Engl
 - **THEN** it names effects in everyday words without protocol names, numeric identifiers or internal component names, and each string exists in all five languages
 
 ### Requirement: Shared visual roles and action states
-Tsuyu SHALL present consistent resting, focused, unavailable and destructive action states. Only the focused element SHALL carry focus: an outline in the focus role outside its shape plus a soft shadow, without changing its size or colour. The error role SHALL mark only the failing line, icon or badge, never a whole card or hero; text and icons on an error container SHALL use the on-error-container role. Appearance SHALL NOT imply success the owning capability has not verified.
+Tsuyu SHALL present consistent resting, focused, unavailable and destructive action states. Only the focused element SHALL carry focus: usually an outline in the focus role outside its shape plus a soft shadow, without changing its size or colour. The error role SHALL mark only the failing line, icon or badge, never a whole card or hero; text and icons on an error container SHALL use the on-error-container role. Appearance SHALL NOT imply success the owning capability has not verified.
 
 #### Scenario: Focused action
 - **WHEN** D-pad navigation moves between actions, rows, tiles, chips or rail entries
 - **THEN** the focused element gets the outline that follows its own shape and radius, neighbours do not move, and the previous element returns to its resting style
+
+#### Scenario: Focused button without a background
+- **WHEN** focus is on « Tout voir », « Tous les paramètres », « Gérer les sources » or another button drawn without a background
+- **THEN** its label, not its icon, is underlined and takes the focus role, with no outline, shadow or size change
 
 #### Scenario: Unavailable or destructive action
 - **WHEN** an existing operation makes an action unavailable or a removal action is presented
@@ -300,7 +304,7 @@ Focus moves, state changes and screen changes SHALL use short transitions that n
 
 #### Scenario: Focus moves
 - **WHEN** focus moves from one element to another
-- **THEN** the outline and its glow fade from the first to the second, and neither element changes size or colour
+- **THEN** the outline and its glow, or the underline of a button without a background, fade from the first to the second, and neither element changes size; only the label of a button without a background changes colour
 
 #### Scenario: Remote input during a transition
 - **WHEN** the user presses a direction, center or Back while a focus, state or screen transition is running

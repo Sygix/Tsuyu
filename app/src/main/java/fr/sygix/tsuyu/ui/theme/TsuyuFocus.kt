@@ -47,7 +47,7 @@ internal val ConfirmKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter
 fun Modifier.tsuyuFocus(interactionSource: InteractionSource, shape: Shape, shadowColor: Color = Color.Black, enabled: Boolean = true): Modifier {
     val focused by interactionSource.collectIsFocusedAsState()
     val visibility = animateFloatAsState(if (focused) 1f else 0f, TsuyuMotion.focus(), label = "focus")
-    return focusProperties { canFocus = enabled || focused }.wholePressOnly(enabled).drawWithCache {
+    return pressable(focused, enabled).drawWithCache {
         val width = OutlineWidth.toPx()
         val outline = shape.createOutline(size, layoutDirection, this)
         val surface = Path().apply { addOutline(outline) }
@@ -67,6 +67,9 @@ fun Modifier.tsuyuFocus(interactionSource: InteractionSource, shape: Shape, shad
         }
     }
 }
+
+@Composable
+internal fun Modifier.pressable(focused: Boolean, enabled: Boolean) = focusProperties { canFocus = enabled || focused }.wholePressOnly(enabled)
 
 @Composable
 private fun Modifier.wholePressOnly(enabled: Boolean): Modifier {
