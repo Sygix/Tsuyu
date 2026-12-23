@@ -41,7 +41,7 @@ private val OutlineWidth = 2.5.dp
 private val ShadowRadius = 20.dp
 private val ShadowOffset = 8.dp
 private const val SHADOW_ALPHA = 0.45f
-private val ConfirmKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.ButtonA)
+internal val ConfirmKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.ButtonA)
 
 @Composable
 fun Modifier.tsuyuFocus(interactionSource: InteractionSource, shape: Shape, shadowColor: Color = Color.Black, enabled: Boolean = true): Modifier {

@@ -43,6 +43,14 @@ class PressGateTest {
         assertTrue(press())
     }
 
+    @Test fun aCancelledReleaseIsRefused() {
+        gate.onDrawn()
+        gate.onWindowFocus(true)
+        time += 601
+        assertTrue(gate.accepts(KeyEvent(time, time, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, 0)))
+        assertFalse(gate.accepts(KeyEvent(time, time, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER, 0, 0, 0, 0, KeyEvent.FLAG_CANCELED)))
+    }
+
     @Test fun aPressCutByAFocusLossIsForgotten() {
         gate.onDrawn()
         gate.onWindowFocus(true)

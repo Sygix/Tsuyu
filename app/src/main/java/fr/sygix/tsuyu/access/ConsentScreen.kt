@@ -6,7 +6,6 @@
 package fr.sygix.tsuyu.access
 
 import android.os.SystemClock
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -55,8 +54,7 @@ fun ConsentScreen(
     request: String = "",
     now: () -> Long = SystemClock::uptimeMillis,
 ) = key(request) {
-    BackHandler(onBack = close)
-    val frame = remember(close) { ScreenFrame(Section.APPLICATIONS, onBack = close) }
+    val frame = remember { ScreenFrame(Section.APPLICATIONS) }
     val focus = rememberScreenFocus(frame, when (ui) {
         is ConsentUi.Asking -> ConsentTile.entries.first().key
         is ConsentUi.Failed -> Close
@@ -68,7 +66,7 @@ fun ConsentScreen(
         is ConsentUi.Failed -> Hints(center, stringResource(R.string.consent_hint_back), browse = false)
         ConsentUi.Loading, ConsentUi.Finished -> Hints(back = stringResource(R.string.consent_refuse), browse = false)
     }
-    TsuyuScaffold(frame, focus, title = null, hints, chrome = Chrome.Dimmed) {
+    TsuyuScaffold(frame, focus, title = null, hints, chrome = Chrome.Dimmed, onBack = close) {
         when (ui) {
             ConsentUi.Loading -> Text(stringResource(R.string.consent_loading), color = TsuyuColors.muted, style = TsuyuType.bodyL)
             is ConsentUi.Asking -> Question(ui.apps, focus, choose, now)

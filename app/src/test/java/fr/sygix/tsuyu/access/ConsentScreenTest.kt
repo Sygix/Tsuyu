@@ -30,6 +30,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ui.capture
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +46,7 @@ import org.robolectric.util.ReflectionHelpers
 class ConsentScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private var ui by mutableStateOf<ConsentUi>(ConsentUi.Loading)
+    private val confirmCodes = listOf(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER)
     private val chosen = mutableListOf<ConsentChoice>()
     private var closed = 0
     private var request by mutableStateOf("first")
@@ -56,9 +59,10 @@ class ConsentScreenTest {
         compose.waitForIdle()
     }
     private fun ask(vararg apps: AccessApp) = show(ConsentUi.Asking(apps.toList()))
-    private fun send(action: Int, code: Int = KeyEvent.KEYCODE_DPAD_CENTER, repeat: Int = 0, down: Long = time, flags: Int = 0) {
-        compose.onRoot().performKeyPress(ComposeKeyEvent(KeyEvent(down, time, action, code, repeat, 0, 0, 0, flags)))
+    private fun send(action: Int, code: Int = KeyEvent.KEYCODE_DPAD_CENTER, repeat: Int = 0, down: Long = time, flags: Int = 0): Boolean {
+        val handled = compose.onRoot().performKeyPress(ComposeKeyEvent(KeyEvent(down, time, action, code, repeat, 0, 0, 0, flags)))
         compose.waitForIdle()
+        return handled
     }
     private fun windowFocus(focused: Boolean) {
         compose.runOnIdle {
@@ -122,19 +126,27 @@ class ConsentScreenTest {
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
         tile("Jusqu’à la déconnexion").assertIsFocused().assertIsEnabled()
         press(KeyEvent.KEYCODE_DPAD_LEFT)
-        time += 600
-        val down = time
-        send(KeyEvent.ACTION_DOWN)
-        time += 1_000
-        send(KeyEvent.ACTION_UP, down = down)
-        assertEquals(emptyList<ConsentChoice>(), chosen)
+        for (code in confirmCodes + KeyEvent.KEYCODE_SPACE + KeyEvent.KEYCODE_BUTTON_A) {
+            request = "$code"
+            compose.waitForIdle()
+            time += 600
+            val down = time
+            assertTrue(KeyEvent.keyCodeToString(code), send(KeyEvent.ACTION_DOWN, code))
+            time += 1_000
+            assertTrue(KeyEvent.keyCodeToString(code), send(KeyEvent.ACTION_UP, code, down = down))
+            assertEquals(KeyEvent.keyCodeToString(code), emptyList<ConsentChoice>(), chosen)
+        }
     }
 
     @Test fun aPressJustAfterTheReadingDelayIsTaken() {
         ask(app("SygixOs"))
         time += 601
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals(listOf(ConsentChoice.PERMANENT), chosen)
+        for (code in confirmCodes) {
+            chosen.clear()
+            press(code)
+            assertEquals(KeyEvent.keyCodeToString(code), listOf(ConsentChoice.PERMANENT), chosen)
+        }
+        assertFalse(send(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A))
     }
 
     @Test fun aClickWithoutAKeyWaitsForTheReadingDelayToo() {

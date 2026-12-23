@@ -13,13 +13,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalView
+import fr.sygix.tsuyu.ui.theme.ConfirmKeys
 import fr.sygix.tsuyu.ui.theme.TsuyuMotion
-
-private val confirmKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Spacebar)
 
 internal class PressGate(private val now: () -> Long) {
     private var drawn = false
@@ -75,4 +73,4 @@ internal fun rememberPressGate(now: () -> Long): PressGate {
 }
 
 internal fun Modifier.pressesThrough(gate: PressGate) =
-    onPreviewKeyEvent { it.key in confirmKeys && !gate.accepts(it.nativeKeyEvent) }
+    onPreviewKeyEvent { it.key in ConfirmKeys && !gate.accepts(it.nativeKeyEvent) }
