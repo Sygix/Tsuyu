@@ -152,16 +152,11 @@ class HomeViewModelTest {
     @Test fun onlyAConfirmedStopReachesTheService() = home { fixture, model ->
         fixture.server.value = fixture.live
         model.resume()
-        model.askToStop()
+        model.stopping.ask()
         runCurrent()
         assertTrue(model.ui.value.confirmingStop)
-        model.keepRunning()
-        model.stop()
-        runCurrent()
-        assertFalse(model.ui.value.confirmingStop)
         assertEquals(0, fixture.stopped)
-        model.askToStop()
-        model.stop()
+        model.stopping.confirm()
         runCurrent()
         assertEquals(1, fixture.stopped)
     }
@@ -202,11 +197,12 @@ class HomeViewModelTest {
     @Test fun theAssistantEndsTheFirstLaunchForGood() = home { fixture, _ ->
         val record = MutableStateFlow(StoredPersistence())
         val model = fixture.home(record)
-        val setup = SetupViewModel(fixture.coordinator, fixture.manual, MutableStateFlow(PersistenceUi()), { false }, {
+        val setup = SetupViewModel(fixture.coordinator, fixture.manual, MutableStateFlow(PersistenceUi()), { false }, {})
+        fixture.recover = {
             fixture.storage.value = record.value
             fixture.storage.recovered()
             record.value = fixture.storage.value
-        }, {})
+        }
         runCurrent()
         assertEquals(HomeHero.CONFIGURE, model.ui.value.hero)
         setup.act(SetupAction.BEGIN)

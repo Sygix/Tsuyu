@@ -35,6 +35,10 @@ While the service is verified running, the home « Pause » tile, the « Paramè
 - **WHEN** the service is paused or stopped and the user activates a « Pause » tile
 - **THEN** the tile shows « En pause » or « Arrêté » as text, opens « Paramètres » › « Détails » with « Démarrer Tsuyu » focused, and starts nothing by itself
 
+#### Scenario: Debugging disabled while paused
+- **WHEN** the service is paused and USB debugging is off
+- **THEN** Home, the « Pause » tile and « Détails » all report the pause, and « Reprendre » or « Démarrer Tsuyu » opens the Android settings instead of starting
+
 ### Requirement: Verified shell server lifecycle
 Tsuyu SHALL launch only its packaged server with shell rights through authenticated local ADB. Running state SHALL require an authenticated, live manager connection reporting shell uid. Duplicate starts SHALL converge on one server; server death SHALL invalidate running state. A second launch that fails during handover SHALL NOT stop a server that can still reach Tsuyu.
 

@@ -105,6 +105,7 @@ class TsuyuGraph private constructor(private val context: Context) {
         onResume = ::scheduleKeyRefresh,
         report = { Log.e("Tsuyu", "Manual service operation failed", it) },
         settleUpdateBeforePause = { distribution.settleUpdateBeforePause(it) },
+        recovered = { persistenceController.recovered() },
     )
     init {
         scope.launch {

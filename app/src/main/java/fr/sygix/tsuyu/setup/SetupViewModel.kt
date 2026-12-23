@@ -12,8 +12,8 @@ import fr.sygix.tsuyu.persistence.PersistenceUi
 import fr.sygix.tsuyu.start.ManualService
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartCoordinator
+import fr.sygix.tsuyu.start.StartRequest
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,12 +30,11 @@ internal class SetupViewModel(
     private val manual: ManualService,
     private val persistence: StateFlow<PersistenceUi>,
     private val authorizedBefore: suspend () -> Boolean,
-    private val recovered: suspend () -> Unit,
     private val enableRestart: suspend () -> Unit,
 ) : ViewModel() {
     private val position = MutableStateFlow(SetupPosition())
     private val caller = MutableStateFlow<String?>(null)
-    private var startup: Job? = null
+    private val startup = StartRequest(viewModelScope, coordinator::cancel)
     private var work: Job? = null
 
     val ui = combine(coordinator.state, position, persistence, caller, SetupPresenter::present)
@@ -60,13 +59,9 @@ internal class SetupViewModel(
             SetupAction.BEGIN -> begin()
             SetupAction.UNDERSTOOD -> {
                 position.update { it.copy(understood = true) }
-                start()
+                launch()
             }
-            SetupAction.ASK_AGAIN -> viewModelScope.launch {
-                startup?.cancelAndJoin()
-                coordinator.cancelAndJoin()
-                start()
-            }
+            SetupAction.ASK_AGAIN -> startup.again { start(manual::restart) }
             SetupAction.CANCEL -> cancel()
             SetupAction.RETRY -> retry()
             SetupAction.ENABLE_RESTART -> prepareRestart()
@@ -101,35 +96,29 @@ internal class SetupViewModel(
     }
 
     private fun startWhenReady() {
-        if (SetupPresenter.mayStart(coordinator.state.value, position.value)) start()
+        if (SetupPresenter.mayStart(coordinator.state.value, position.value)) launch()
     }
 
-    private fun start() {
-        if (startup?.isActive == true) return
+    private fun launch() = startup.launch { start(manual::start) }
+
+    private suspend fun start(launch: suspend () -> Boolean) {
         position.update { it.copy(starting = true, interrupted = false) }
-        startup = viewModelScope.launch {
-            try {
-                if (manual.start()) {
-                    recovered()
-                    position.update { it.copy(place = if (persistence.value.enabled) SetupPlace.DONE else SetupPlace.READY) }
-                } else if (coordinator.state.value.phase == Phase.RUNNING) {
-                    position.update { it.copy(interrupted = true) }
-                }
-            } finally { position.update { it.copy(starting = false) } }
-        }
+        try {
+            if (launch()) position.update { it.copy(place = if (persistence.value.enabled) SetupPlace.DONE else SetupPlace.READY) }
+            else if (coordinator.state.value.phase == Phase.RUNNING) position.update { it.copy(interrupted = true) }
+        } finally { position.update { it.copy(starting = false) } }
     }
 
     private fun cancel() {
         position.update { it.copy(interrupted = true) }
-        coordinator.cancel()
-        startup?.cancel()
+        startup.cancel()
     }
 
     private fun retry() {
         val current = position.value
         when {
             current.place == SetupPlace.RESTART_FAILED -> prepareRestart()
-            current.understood || current.authorizedBefore || coordinator.state.value.phase == Phase.RUNNING -> start()
+            current.understood || current.authorizedBefore || coordinator.state.value.phase == Phase.RUNNING -> launch()
             else -> viewModelScope.launch { coordinator.refresh(clearStartFailure = true) }
         }
     }

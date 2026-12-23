@@ -19,7 +19,7 @@ fun EntryProviderScope<Destination>.setupEntries(host: TsuyuHost) = entry<Setup>
     val model = destinationViewModel { graph ->
         val persistence = graph.persistenceController
         SetupViewModel(graph.coordinator, graph.manualService, persistence.state, { graph.persistence.read().authorizedBefore },
-            persistence::recovered, persistence::enable)
+            persistence::enable)
     }
     val activity = LocalActivity.current
     val ui by model.ui.collectAsStateWithLifecycle()

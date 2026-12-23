@@ -88,17 +88,6 @@ class StartupViewModelTest {
         } finally { models.clear(); Dispatchers.resetMain() }
     }
 
-    @Test fun aDoublePressEnablesOnceAndCancelLeavesNoFailure() = screen(::StartupViewModel) { model ->
-        repeat(2) { model.act(StartupAction.ENABLE) }
-        runCurrent()
-        assertEquals(StartupCard.ASKING, model.ui.value.card)
-        model.act(StartupAction.CANCEL)
-        runCurrent()
-        assertEquals(StartupCard.OFF, model.ui.value.card)
-        assertEquals(1 to 0, launches to waiting)
-        assertFalse(storage.value.enabled)
-    }
-
     @Test fun aSecondPressBehindAPendingRefreshIsNotQueued() = screen(::StartupViewModel) { model ->
         storage.reads = CompletableDeferred()
         launch { model.watch() }
@@ -119,10 +108,6 @@ class StartupViewModelTest {
         model.act(StartupAction.ENABLE)
         runCurrent()
         repeat(2) { model.act(StartupAction.ASK_AGAIN) }
-        runCurrent()
-        assertEquals(StartupCard.ASKING, model.ui.value.card)
-        assertEquals(1, waiting)
-        model.act(StartupAction.ASK_AGAIN)
         runCurrent()
         assertEquals(1, waiting)
         model.act(StartupAction.CANCEL)

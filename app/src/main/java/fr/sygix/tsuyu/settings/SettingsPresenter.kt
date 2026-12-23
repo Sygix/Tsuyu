@@ -12,7 +12,9 @@ import fr.sygix.tsuyu.persistence.PersistenceUi
 import fr.sygix.tsuyu.start.Failure
 import fr.sygix.tsuyu.start.ManualServiceStatus
 import fr.sygix.tsuyu.start.Phase
+import fr.sygix.tsuyu.start.ServiceStep
 import fr.sygix.tsuyu.start.StartState
+import fr.sygix.tsuyu.start.serviceStep
 
 internal object SettingsPresenter {
     fun present(
@@ -25,7 +27,7 @@ internal object SettingsPresenter {
         confirming: Boolean = false,
     ): SettingsUi {
         val paused = pause == ManualPause.ACTIVE
-        val service = service(start, manual, paused, connected)
+        val service = service(serviceStep(start, manual, paused, connected), start.failure)
         val card = StartupPresenter.card(startup, start, paused)
         val stoppable = connected && start.phase == Phase.RUNNING && service != ServiceState.STOPPING
         return SettingsUi(
@@ -43,19 +45,19 @@ internal object SettingsPresenter {
         )
     }
 
-    private fun service(start: StartState, manual: ManualServiceStatus, paused: Boolean, connected: Boolean): ServiceState = when {
-        manual == ManualServiceStatus.STOPPING -> ServiceState.STOPPING
-        manual == ManualServiceStatus.SHUTDOWN_UNVERIFIED -> ServiceState.STOP_UNCONFIRMED
-        manual == ManualServiceStatus.SAVE_FAILED -> ServiceState.PAUSE_UNSAVED
-        start.phase == Phase.RUNNING ->
-            if (connected && (paused || manual == ManualServiceStatus.RESUME_FAILED)) ServiceState.RESUME_FAILED else ServiceState.RUNNING
-        start.phase == Phase.AUTHORIZING -> ServiceState.ASKING
-        start.phase == Phase.CONNECTING || start.phase == Phase.LAUNCHING -> ServiceState.STARTING
-        start.phase == Phase.ERROR -> if (start.failure == Failure.SETTINGS) ServiceState.UNAVAILABLE else ServiceState.FAILED
-        start.phase == Phase.SETUP -> ServiceState.DEBUGGING
-        start.phase == Phase.CHECKING -> ServiceState.CHECKING
-        paused -> ServiceState.PAUSED
-        else -> ServiceState.STOPPED
+    private fun service(step: ServiceStep, failure: Failure?): ServiceState = when (step) {
+        ServiceStep.STOPPING -> ServiceState.STOPPING
+        ServiceStep.STOP_UNVERIFIED -> ServiceState.STOP_UNCONFIRMED
+        ServiceStep.PAUSE_UNSAVED -> ServiceState.PAUSE_UNSAVED
+        ServiceStep.RUNNING -> ServiceState.RUNNING
+        ServiceStep.RESUME_FAILED -> ServiceState.RESUME_FAILED
+        ServiceStep.AUTHORIZING -> ServiceState.ASKING
+        ServiceStep.STARTING -> ServiceState.STARTING
+        ServiceStep.CHECKING -> ServiceState.CHECKING
+        ServiceStep.FAILED -> if (failure == Failure.SETTINGS) ServiceState.UNAVAILABLE else ServiceState.FAILED
+        ServiceStep.PAUSED -> ServiceState.PAUSED
+        ServiceStep.NO_DEBUGGING -> ServiceState.DEBUGGING
+        ServiceStep.STOPPED -> ServiceState.STOPPED
     }
 
     private fun cause(failure: Failure?): Int = when (failure) {

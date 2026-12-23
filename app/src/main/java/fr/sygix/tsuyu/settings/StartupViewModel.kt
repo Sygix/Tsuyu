@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.sygix.tsuyu.persistence.ManualPause
 import fr.sygix.tsuyu.persistence.PersistenceController
+import fr.sygix.tsuyu.start.StartRequest
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,7 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 internal class StartupViewModel(private val controller: PersistenceController) : ViewModel() {
-    private var operation: Job? = null
+    private val operation = StartRequest(viewModelScope, controller::cancelStart)
 
     val ui = combine(controller.state, controller.startState, controller.pause) { state, start, pause ->
         StartupPresenter.present(state, start, pause == ManualPause.ACTIVE)
@@ -28,18 +29,8 @@ internal class StartupViewModel(private val controller: PersistenceController) :
 
     fun act(action: StartupAction) {
         when (action) {
-            StartupAction.CANCEL -> {
-                operation?.cancel()
-                controller.cancelStart()
-            }
-            StartupAction.ASK_AGAIN -> {
-                val previous = operation
-                previous?.cancel()
-                operation = viewModelScope.launch {
-                    previous?.join()
-                    controller.retryAuthorization()
-                }
-            }
+            StartupAction.CANCEL -> operation.cancel()
+            StartupAction.ASK_AGAIN -> operation.again(controller::retryAuthorization)
             StartupAction.RENEW -> once { controller.renewAuthorization() }
             StartupAction.REPAIR, StartupAction.ENABLE -> once { controller.enable() }
             StartupAction.DISABLE -> once { controller.disable() }
@@ -53,8 +44,7 @@ internal class StartupViewModel(private val controller: PersistenceController) :
     fun androidUnavailable() = controller.settingsFailed()
 
     private fun once(work: suspend () -> Unit) {
-        if (controller.state.value.loading || operation?.isActive == true) return
-        operation = viewModelScope.launch { work() }
+        if (!controller.state.value.loading) operation.launch(work)
     }
 }
 

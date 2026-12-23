@@ -17,6 +17,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -61,7 +66,10 @@ class ManualServiceTest {
         lateinit var launched: Service
         val server = MutableStateFlow<ITsuyuServer?>(service)
         var launches = 0
+        var active = 0
+        var answer = CompletableDeferred(Unit)
         var scheduled = 0
+        var recovered = 0
         val coordinator = StartCoordinator(
             object : SystemSettings { override fun read() = true to Debugging.ENABLED },
             object : ServerAccess { override suspend fun alive() = server.value?.asBinder()?.isBinderAlive == true },
@@ -69,6 +77,8 @@ class ManualServiceTest {
                 override suspend fun launch(progress: (Phase) -> Unit) {
                     launches++
                     if (launchingFails) throw StartException(Failure.AUTHENTICATION)
+                    active++
+                    try { progress(Phase.AUTHORIZING); answer.await() } finally { active-- }
                     launched = Service()
                     server.value = launched
                 }
@@ -77,7 +87,82 @@ class ManualServiceTest {
         private val policy = ActivationPolicy(store)
         val manual = ManualService(coordinator, policy, server, ServerShutdown(direct) { server.value },
             scope, direct, onPause = {}, onResume = { policy.scheduleIfEnabled { scheduled++ } }, report = {},
-            settleUpdateBeforePause = { settleUpdate(it) })
+            settleUpdateBeforePause = { settleUpdate(it) }, recovered = { recovered++ })
+    }
+
+    private suspend fun stopped(scope: CoroutineScope) = Fixture(scope).apply {
+        service.die()
+        answer = CompletableDeferred()
+        coordinator.refresh()
+    }
+
+    @Test fun aDoublePressStartsOnceAndACancelStopsIt() = runTest {
+        val fixture = stopped(backgroundScope)
+        val request = StartRequest(backgroundScope, fixture.coordinator::cancel)
+        repeat(2) { request.launch(fixture.manual::start); runCurrent() }
+        assertEquals(1 to 1, fixture.launches to fixture.active)
+        assertTrue(request.active)
+        request.cancel()
+        runCurrent()
+        assertFalse(request.active)
+        assertEquals(1 to 0, fixture.launches to fixture.active)
+        assertEquals(Phase.STOPPED, fixture.coordinator.state.value.phase)
+        assertEquals(ManualServiceStatus.IDLE to 0, fixture.manual.status.value to fixture.recovered)
+    }
+
+    @Test fun askingAgainReplacesTheWaitWhoeverStartedIt() = runTest {
+        val fixture = stopped(backgroundScope)
+        val request = StartRequest(backgroundScope, fixture.coordinator::cancel)
+        StartRequest(backgroundScope, fixture.coordinator::cancel).launch(fixture.manual::start)
+        runCurrent()
+        repeat(2) { request.again(fixture.manual::restart) }
+        runCurrent()
+        assertEquals(2 to 1, fixture.launches to fixture.active)
+        request.again(fixture.manual::restart)
+        runCurrent()
+        assertEquals(3 to 1, fixture.launches to fixture.active)
+        fixture.answer.complete(Unit)
+        runCurrent()
+        assertEquals(Phase.RUNNING to 1, fixture.coordinator.state.value.phase to fixture.recovered)
+    }
+
+    @Test fun aStopIsConfirmedForTheServerThatWasShownOnly() = runTest {
+        val fixture = Fixture(backgroundScope)
+        val request = StopRequest(fixture.manual)
+        suspend fun confirming() = fixture.manual.state.first().confirms(request.target.value)
+        request.ask()
+        assertTrue(confirming())
+        fixture.server.value = Service()
+        assertFalse(confirming())
+        fixture.server.value = fixture.service
+        request.keep()
+        request.confirm()
+        runCurrent()
+        assertFalse(confirming())
+        assertEquals(0, fixture.service.exits)
+        request.ask()
+        request.confirm()
+        runCurrent()
+        assertEquals(1, fixture.service.exits)
+        assertTrue(fixture.store.read().paused)
+    }
+
+    @Test fun aStopNeverShowsTheServiceRunningAndAResumeNeverShowsAFailure() = runTest {
+        val fixture = Fixture(backgroundScope)
+        fixture.coordinator.refresh()
+        val steps = mutableListOf<ServiceStep>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            fixture.manual.state.map { serviceStep(it.start, it.status, it.pause == ManualPause.ACTIVE, it.binder != null) }
+                .distinctUntilChanged().collect(steps::add)
+        }
+        fixture.manual.stop(fixture.service)
+        runCurrent()
+        assertEquals(listOf(ServiceStep.RUNNING, ServiceStep.STOPPING, ServiceStep.PAUSED), steps)
+        steps.clear()
+        assertTrue(fixture.manual.start())
+        runCurrent()
+        assertEquals(ServiceStep.RUNNING, steps.last())
+        assertFalse(ServiceStep.RESUME_FAILED in steps)
     }
 
     @Test fun failedSaveNeverExitsAndRepeatedConfirmedStopExecutesOnce() = runTest {

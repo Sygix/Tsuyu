@@ -81,7 +81,7 @@ class HomePresenterTest {
             stopped.at(Phase.ERROR, Failure.LAUNCH) to HomeHero.FAILED_UNCONFIRMED,
             running to HomeHero.RUNNING,
             running.copy(paused = true) to HomeHero.PAUSE_NOT_LIFTED,
-            running.copy(paused = true, starting = true) to HomeHero.STARTING,
+            running.copy(paused = true, manual = ManualServiceStatus.STARTING) to HomeHero.STARTING,
             running.copy(manual = ManualServiceStatus.RESUME_FAILED) to HomeHero.PAUSE_NOT_LIFTED,
             running.copy(manual = ManualServiceStatus.STOPPING) to HomeHero.STOPPING,
             running.copy(manual = ManualServiceStatus.SAVE_FAILED) to HomeHero.PAUSE_NOT_SAVED,

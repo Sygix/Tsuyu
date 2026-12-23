@@ -56,8 +56,9 @@ class SetupViewModelTest {
             }, direct,
         )
         private val manual = ManualService(coordinator, ActivationPolicy(FakePersistenceStorage()), server, ServerShutdown(direct) { server.value },
-            scope.backgroundScope, direct, onPause = {}, onResume = { check(!startsFail) }, report = { if (!startsFail) throw it })
-        val model = SetupViewModel(coordinator, manual, persistence, authorizedBefore, { recovered++ }) {
+            scope.backgroundScope, direct, onPause = {}, onResume = { check(!startsFail) }, report = { if (!startsFail) throw it },
+            recovered = { recovered++ })
+        val model = SetupViewModel(coordinator, manual, persistence, authorizedBefore) {
             enabled++
             prepared.await()
             persistence.value = PersistenceUi(enabled = preparationWorks, error = !preparationWorks, loading = false)

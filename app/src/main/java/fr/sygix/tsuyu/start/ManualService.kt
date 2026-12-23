@@ -10,18 +10,44 @@ import fr.sygix.tsuyu.ipc.ManagerContract.SHELL_UID
 import fr.sygix.tsuyu.persistence.ActivationPolicy
 import fr.sygix.tsuyu.persistence.ManualPause
 import android.os.DeadObjectException
+import android.os.IBinder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 
-enum class ManualServiceStatus { IDLE, STOPPING, SAVE_FAILED, SHUTDOWN_UNVERIFIED, RESUME_FAILED }
+enum class ManualServiceStatus { IDLE, STARTING, STOPPING, SAVE_FAILED, SHUTDOWN_UNVERIFIED, RESUME_FAILED }
+
+enum class ServiceStep { STOPPING, STOP_UNVERIFIED, PAUSE_UNSAVED, RUNNING, RESUME_FAILED, AUTHORIZING, STARTING, CHECKING, FAILED, PAUSED, NO_DEBUGGING, STOPPED }
+
+internal fun serviceStep(start: StartState, manual: ManualServiceStatus, paused: Boolean, alive: Boolean): ServiceStep = when {
+    manual == ManualServiceStatus.STOPPING -> ServiceStep.STOPPING
+    manual == ManualServiceStatus.SHUTDOWN_UNVERIFIED -> ServiceStep.STOP_UNVERIFIED
+    manual == ManualServiceStatus.SAVE_FAILED -> ServiceStep.PAUSE_UNSAVED
+    start.phase == Phase.RUNNING -> when {
+        paused && manual == ManualServiceStatus.STARTING -> ServiceStep.STARTING
+        alive && (paused || manual == ManualServiceStatus.RESUME_FAILED) -> ServiceStep.RESUME_FAILED
+        else -> ServiceStep.RUNNING
+    }
+    start.phase == Phase.AUTHORIZING -> ServiceStep.AUTHORIZING
+    start.phase == Phase.CONNECTING || start.phase == Phase.LAUNCHING -> ServiceStep.STARTING
+    start.phase == Phase.CHECKING -> ServiceStep.CHECKING
+    start.phase == Phase.ERROR -> ServiceStep.FAILED
+    paused -> ServiceStep.PAUSED
+    start.phase == Phase.SETUP -> ServiceStep.NO_DEBUGGING
+    else -> ServiceStep.STOPPED
+}
+
+data class ServiceSnapshot(val start: StartState, val status: ManualServiceStatus, val pause: ManualPause, val binder: IBinder?) {
+    fun confirms(target: ITsuyuServer?) = binder != null && binder == target?.asBinder()
+}
 
 class ManualService(
     private val coordinator: StartCoordinator,
@@ -34,11 +60,15 @@ class ManualService(
     private val onResume: suspend () -> Unit,
     private val report: (Exception) -> Unit,
     private val settleUpdateBeforePause: suspend (ITsuyuServer) -> Unit = {},
+    private val recovered: suspend () -> Unit = {},
 ) {
     private val actions = Mutex()
     private val mutable = MutableStateFlow(ManualServiceStatus.IDLE)
     val status = mutable.asStateFlow()
     val pause = policy.state
+    val state = combine(coordinator.state, status, pause, server) { start, status, pause, server ->
+        ServiceSnapshot(start, status, pause, server?.asBinder()?.takeIf { it.isBinderAlive })
+    }
 
     fun stop(target: ITsuyuServer) {
         if (!actions.tryLock()) return
@@ -82,18 +112,25 @@ class ManualService(
         }
     }
 
-    suspend fun start(): Boolean {
-        if (!actions.tryLock()) return false
-        return try { startLocked() } finally { actions.unlock() }
-    }
+    suspend fun start(): Boolean = actions.tryLock() && startAndUnlock()
 
     suspend fun restart(): Boolean {
         coordinator.cancelAndJoin()
-        return actions.withLock { startLocked() }
+        actions.lock()
+        return startAndUnlock()
+    }
+
+    private suspend fun startAndUnlock(): Boolean {
+        val started = try { startLocked() } finally {
+            mutable.compareAndSet(ManualServiceStatus.STARTING, ManualServiceStatus.IDLE)
+            actions.unlock()
+        }
+        if (started) recovered()
+        return started
     }
 
     private suspend fun startLocked(): Boolean {
-        mutable.value = ManualServiceStatus.IDLE
+        mutable.value = ManualServiceStatus.STARTING
         val saved = policy.refresh()
         coordinator.start()
         if (coordinator.state.value.phase != Phase.RUNNING) return false
@@ -135,5 +172,41 @@ class ManualService(
     private suspend fun reconcile(clearStartFailure: Boolean = mutable.value == ManualServiceStatus.SHUTDOWN_UNVERIFIED) {
         policy.refresh()
         coordinator.refresh(clearStartFailure = clearStartFailure)
+    }
+}
+
+internal class StartRequest(private val scope: CoroutineScope, private val cancelStart: () -> Unit) {
+    private var job: Job? = null
+    val active get() = job?.isActive == true
+
+    fun launch(start: suspend () -> Unit) { if (!active) job = scope.launch { start() } }
+
+    fun again(start: suspend () -> Unit) {
+        val previous = job
+        cancel()
+        job = scope.launch {
+            previous?.join()
+            start()
+        }
+    }
+
+    fun cancel() {
+        cancelStart()
+        job?.cancel()
+    }
+}
+
+internal class StopRequest(private val manual: ManualService) {
+    private val mutable = MutableStateFlow<ITsuyuServer?>(null)
+    val target = mutable.asStateFlow()
+
+    fun ask() { mutable.value = manual.server.value }
+
+    fun keep() { mutable.value = null }
+
+    fun confirm() {
+        val asked = target.value ?: return
+        keep()
+        manual.stop(asked)
     }
 }

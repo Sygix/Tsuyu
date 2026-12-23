@@ -52,7 +52,7 @@ internal fun HomeDestination(host: TsuyuHost, model: HomeViewModel, refresh: () 
             if (destination is ApplicationDetail || destination == ApplicationsList) model.opened()
             host.open(destination)
         },
-        onAskStop = model::askToStop, onKeep = model::keepRunning, onStop = model::stop,
+        onAskStop = model.stopping::ask, onKeep = model.stopping::keep, onStop = model.stopping::confirm,
     )
 }
 
@@ -67,7 +67,6 @@ internal fun TsuyuGraph.homeViewModel() = HomeViewModel(
             .onStart { emit(null) }
             .catch { Log.e("Tsuyu", "Catalog count unavailable", it); emit(null) },
         updates = distribution.updateStatus?.combine(distribution.notice, ::HomeUpdates) ?: flowOf(null),
-        recovered = persistenceController::recovered,
         clearLost = { lost -> scope.launch { lostSettings.clear(lost) } },
         clearUpdated = distribution::homeStopped,
     ),

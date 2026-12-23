@@ -35,7 +35,7 @@ fun EntryProviderScope<Destination>.settingsEntries(host: TsuyuHost) {
         WhileShown(Lifecycle.State.RESUMED, model::watch)
         SettingsScreen(
             ui, language.language?.selected?.nativeName, host.frame(SettingsOverview),
-            host::open, model::act, model::keepRunning, model::confirmStop,
+            host::open, model::act, model.stopping::keep, model.stopping::confirm,
         )
     }
     entry<SettingsDetails> {
@@ -43,8 +43,8 @@ fun EntryProviderScope<Destination>.settingsEntries(host: TsuyuHost) {
         val ui by model.ui.collectAsStateWithLifecycle()
         WhileShown(Lifecycle.State.RESUMED, model::watch)
         DetailsScreen(ui, installedVersion(), host.frame(SettingsDetails), { host.open(SettingsAuthor) }, { action ->
-            if (action == ServiceAction.OPEN_ANDROID) host.openSettings(model.developer, model::androidUnavailable) else model.act(action)
-        }, model::keepRunning, model::confirmStop)
+            if (model.opensAndroid(action)) host.openSettings(model.developer, model::androidUnavailable) else model.act(action)
+        }, model.stopping::keep, model.stopping::confirm)
     }
     entry<SettingsAuthor> { AuthorScreen(installedVersion(), host.frame(SettingsAuthor)) }
     entry<SettingsBoot> {

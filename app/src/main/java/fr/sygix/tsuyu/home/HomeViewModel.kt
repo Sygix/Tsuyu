@@ -10,19 +10,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.sygix.tsuyu.LostSetting
 import fr.sygix.tsuyu.applications.ClientFeed
-import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.language.AppLanguage
 import fr.sygix.tsuyu.persistence.ManualPause
 import fr.sygix.tsuyu.persistence.PersistenceUi
 import fr.sygix.tsuyu.persistence.StoredPersistence
-import fr.sygix.tsuyu.start.Failure
 import fr.sygix.tsuyu.start.ManualService
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartCoordinator
+import fr.sygix.tsuyu.start.StartRequest
+import fr.sygix.tsuyu.start.StopRequest
 import fr.sygix.tsuyu.ui.theme.MascotCue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,7 +44,6 @@ internal class HomeSources(
     val lost: Flow<Set<LostSetting>>,
     val catalogCount: Flow<Int?>,
     val updates: Flow<HomeUpdates?>,
-    val recovered: suspend () -> Unit,
     val clearLost: (Set<LostSetting>) -> Unit,
     val clearUpdated: () -> Unit,
 )
@@ -56,17 +54,13 @@ internal class HomeViewModel(
     private val feed: ClientFeed,
     private val sources: HomeSources,
 ) : ViewModel() {
-    private data class Local(
-        val caller: String? = null,
-        val language: AppLanguage? = null,
-        val starting: Boolean = false,
-        val stopping: ITsuyuServer? = null,
-    )
+    private data class Local(val caller: String? = null, val language: AppLanguage? = null)
 
     private val local = MutableStateFlow(Local())
     private val settings = Channel<Boolean>(Channel.BUFFERED)
     private val seen = mutableSetOf<HomeNotice>()
-    private var startup: Job? = null
+    private val startup = StartRequest(viewModelScope, coordinator::cancel)
+    val stopping = StopRequest(manual)
     private var startOnReturn = false
     private var resuming: Job? = null
     private val reads = MutableStateFlow(0)
@@ -74,12 +68,10 @@ internal class HomeViewModel(
     private var returning = false
     val openSettings = settings.receiveAsFlow()
 
-    private val service = combine(coordinator.state, manual.status, manual.pause, manual.server, local) { start, status, pause, server, local ->
-        val alive = server?.asBinder()?.takeIf { it.isBinderAlive }
+    private val service = combine(manual.state, stopping.target, local) { service, target, local ->
         HomeState(
-            start = start, manual = status, paused = pause == ManualPause.ACTIVE, serverAlive = alive != null,
-            starting = local.starting, caller = local.caller, language = local.language,
-            confirmingStop = alive != null && alive == local.stopping?.asBinder(),
+            start = service.start, manual = service.status, paused = service.pause == ManualPause.ACTIVE, serverAlive = service.binder != null,
+            caller = local.caller, language = local.language, confirmingStop = service.confirms(target),
         )
     }
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -143,13 +135,13 @@ internal class HomeViewModel(
 
     fun act(action: HeroAction) {
         when (action) {
-            HeroAction.START, HeroAction.RESUME, HeroAction.RETRY -> if (needsSettings()) askForDebugging() else start()
+            HeroAction.START, HeroAction.RESUME, HeroAction.RETRY -> if (coordinator.state.value.needsSettings) askForDebugging() else start()
             HeroAction.RETRY_STOP -> manual.server.value?.let(manual::stop) ?: resume()
             HeroAction.REFRESH, HeroAction.CHECK_STOP -> resume()
             HeroAction.CANCEL -> cancel()
-            HeroAction.ASK_AGAIN -> viewModelScope.launch {
-                startup?.cancelAndJoin()
-                start(manual::restart)
+            HeroAction.ASK_AGAIN -> {
+                startOnReturn = false
+                startup.again(manual::restart)
             }
             HeroAction.CONFIGURE, HeroAction.REPAIR, HeroAction.RENEW, HeroAction.RETURN -> Unit
         }
@@ -163,18 +155,7 @@ internal class HomeViewModel(
 
     fun cancelPending() {
         forgetReturn()
-        if (startup?.isActive == true) coordinator.cancel()
-        startup?.cancel()
-    }
-
-    fun askToStop() = local.update { it.copy(stopping = manual.server.value) }
-
-    fun keepRunning() = local.update { it.copy(stopping = null) }
-
-    fun stop() {
-        val target = local.value.stopping ?: return
-        keepRunning()
-        manual.stop(target)
+        if (startup.active) startup.cancel()
     }
 
     fun shown(notice: HomeNotice) { seen += notice }
@@ -186,8 +167,6 @@ internal class HomeViewModel(
         seen.clear()
     }
 
-    private fun needsSettings() = with(coordinator.state.value) { phase == Phase.SETUP || phase == Phase.ERROR && failure == Failure.SETTINGS }
-
     private fun forgetReturn() {
         startOnReturn = false
         resuming?.cancel()
@@ -198,13 +177,8 @@ internal class HomeViewModel(
         settings.trySend(coordinator.state.value.developer)
     }
 
-    private fun start(launch: suspend () -> Boolean = manual::start) {
+    private fun start() {
         startOnReturn = false
-        if (startup?.isActive == true) return
-        startup = viewModelScope.launch {
-            local.update { it.copy(starting = true) }
-            try { if (launch()) sources.recovered() }
-            finally { local.update { it.copy(starting = false) } }
-        }
+        startup.launch(manual::start)
     }
 }

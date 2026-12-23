@@ -16,6 +16,8 @@ import fr.sygix.tsuyu.setup.authorizedBefore
 import fr.sygix.tsuyu.start.Failure
 import fr.sygix.tsuyu.start.ManualServiceStatus
 import fr.sygix.tsuyu.start.Phase
+import fr.sygix.tsuyu.start.ServiceStep
+import fr.sygix.tsuyu.start.serviceStep
 import fr.sygix.tsuyu.ui.theme.MascotMove
 
 internal object HomePresenter {
@@ -63,26 +65,29 @@ internal object HomePresenter {
         }
     private val HomeState.restartFailed get() = persistence.enabled && persistence.outcome.failed
 
-    private fun hero(state: HomeState): HomeHero = when {
-        state.manual == ManualServiceStatus.STOPPING -> HomeHero.STOPPING
-        state.manual == ManualServiceStatus.SHUTDOWN_UNVERIFIED -> HomeHero.STOP_UNVERIFIED
-        state.manual == ManualServiceStatus.SAVE_FAILED -> HomeHero.PAUSE_NOT_SAVED
-        state.start.phase == Phase.RUNNING -> if (state.starting && state.paused) HomeHero.STARTING else running(state)
-        state.start.phase == Phase.AUTHORIZING -> HomeHero.WAITING_FOR_ANDROID
-        state.start.phase == Phase.CONNECTING || state.start.phase == Phase.LAUNCHING -> HomeHero.STARTING
-        state.start.phase == Phase.CHECKING || !state.known -> HomeHero.CHECKING
-        !state.startedBefore -> HomeHero.CONFIGURE
-        state.start.phase == Phase.ERROR -> failed(state.start.failure)
-        state.paused -> if (state.start.phase == Phase.SETUP) HomeHero.PAUSED_NO_DEBUGGING else HomeHero.PAUSED
-        state.restartFailed -> HomeHero.RESTART_FAILED
-        state.start.phase == Phase.SETUP -> HomeHero.NO_DEBUGGING
-        else -> HomeHero.STOPPED
+    private fun hero(state: HomeState): HomeHero = when (val step = serviceStep(state.start, state.manual, state.paused, state.serverAlive)) {
+        ServiceStep.STOPPING -> HomeHero.STOPPING
+        ServiceStep.STOP_UNVERIFIED -> HomeHero.STOP_UNVERIFIED
+        ServiceStep.PAUSE_UNSAVED -> HomeHero.PAUSE_NOT_SAVED
+        ServiceStep.RESUME_FAILED -> HomeHero.PAUSE_NOT_LIFTED
+        ServiceStep.RUNNING -> running(state)
+        ServiceStep.AUTHORIZING -> HomeHero.WAITING_FOR_ANDROID
+        ServiceStep.STARTING -> HomeHero.STARTING
+        ServiceStep.CHECKING -> HomeHero.CHECKING
+        ServiceStep.FAILED, ServiceStep.PAUSED, ServiceStep.NO_DEBUGGING, ServiceStep.STOPPED -> when {
+            !state.known -> HomeHero.CHECKING
+            !state.startedBefore -> HomeHero.CONFIGURE
+            step == ServiceStep.FAILED -> failed(state.start.failure)
+            step == ServiceStep.PAUSED -> if (state.start.needsSettings) HomeHero.PAUSED_NO_DEBUGGING else HomeHero.PAUSED
+            state.restartFailed -> HomeHero.RESTART_FAILED
+            step == ServiceStep.NO_DEBUGGING -> HomeHero.NO_DEBUGGING
+            else -> HomeHero.STOPPED
+        }
     }
 
     private fun running(state: HomeState): HomeHero {
         val groups = (state.clients as? ClientsState.Ready)?.groups
         return when {
-            state.serverAlive && (state.paused || state.manual == ManualServiceStatus.RESUME_FAILED) -> HomeHero.PAUSE_NOT_LIFTED
             state.persistence.enabled && state.persistence.keyRefresh == KeyRefreshOutcome.AUTHORIZATION_REQUIRED -> HomeHero.RENEW
             !state.compatible -> HomeHero.RUNNING_APP_FAILED
             groups == null || groups.any { it.consent in granted } -> HomeHero.RUNNING

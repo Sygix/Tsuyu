@@ -66,6 +66,7 @@ internal class HomeFixture(scope: CoroutineScope) {
     var debugging = Debugging.ENABLED
     var launches = 0
     var recovered = 0
+    var recover: suspend () -> Unit = {}
     var reads = 0
     var stopped = 0
     var answered = true
@@ -90,13 +91,13 @@ internal class HomeFixture(scope: CoroutineScope) {
         }, direct,
     )
     val manual = ManualService(coordinator, ActivationPolicy(storage), server, ServerShutdown(direct) { server.value },
-        scope, direct, onPause = { stopped++ }, onResume = {}, report = {})
+        scope, direct, onPause = { stopped++ }, onResume = {}, report = {}, recovered = { recovered++; recover() })
     val feed = ClientFeed(MutableStateFlow<ClientsState>(ClientsState.Loading), server, emptyFlow(),
         { reads++; listOf(ClientGroup(1, "app", listOf("App"), DiagnosticConsent.ALLOWED)) }, direct)
     fun home(saved: suspend () -> StoredPersistence = storage::read) = home(flow { emit(saved()) })
     fun home(saved: Flow<StoredPersistence>) = HomeViewModel(coordinator, manual, feed, HomeSources(
         compatible = flowOf(true), persistence = flowOf(PersistenceUi(loading = false, enabledKnown = true)), saved = saved,
-        lost = lost, catalogCount = flowOf(null), updates = updates, recovered = { recovered++ },
+        lost = lost, catalogCount = flowOf(null), updates = updates,
         clearLost = clearedLosses::add, clearUpdated = { clearedUpdates++ },
     ))
 }

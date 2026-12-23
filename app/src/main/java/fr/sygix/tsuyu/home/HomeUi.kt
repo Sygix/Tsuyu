@@ -28,7 +28,6 @@ internal data class HomeState(
     val compatible: Boolean = true,
     val persistence: PersistenceUi = PersistenceUi(),
     val saved: StoredPersistence? = null,
-    val starting: Boolean = false,
     val clients: ClientsState = ClientsState.Loading,
     val lost: Set<LostSetting> = emptySet(),
     val catalogCount: Int? = null,
