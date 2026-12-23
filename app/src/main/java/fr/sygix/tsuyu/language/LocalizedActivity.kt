@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.LocaleList
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -80,7 +81,7 @@ abstract class LocalizedActivity : ComponentActivity() {
                     config.setLocales(LocaleList.forLanguageTags(state.effective.tag))
                     baseContext.createConfigurationContext(config)
                 }
-                CompositionLocalProvider(LocalContext provides context,
+                CompositionLocalProvider(LocalActivity provides this, LocalContext provides context,
                     LocalConfiguration provides context.resources.configuration,
                     LocalResources provides context.resources) { content() }
             }
