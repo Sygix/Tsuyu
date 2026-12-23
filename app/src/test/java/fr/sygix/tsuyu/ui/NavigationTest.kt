@@ -75,7 +75,7 @@ class NavigationTest {
         compose.onNodeWithTag("action-main").assertIsFocused()
     }
     @Test fun informationStaysLeftOfTheActionColumnInsideTheSafeArea() {
-        compose.setContent { HomeScreen(HomeViewModel.present(StartState(Phase.LAUNCHING), Screen.HOME, "action-main"), {}) }
+        compose.setContent { HomeScreen(HomeViewModel.present(StartState(Phase.LAUNCHING), Screen.HOME, "action-main"), onAction = {}) }
         val root = compose.onRoot().getBoundsInRoot()
         val body = compose.onNodeWithTag("state-body").getBoundsInRoot()
         val brand = compose.onNodeWithTag("brand-signature").getBoundsInRoot()
