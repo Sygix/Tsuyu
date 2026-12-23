@@ -40,13 +40,7 @@
             </intent-filter>
         </receiver>
         <activity
-            android:name=".language.LanguageActivity"
-            android:exported="false" />
-        <activity
             android:name=".diagnostics.DiagnosticsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".persistence.PersistenceActivity"
             android:exported="false" />
         <activity
             android:name=".access.AccessActivity"

@@ -42,37 +42,15 @@
     <string name="access_apps">App access</string>
     <string name="compatibility_error">The service is running, but client access failed. Reopen the affected app and try its request again. If the problem persists, restart Tsuyu.</string>
     <string name="persistence_title">Start after reboot</string>
-    <string name="persistence_disclosure">Tsuyu will enable automatic startup and regularly refresh its own debugging authorization. Other keys are not changed. Keep USB debugging enabled. Confirmation may still be needed after a long time powered off.</string>
-    <string name="persistence_ready">Automatic startup is configured. Both startup permissions have been verified. Tsuyu refreshes its own debugging authorization. Keep USB debugging enabled.</string>
-    <string name="persistence_standard">Android startup is enabled. This TV does not provide the verified manufacturer permission: automatic restart still needs confirmation.</string>
-    <string name="persistence_unverified">Startup permissions are not verified. Check USB debugging, then repair startup. The running service is shown separately.</string>
-    <string name="persistence_error">Setup or verification failed. Check USB debugging in settings, then refresh or try again.</string>
-    <string name="persistence_repair">Repair startup</string>
     <string name="persistence_home_ready">Automatic startup configured</string>
     <string name="persistence_home_started">Automatic startup succeeded</string>
-    <string name="persistence_started">Tsuyu restarted automatically. The service is running. Keep USB debugging enabled.</string>
     <string name="persistence_key_required">Debugging authorization required: choose “Renew authorization” and accept the system prompt.</string>
     <string name="persistence_restart_auth">Debugging authorization required: retry startup and accept the system prompt.</string>
     <string name="persistence_key_refresh_failed">Tsuyu could not refresh its authorization. Check USB debugging, then choose “Renew authorization”.</string>
-    <string name="persistence_renew">Renew authorization</string>
-    <string name="persistence_disable">Disable automatic startup</string>
     <string name="persistence_home_standard">Restart: Android scheduled, manufacturer unverified</string>
     <string name="persistence_home_unverified">Restart: setup unverified</string>
     <string name="persistence_boot_failed">Restart failed: open “Start after reboot” to repair it.</string>
-    <string name="expiry_title">Authorization expiry</string>
-    <string name="expiry_body">Optional: avoid confirming again after a long time powered off. Disabling expiry affects all authorized debugging keys, not just Tsuyu. Keeping the policy does not block startup.</string>
-    <string name="expiry_keep">Keep the current policy</string>
-    <string name="expiry_disable">Disable for all keys</string>
-    <string name="expiry_disabled">Expiry is already disabled for all keys. Tsuyu will not reapply this option if you change the system policy.</string>
-    <string name="expiry_error">The result is unverified. A change may have occurred. Refresh to read the policy before trying again. Normal startup is still available.</string>
-    <string name="persistence_modes">Startup permissions · UID: %1$s · app: %2$s</string>
-    <string name="mode_allowed">allowed</string>
-    <string name="mode_denied">not allowed</string>
-    <string name="mode_unsupported">unavailable</string>
-    <string name="mode_unknown">unverified</string>
-    <string name="expiry_value">Verified global policy: %1$d ms (0 = no expiry)</string>
     <string name="return_to_caller">Return to %1$s</string>
-    <string name="technical_details">Technical details</string>
     <string name="access_status_allowed">Permanent access</string>
     <string name="access_status_connection">Access until disconnection</string>
     <string name="access_status_until_stop">Access until Tsuyu stops</string>
@@ -82,7 +60,6 @@
     <string name="language_title">Language</string>
     <string name="language_body">Choose Tsuyu’s language. Changes apply immediately and do not change the TV’s language.</string>
     <string name="language_system">System language</string>
-    <string name="language_system_value">System language: %1$s</string>
     <string name="language_system_unsupported">System language not supported. System mode uses %1$s.</string>
     <string name="language_error">The language could not be checked or changed. Try again or return to Home, then reopen this screen.</string>
     <string name="language_uncertain">The language change is not confirmed yet. Try again to check its result before choosing again.</string>
@@ -99,7 +76,4 @@
     <string name="stop_resume_pending">The service is running. Try again to end the manual pause.</string>
     <string name="stop_check_status">Check service status</string>
     <string name="stop_paused">Paused until you start Tsuyu</string>
-    <string name="stop_persistence_configured">Automatic startup is enabled but paused. Start Tsuyu from Home to resume automatic startup and authorization refresh.</string>
-    <string name="stop_persistence_disabled">Automatic startup is off. Start Tsuyu from Home to end the manual pause.</string>
-    <string name="stop_go_to_start">Go to Start</string>
 </resources>

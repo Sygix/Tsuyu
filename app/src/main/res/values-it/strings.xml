@@ -41,37 +41,15 @@
     <string name="access_apps">Accesso delle app</string>
     <string name="compatibility_error">Il servizio è attivo, ma un accesso client non è riuscito. Riapri l’app interessata e ripeti la richiesta. Se il problema persiste, riavvia Tsuyu.</string>
     <string name="persistence_title">Avvio dopo il riavvio</string>
-    <string name="persistence_disclosure">Tsuyu attiverà l’avvio automatico e rinnoverà regolarmente la propria autorizzazione di debug. Le altre chiavi non vengono modificate. Mantieni il debug USB attivo. Dopo un lungo periodo di spegnimento, potrebbe ancora servire una conferma.</string>
-    <string name="persistence_ready">L’avvio automatico è configurato. Entrambi i permessi di avvio sono stati verificati. Tsuyu rinnova la propria autorizzazione di debug. Mantieni il debug USB attivo.</string>
-    <string name="persistence_standard">L’avvio Android è attivo. Questa TV non offre il permesso del produttore verificato: il riavvio automatico resta da confermare.</string>
-    <string name="persistence_unverified">I permessi di avvio non sono verificati. Verifica il debug USB, poi ripara l’avvio. Il servizio attivo è indicato separatamente.</string>
-    <string name="persistence_error">Preparazione o verifica non riuscita. Verifica il debug USB nelle impostazioni, poi aggiorna o riprova.</string>
-    <string name="persistence_repair">Ripara avvio</string>
     <string name="persistence_home_ready">Avvio automatico configurato</string>
     <string name="persistence_home_started">Avvio automatico riuscito</string>
-    <string name="persistence_started">Tsuyu si è riavviato automaticamente. Il servizio è attivo. Mantieni il debug USB attivo.</string>
     <string name="persistence_key_required">È necessaria l’autorizzazione di debug: scegli «Rinnova autorizzazione» e accetta la richiesta di sistema.</string>
     <string name="persistence_restart_auth">È necessaria l’autorizzazione di debug: riprova l’avvio e accetta la richiesta di sistema.</string>
     <string name="persistence_key_refresh_failed">Tsuyu non ha potuto rinnovare la propria autorizzazione. Verifica il debug USB, poi scegli «Rinnova autorizzazione».</string>
-    <string name="persistence_renew">Rinnova autorizzazione</string>
-    <string name="persistence_disable">Disattiva l’avvio automatico</string>
     <string name="persistence_home_standard">Riavvio: Android programmato, produttore non verificato</string>
     <string name="persistence_home_unverified">Riavvio: preparazione non verificata</string>
     <string name="persistence_boot_failed">Riavvio non riuscito: apri «Avvio dopo il riavvio» per ripararlo.</string>
-    <string name="expiry_title">Scadenza delle autorizzazioni</string>
-    <string name="expiry_body">Facoltativo: evita una nuova conferma dopo un lungo periodo di spegnimento. Disattivare la scadenza riguarda tutte le chiavi di debug autorizzate, non solo Tsuyu. Mantenere la politica non blocca l’avvio.</string>
-    <string name="expiry_keep">Mantieni la politica attuale</string>
-    <string name="expiry_disable">Disattiva per tutte le chiavi</string>
-    <string name="expiry_disabled">La scadenza è già disattivata per tutte le chiavi. Tsuyu non riapplicherà questa opzione se cambi la politica nel sistema.</string>
-    <string name="expiry_error">Il risultato non è verificato. Potrebbe essere avvenuta una modifica. Aggiorna per rileggere la politica prima di riprovare. L’avvio normale resta disponibile.</string>
-    <string name="persistence_modes">Permessi di avvio · UID: %1$s · app: %2$s</string>
-    <string name="mode_allowed">consentito</string>
-    <string name="mode_denied">non consentito</string>
-    <string name="mode_unsupported">non disponibile</string>
-    <string name="mode_unknown">non verificato</string>
-    <string name="expiry_value">Politica globale verificata: %1$d ms (0 = nessuna scadenza)</string>
     <string name="return_to_caller">Torna a %1$s</string>
-    <string name="technical_details">Dettagli tecnici</string>
     <string name="access_status_allowed">Accesso permanente</string>
     <string name="access_status_connection">Accesso fino alla disconnessione</string>
     <string name="access_status_until_stop">Accesso fino all’arresto di Tsuyu</string>
@@ -81,7 +59,6 @@
     <string name="language_title">Lingua</string>
     <string name="language_body">Scegli la lingua di Tsuyu. Il cambio è immediato e non modifica la lingua della TV.</string>
     <string name="language_system">Lingua del sistema</string>
-    <string name="language_system_value">Lingua del sistema: %1$s</string>
     <string name="language_system_unsupported">Lingua del sistema non supportata. La modalità sistema usa %1$s.</string>
     <string name="language_error">Impossibile verificare o cambiare la lingua. Riprova o torna alla schermata iniziale e riapri questa schermata.</string>
     <string name="language_uncertain">Il cambio di lingua non è ancora confermato. Riprova per verificarne l’esito prima di scegliere di nuovo.</string>
@@ -98,7 +75,4 @@
     <string name="stop_resume_pending">Il servizio è attivo. Riprova per terminare la pausa manuale.</string>
     <string name="stop_check_status">Controlla lo stato del servizio</string>
     <string name="stop_paused">In pausa fino all’avvio manuale</string>
-    <string name="stop_persistence_configured">L’avvio automatico è attivo, ma in pausa. Avvia Tsuyu dalla schermata principale per ripristinare l’avvio automatico e il rinnovo dell’autorizzazione.</string>
-    <string name="stop_persistence_disabled">L’avvio automatico è disattivato. Avvia Tsuyu dalla schermata principale per terminare la pausa manuale.</string>
-    <string name="stop_go_to_start">Vai all’opzione di avvio</string>
 </resources>

@@ -46,12 +46,10 @@ check_bundle() (
 )
 
 check_apks() {
-  local standalone=$1 store=$2 standalone_manifest standalone_code
+  local standalone=$1 store=$2 standalone_code
   check_identity "$standalone" "$standalone"
   check_identity "$store" "$store"
-  standalone_manifest=$(manifest "$standalone" | count 'fr\.sygix\.tsuyu\.update\.UpdateActivity')
   standalone_code=$(unzip -p "$standalone" 'classes*.dex' | strings -n 8 | count "$updater")
-  [ "$standalone_manifest" -gt 0 ] || fail "$standalone does not declare the updater"
   [ "$standalone_code" -gt 0 ] || fail "$standalone does not contain the updater"
   check_store "$store" "$store" 'classes*.dex'
 }

@@ -16,6 +16,7 @@ import fr.sygix.tsuyu.update.GitHubReleases
 import fr.sygix.tsuyu.update.ReleaseSource
 import fr.sygix.tsuyu.update.UpdateController
 import fr.sygix.tsuyu.update.UpdateStore
+import fr.sygix.tsuyu.update.UpdatesPresenter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -33,6 +34,7 @@ class StandaloneDistribution(
     override val offersUpdates = true
     override val notice = updates.notice
     override val updateBlocked = updates.state.map { it.blocked }
+    override val updateSummary = updates.state.map(UpdatesPresenter::summary)
     init {
         graph.scope.launch {
             graph.broker.server.filterNotNull().collect { updates.serviceConnected() }

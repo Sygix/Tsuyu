@@ -16,7 +16,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
@@ -41,6 +43,8 @@ class TsuyuHost(
 ) {
     private val entries: (Destination) -> NavEntry<Destination> =
         entryProvider(fallback = { NavEntry(it, metadata = mapOf(MISSING to true)) {} }) { screens(this@TsuyuHost) }
+
+    val models get() = ViewModelProvider(activity as ComponentActivity)
 
     fun has(destination: Destination) = MISSING !in entries(destination).metadata
 

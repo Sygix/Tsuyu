@@ -13,6 +13,7 @@ interface Distribution {
     val offersUpdates: Boolean
     val notice: StateFlow<String?>
     val updateBlocked: Flow<Boolean>
+    val updateSummary: Flow<UpdateSummary?>
     fun homeCreated()
     fun homeStopped()
     suspend fun settleUpdateBeforePause(target: ITsuyuServer) = Unit

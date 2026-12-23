@@ -7,8 +7,12 @@ package fr.sygix.tsuyu.persistence
 
 import android.os.Bundle
 import androidx.lifecycle.ViewModelStore
+import fr.sygix.tsuyu.settings.StartupAction
+import fr.sygix.tsuyu.settings.StartupCard
+import fr.sygix.tsuyu.settings.StartupPresenter
+import fr.sygix.tsuyu.settings.StartupUi
+import fr.sygix.tsuyu.settings.StartupViewModel
 import fr.sygix.tsuyu.start.*
-import fr.sygix.tsuyu.ui.Action
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.async
@@ -21,7 +25,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.resetMain
-import fr.sygix.tsuyu.R
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +43,7 @@ class PersistenceControllerTest {
         var gate: CompletableDeferred<Unit>? = null
         override suspend fun read(): StoredPersistence { gate?.await(); check(!failRead); return saved }
     }
+    private fun startup(controller: PersistenceController) = StartupPresenter.present(controller.state.value, controller.startState.value, controller.pause.value == ManualPause.ACTIVE)
     @Test fun automaticRefreshKeepsTheVerifiedPresentationUntilTheNewResultArrives() = runTest {
         val store = Store()
         store.saved = StoredPersistence(enabled = true)
@@ -59,7 +63,6 @@ class PersistenceControllerTest {
         runCurrent()
         assertFalse(refresh.isCompleted)
         assertEquals(verified, controller.state.value)
-        assertFalse(PersistenceViewModel.present(controller.state.value, false, "persistence-enable").busy)
         store.gate!!.complete(Unit)
         refresh.join()
         assertEquals(KeyRefreshOutcome.AUTHORIZATION_REQUIRED, controller.state.value.keyRefresh)
@@ -116,18 +119,17 @@ class PersistenceControllerTest {
             val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
             val controller = PersistenceController(store, coordinator, { null }, direct)
             controller.refresh()
-            val model = PersistenceViewModel(controller)
+            val model = StartupViewModel(controller)
             models.put("persistence", model)
-            assertEquals(PersistenceViewModel.present(controller.state.value, false, "persistence-enable", coordinator.state.value), model.ui.value)
-            assertFalse(model.ui.value.busy)
+            assertEquals(StartupPresenter.present(controller.state.value, coordinator.state.value, false), model.ui.value)
+            assertFalse((model.ui.value.card == StartupCard.CHECKING))
             store.gate = CompletableDeferred()
-            model.act(Action.REFRESH)
+            launch { controller.refresh(showProgress = true) }
             runCurrent()
-            assertTrue(model.ui.value.busy)
-            assertEquals(R.string.checking_body, model.ui.value.body)
+            assertTrue((model.ui.value.card == StartupCard.CHECKING))
             store.gate!!.complete(Unit)
             runCurrent()
-            assertFalse(model.ui.value.busy)
+            assertFalse((model.ui.value.card == StartupCard.CHECKING))
         } finally { models.clear(); Dispatchers.resetMain() }
     }
     @Test fun repairCanReplaceItsOwnAuthorizationWaitWithoutDeadlockingItsRefresh() = runTest {
@@ -177,18 +179,18 @@ class PersistenceControllerTest {
         var launches = 0
         val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) { launches++ } }, direct)
         var result: Failure? = Failure.AUTHENTICATION
-        var prompted: PersistenceScreenUi? = null
+        var prompted: StartupUi? = null
         lateinit var controller: PersistenceController
         controller = PersistenceController(store, coordinator, { null }, direct, renewKey = { awaiting ->
             awaiting()
-            prompted = PersistenceViewModel.present(controller.state.value, false, "persistence-renew", coordinator.state.value)
+            prompted = startup(controller)
             result?.let { throw StartException(it) }
         })
         controller.refresh()
-        assertEquals("persistence-renew", PersistenceViewModel.present(controller.state.value, false, "persistence-renew").controls.first().id)
+        assertEquals(StartupAction.RENEW, startup(controller).focus)
         controller.renewAuthorization()
-        assertEquals(R.string.auth_body, prompted?.body)
-        assertEquals(listOf("persistence-cancel"), prompted?.controls?.map { it.id })
+        assertEquals(StartupCard.ASKING, prompted?.card)
+        assertEquals(listOf(StartupAction.CANCEL), prompted?.actions)
         assertEquals(KeyRefreshOutcome.AUTHORIZATION_REQUIRED, store.saved.keyRefresh)
         result = Failure.ENDPOINT
         controller.renewAuthorization()
@@ -201,7 +203,7 @@ class PersistenceControllerTest {
         controller.renewAuthorization()
         assertEquals(KeyRefreshOutcome.CURRENT, store.saved.keyRefresh)
         assertFalse(controller.state.value.renewing)
-        assertFalse(PersistenceViewModel.present(controller.state.value, false, "persistence-renew").controls.any { it.id == "persistence-renew" })
+        assertFalse(StartupAction.RENEW in startup(controller).actions)
         assertEquals(0, launches)
     }
     @Test fun theScreenOpensOnRenewalWhenAWarningIsPresent() = runTest {
@@ -213,41 +215,16 @@ class PersistenceControllerTest {
             val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
             val controller = PersistenceController(store, coordinator, { null }, direct)
             controller.refresh()
-            val model = PersistenceViewModel(controller)
+            val model = StartupViewModel(controller)
             viewModels.put("persistence", model)
             runCurrent()
-            assertEquals("persistence-renew", model.ui.value.focus)
-            val idle = model.ui.value.controls.map { it.id }
+            assertEquals(StartupAction.RENEW, model.ui.value.focus)
+            val idle = model.ui.value.actions
             store.gate = CompletableDeferred()
-            model.act(Action.REFRESH); runCurrent()
+            launch { controller.refresh(showProgress = true) }; runCurrent()
             assertTrue(controller.state.value.loading)
-            assertEquals(idle, model.ui.value.controls.map { it.id })
+            assertEquals(idle, model.ui.value.actions)
             store.gate!!.complete(Unit); advanceUntilIdle()
-        } finally { viewModels.clear(); Dispatchers.resetMain() }
-    }
-    @Test fun resumeSettingsAndLeavingAreEventsWhileTheExpiryPageClosesFirst() = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val viewModels = ViewModelStore()
-        try {
-            var developer = false
-            val coordinator = StartCoordinator(object : SystemSettings { override fun read() = developer to Debugging.DISABLED }, object : ServerAccess { override suspend fun alive() = false }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
-            val model = PersistenceViewModel(PersistenceController(Store(), coordinator, { null }, direct))
-            viewModels.put("persistence", model)
-            val events = mutableListOf<PersistenceEvent>()
-            backgroundScope.launch { model.events.collect(events::add) }
-            model.act(Action.RESUME_HOME)
-            model.act(Action.SETTINGS)
-            developer = true
-            model.refresh(); runCurrent()
-            model.act(Action.SETTINGS); runCurrent()
-            assertEquals(listOf(PersistenceEvent.ResumeHome, PersistenceEvent.Settings(false), PersistenceEvent.Settings(true)), events)
-            events.clear()
-            model.act(Action.EXPIRY); runCurrent()
-            model.act(Action.BACK); runCurrent()
-            assertEquals(fr.sygix.tsuyu.ui.Screen.PERSISTENCE, model.ui.value.screen)
-            assertTrue(events.isEmpty())
-            model.act(Action.BACK); runCurrent()
-            assertEquals(listOf<PersistenceEvent>(PersistenceEvent.Close), events)
         } finally { viewModels.clear(); Dispatchers.resetMain() }
     }
     @Test fun cancellingRenewalKeepsTheWarningAndLeavesNoProgress() = runTest {
@@ -263,7 +240,7 @@ class PersistenceControllerTest {
         assertFalse(controller.state.value.renewing)
         assertFalse(controller.state.value.loading)
         assertEquals(KeyRefreshOutcome.AUTHORIZATION_REQUIRED, store.saved.keyRefresh)
-        assertEquals("persistence-renew", PersistenceViewModel.present(controller.state.value, false, "persistence-renew").focus)
+        assertEquals(StartupAction.RENEW, startup(controller).focus)
     }
     @Test fun disablingCancelsKeyRefreshAndReturnsToTheDisclosureWithoutStoppingTheService() = runTest {
         val store = Store()
@@ -272,24 +249,15 @@ class PersistenceControllerTest {
         val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = true }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
         val controller = PersistenceController(store, coordinator, { null }, direct, cancelKeyRefresh = { cancelled++ })
         controller.refresh()
-        assertTrue(PersistenceViewModel.present(controller.state.value, false, "persistence-disable").controls.any { it.id == "persistence-disable" })
+        assertTrue(StartupAction.DISABLE in startup(controller).actions)
         controller.disable()
         assertEquals(1, cancelled)
         assertFalse(store.saved.enabled)
         assertEquals(KeyRefreshOutcome.NONE, store.saved.keyRefresh)
-        val shown = PersistenceViewModel.present(controller.state.value, false, "persistence-disable")
-        assertEquals(R.string.persistence_disclosure, shown.body)
-        assertFalse(shown.controls.any { it.id == "persistence-disable" || it.id == "persistence-renew" })
+        val shown = startup(controller)
+        assertEquals(StartupCard.OFF, shown.card)
+        assertEquals(listOf(StartupAction.ENABLE), shown.actions)
         assertEquals(Phase.RUNNING, coordinator.state.value.phase)
-    }
-    @Test fun firstRunWithoutDeveloperOptionsShowsTheDeveloperStepBeforeTheDisclosure() {
-        val developer = PersistenceViewModel.present(PersistenceUi(loading = false, setup = true), false, "persistence-enable", StartState(Phase.SETUP, developer = false, debugging = Debugging.DISABLED))
-        assertEquals(R.string.setup_developer_title, developer.title)
-        assertEquals(R.string.setup_developer_body, developer.body)
-        val debugging = PersistenceViewModel.present(PersistenceUi(loading = false, setup = true), false, "persistence-enable", StartState(Phase.SETUP, developer = true, debugging = Debugging.DISABLED))
-        assertEquals(R.string.setup_debug_title, debugging.title)
-        assertEquals(R.string.setup_debug_body, debugging.body)
-        assertEquals(Action.SETTINGS, debugging.controls.first().action)
     }
     @Test fun routingWaitsForConfigurationAndReadFailureIsVisible() = runTest {
         val store = Store()
@@ -328,12 +296,11 @@ class PersistenceControllerTest {
             controller.enable()
             assertFalse(store.saved.enabled)
             assertTrue(controller.state.value.error)
-            val ui = PersistenceViewModel.present(controller.state.value, false, "persistence-enable")
-            assertEquals(R.string.persistence_error, ui.body)
-            assertEquals(R.string.persistence_repair, ui.controls.first().label)
+            assertEquals(StartupCard.FAILED, startup(controller).card)
+            assertEquals(StartupAction.REPAIR, startup(controller).focus)
             assertTrue(preparationBudget > 7 * 5000)
             controller.settingsFailed()
-            assertEquals(R.string.error_settings, PersistenceViewModel.present(controller.state.value, false, "persistence-enable").body)
+            assertEquals(StartupCard.UNAVAILABLE, startup(controller).card)
         }
     }
     @Test fun viewingAndEnablementNeverMutateExpiryAndSystemChangeIsNeverReapplied() = runTest {

@@ -32,17 +32,17 @@ Keep USB debugging enabled while using Tsuyu. Disabling it can stop the service;
 
 While USB debugging is on, the TV accepts ADB connection attempts from any device on your network, and any of them can make the authorization prompt appear. Approve the prompt only right after starting Tsuyu or renewing its authorization, refuse any prompt you did not trigger, and do not use Tsuyu on shared or untrusted networks.
 
-With automatic startup enabled, Tsuyu periodically reconnects with its own ADB key to refresh that key's authorization. It does not change the global expiry policy or other keys, run shell commands during refresh, or open a new authorization prompt in the background. Android schedules the refresh roughly every twelve hours; prolonged power-off or background-work restrictions can still let the authorization expire. In that case, open « Démarrage au redémarrage » and choose « Renouveler l'autorisation » to approve the system prompt without restarting the service. An automatic startup waiting for authorization can be cancelled from Home or the startup repair screen, then retried without restarting the app.
+With automatic startup enabled, Tsuyu periodically reconnects with its own ADB key to refresh that key's authorization. It does not change the global expiry policy or other keys, run shell commands during refresh, or open a new authorization prompt in the background. Android schedules the refresh roughly every twelve hours; prolonged power-off or background-work restrictions can still let the authorization expire. In that case, open « Paramètres » › « Au démarrage » and choose « Renouveler l'autorisation » to approve the system prompt without restarting the service. An automatic startup waiting for authorization can be cancelled from Home or the startup repair screen, then retried without restarting the app.
 
-« Désactiver le démarrage automatique » on the same screen stops the restart after reboots and the authorization refresh without stopping the running service.
+« Désactiver » on the same screen stops the restart after reboots and the authorization refresh without stopping the running service.
 
-To disconnect connected apps, choose **Stop Tsuyu** on Home and confirm. Tsuyu stays stopped across TV reboots and app updates, and background authorization refresh is paused. Your automatic-start preference, USB debugging settings and app access decisions are preserved. Choose **Start** when you want to use Tsuyu again; Android may ask you to authorize debugging again if the key expired.
+To disconnect connected apps, choose **Stop Tsuyu** on Home or in **Settings** and confirm. Tsuyu stays stopped across TV reboots and app updates, and background authorization refresh is paused. Your automatic-start preference, USB debugging settings and app access decisions are preserved. Choose **Start** when you want to use Tsuyu again; Android may ask you to authorize debugging again if the key expired.
 
 Home distinguishes configured automatic startup from an automatic startup that actually succeeded during the current TV boot. A successful manual recovery clears an earlier startup failure without claiming that automatic startup succeeded.
 
 ## Language
 
-Tsuyu follows the TV's system languages by default, using the first supported language or English if none is supported. Open **Language** on Home to choose **System language** or a specific language. Changes apply immediately to Tsuyu's screens, including app access requests, without changing the TV's language or the running service. On Android 9–12 Tsuyu saves the choice privately; on Android 13 and later it uses Android's app-language setting, migrating an older Tsuyu choice once without replacing a newer platform choice. The choice survives app restarts and updates. Selecting **System language** restores automatic language selection.
+Tsuyu follows the TV's system languages by default, using the first supported language or English if none is supported. Open **Language** on Home or in **Settings** to choose **System language** or a specific language. Changes apply immediately to Tsuyu's screens, including app access requests, without changing the TV's language or the running service. On Android 9–12 Tsuyu saves the choice privately; on Android 13 and later it uses Android's app-language setting, migrating an older Tsuyu choice once without replacing a newer platform choice. The choice survives app restarts and updates. Selecting **System language** restores automatic language selection.
 
 ## Opening Tsuyu from another app
 
@@ -63,13 +63,13 @@ Tsuyu requests `apps.json` through GitHub's public API only for a new or uncache
 Tsuyu comes in two builds of the same app, with the same package and signing certificate:
 
 - **GitHub build** (`tsuyu-X.Y.Z-standalone.apk` on [Releases](https://github.com/Sygix/Tsuyu/releases)): includes the in-app updater described below. If you are updating from 0.4.0 or earlier, [0.5.0](https://github.com/Sygix/Tsuyu/releases/tag/v0.5.0) is the bridge to later releases for the in-app updater.
-- **Store build** (Google Play and F-Droid): identical except that it contains no updater; the store installs updates. Enable « Démarrage au redémarrage » so the service comes back by itself after a store update.
+- **Store build** (Google Play and F-Droid): identical except that it contains no updater; the store installs updates. Turn on « Au démarrage » so the service comes back by itself after a store update.
 
 Switching between them keeps your configuration, authorizations and language, but only to a later version: Android refuses a same-version or older replacement. Google Play may replace an installation made from the GitHub APK with its own build when it publishes a later version. To return to the GitHub build, install a later standalone APK. After any replacement that the GitHub build's updater did not perform itself (a store update, or a manually installed APK), automatic updates are turned off until you enable them again; the app shows no notice for this.
 
 ## Updates
 
-The GitHub build reads the public releases of this repository, verifies the downloaded APK (size, SHA-256, package, version and signing certificate) and installs it through its own service, without any dialog. Installation requires the service running and « Démarrage au redémarrage » prepared. If Android has already accepted the installation when you stop Tsuyu, the update can finish and Tsuyu stays paused. Otherwise, when automatic startup is permitted, Tsuyu restarts after the update and apps reconnect with their access preserved. Prereleases are only offered when « Inclure les préversions » is on.
+The GitHub build reads the public releases of this repository, verifies the downloaded APK (size, SHA-256, package, version and signing certificate) and installs it through its own service, without any dialog. Installation requires the service running and « Au démarrage » prepared. If an update fails, the screen keeps the offered version and says why in one line. If Android has already accepted the installation when you stop Tsuyu, the update can finish and Tsuyu stays paused. Otherwise, when automatic startup is permitted, Tsuyu restarts after the update and apps reconnect with their access preserved. Prereleases are only offered when « Versions de test » is on.
 
 ## Core capabilities
 

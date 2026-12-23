@@ -15,6 +15,7 @@ import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.host.Home
 import fr.sygix.tsuyu.host.SavedPath
 import fr.sygix.tsuyu.host.Section
+import fr.sygix.tsuyu.host.SettingsLanguage
 import fr.sygix.tsuyu.host.TsuyuHost
 import fr.sygix.tsuyu.host.sectionEntries
 import fr.sygix.tsuyu.ui.*
@@ -28,6 +29,7 @@ class MainActivity : LocalizedActivity() {
     private lateinit var host: TsuyuHost
     private val path = SavedPath(this)
     private var observer: AutoCloseable? = null
+    override val gatesUncertainLanguage get() = host.stack.top != SettingsLanguage
     private val diagnostics = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         when (result.resultCode) {
             DiagnosticsActivity.START_RECOVERY -> model.diagnosticsRecovery()

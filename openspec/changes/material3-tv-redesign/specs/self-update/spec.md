@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Update screen navigation
-In standalone builds, Home and « Paramètres » SHALL offer a « Mises à jour » tile. The update screen SHALL show the installed version, status, progress, last result with its failure reason even with an offer, « Dernière vérification » and a non-focusable « Notes de version » QR code, then an action grid: « Mettre à jour vers X » when offered, « Rechercher les mises à jour », « Mises à jour automatiques » and « Inclure les préversions ». It SHALL follow the Remote focus contract.
+In standalone builds, Home and « Paramètres » SHALL offer a « Mises à jour » tile. The update screen SHALL show the installed version, status, progress, last result with its failure reason even with an offer, « Dernière vérification » and a non-focusable « Notes de version » QR code, then an action grid: « Mettre à jour vers X » when offered, « Rechercher les mises à jour », « Mises à jour automatiques » and « Versions de test ». It SHALL follow the Remote focus contract.
 
 #### Scenario: Initial focus
 - **WHEN** the screen opens

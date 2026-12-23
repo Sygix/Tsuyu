@@ -18,8 +18,6 @@ import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import fr.sygix.tsuyu.ipc.DiagnosticDelivery
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsSnapshot
 import fr.sygix.tsuyu.ipc.ITsuyuServer
-import fr.sygix.tsuyu.persistence.PersistenceUi
-import fr.sygix.tsuyu.persistence.PersistenceViewModel
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartState
 import fr.sygix.tsuyu.start.TestServerStub
@@ -67,19 +65,6 @@ class FocusCharacterizationTest {
         assertEquals("action-return", focus("action-stop", Phase.RUNNING, caller = "Client"))
         assertEquals("action-cancel", focus("action-main", Phase.AUTHORIZING))
         assertEquals("action-main", focus("unknown"))
-    }
-
-    @Test fun persistenceKeepsAPresentControlAndOtherwiseTakesTheFirstOne() {
-        fun focus(wanted: String?, enabled: Boolean = true, paused: Boolean = false, phase: Phase = Phase.STOPPED) =
-            PersistenceViewModel.present(PersistenceUi(loading = false, enabled = enabled), false, wanted, StartState(phase), paused).focus
-        assertEquals("persistence-disable", focus("persistence-disable"))
-        assertEquals("persistence-back", focus("persistence-back"))
-        assertEquals("persistence-enable", focus("persistence-disable", enabled = false))
-        assertEquals("persistence-enable", focus("persistence-renew"))
-        assertEquals("persistence-resume-home", focus("persistence-expiry", paused = true))
-        assertEquals("persistence-cancel", focus("persistence-back", phase = Phase.AUTHORIZING))
-        assertEquals("persistence-enable", focus("unknown"))
-        assertEquals("persistence-enable", focus(null))
     }
 
     @Test fun diagnosticsTakesTheFirstRowForAnUnknownOneAndKeepsItsActions() {

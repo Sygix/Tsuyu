@@ -23,6 +23,7 @@ object StoreDistribution : Distribution {
     override val offersUpdates = false
     override val notice = MutableStateFlow<String?>(null).asStateFlow()
     override val updateBlocked = flowOf(false)
+    override val updateSummary = flowOf<UpdateSummary?>(null)
     override fun homeCreated() = Unit
     override fun homeStopped() = Unit
 }

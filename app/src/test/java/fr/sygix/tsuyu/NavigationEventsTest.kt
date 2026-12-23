@@ -17,9 +17,6 @@ import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.diagnostics.DiagnosticAction
 import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.diagnostics.DiagnosticsViewModel
-import fr.sygix.tsuyu.language.LanguageActivity
-import fr.sygix.tsuyu.persistence.PersistenceActivity
-import fr.sygix.tsuyu.persistence.PersistenceViewModel
 import fr.sygix.tsuyu.start.forgetGraph
 import fr.sygix.tsuyu.ui.Action
 import fr.sygix.tsuyu.ui.HomeViewModel
@@ -69,18 +66,18 @@ class NavigationEventsTest {
 
     @Test fun anEventEmittedBeforeTheFirstCollectionOrAcrossRecreationIsPerformedOnce() {
         val home = build<MainActivity>().create()
-        home.model<HomeViewModel>().act(Action.LANGUAGE)
+        home.model<HomeViewModel>().act(Action.DIAGNOSTICS)
         idle()
         assertEquals(emptyList<String>(), started())
         home.start().postCreate(null).resume().visible()
         idle()
-        assertEquals(listOf(LanguageActivity::class.java.name), started())
+        assertEquals(listOf(DiagnosticsActivity::class.java.name), started())
         home.pause().stop()
-        home.model<HomeViewModel>().act(Action.PERSISTENCE)
+        home.model<HomeViewModel>().act(Action.DIAGNOSTICS)
         home.recreate()
         home.restart().start().resume()
         idle()
-        assertEquals(listOf(PersistenceActivity::class.java.name), started())
+        assertEquals(listOf(DiagnosticsActivity::class.java.name), started())
     }
 
     @Test fun pressesArePerformedAtOnceAndInOrderLikeDirectCalls() {
@@ -90,23 +87,11 @@ class NavigationEventsTest {
         model.act(Action.DIAGNOSTICS)
         model.act(Action.DIAGNOSTICS)
         assertEquals(List(2) { DiagnosticsActivity::class.java.name }, started())
-        model.act(Action.PERSISTENCE)
-        assertEquals(listOf(PersistenceActivity::class.java.name), started())
         model.act(Action.SETTINGS)
         assertEquals(1, startedActions().count { it == Settings.ACTION_DEVICE_INFO_SETTINGS || it == Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS })
         assertFalse(home.get().isFinishing)
         model.act(Action.RETURN)
         assertTrue(home.get().isFinishing)
-    }
-
-    @Test fun persistenceResumesHomeOnTheStartActionAndCloses() {
-        val persistence = build<PersistenceActivity>().setup()
-        idle()
-        persistence.model<PersistenceViewModel>().act(Action.RESUME_HOME)
-        val intent = requireNotNull(shadowOf(application).nextStartedActivity)
-        assertEquals(MainActivity::class.java.name, intent.component?.className)
-        assertEquals(MainActivity.SHOW_START, intent.action)
-        assertTrue(persistence.get().isFinishing)
     }
 
     @Test fun theStartRequestBringsAnOpenHomeBackToItsMainAction() {

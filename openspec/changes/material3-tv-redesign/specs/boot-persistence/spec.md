@@ -48,7 +48,7 @@ Home's hero and « Au démarrage » tile SHALL show boot-preparation status and 
 
 #### Scenario: Focus in « Au démarrage »
 - **WHEN** « Au démarrage » opens
-- **THEN** « Renouveler l'autorisation » holds focus when "Renew debugging authorization while running" offers it, « Activer » holds it while restart at boot is off, and otherwise the « Expiration des autorisations » entry does; « Désactiver » never holds it
+- **THEN** « Renouveler l'autorisation » holds focus when "Renew debugging authorization while running" offers it, « Réparer le démarrage » holds it when automatic startup is unverified or failed, « Activer » holds it while restart at boot is off, and otherwise the « Autorisation permanente » entry does; « Désactiver » never holds it
 
 #### Scenario: Missing access or status deadline
 - **WHEN** access has been removed or a status lookup times out

@@ -376,10 +376,9 @@ class UpdateControllerTest {
         assertEquals(UpdateController.AVAILABLE, controller.state.value.result)
         assertEquals(now, controller.state.value.checkedAt)
         assertEquals(staged, storage.saved.session)
-        val screen = UpdateViewModel.present(controller.state.value, running = false, wanted = "update-check")
-        assertEquals(fr.sygix.tsuyu.R.string.update_start_service, screen.body)
-        assertEquals("update-check", screen.focus)
-        assertFalse(screen.controls.single { it.id == "update-install" }.enabled)
+        val screen = UpdatesPresenter.present(controller.state.value, running = false)
+        assertEquals(UpdateCard.STOPPED, screen.card)
+        assertEquals(listOf(UpdateAction.CHECK), screen.actions)
         host.live = true
         host.resolveSession = true
         controller.serviceConnected()
@@ -410,8 +409,7 @@ class UpdateControllerTest {
         assertNull(storage.saved.session)
         assertNull(storage.saved.result)
         assertNull(controller.state.value.result)
-        assertEquals(fr.sygix.tsuyu.R.string.update_start_service,
-            UpdateViewModel.present(controller.state.value, running = false, wanted = null).body)
+        assertEquals(UpdateCard.STOPPED, UpdatesPresenter.present(controller.state.value, running = false).card)
     }
 
     @Test fun replacementOutsideTheUpdaterTurnsAutomaticUpdatingOffBeforeAnyWork() = runTest {

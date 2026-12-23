@@ -7,7 +7,6 @@ package fr.sygix.tsuyu.update
 
 import androidx.lifecycle.ViewModelStore
 import fr.sygix.tsuyu.start.direct
-import fr.sygix.tsuyu.ui.Action
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -63,25 +62,25 @@ class UpdateViewModelTest {
             val model = UpdateViewModel(updates, MutableStateFlow(true), { host.prepared() }, work)
             store.put("updates", model)
             val opened = async { model.preparation.first() }
-            model.act(Action.UPDATE)
+            model.act(UpdateAction.INSTALL)
             advanceUntilIdle()
             opened.await()
             assertTrue(installs.isEmpty())
             model.resumed()
             advanceUntilIdle()
             assertTrue(installs.isEmpty())
-            assertEquals("update-install", model.ui.value.focus)
-            model.act(Action.AUTO)
+            assertEquals(UpdateAction.INSTALL, model.ui.value.actions.first())
+            model.act(UpdateAction.AUTO)
             advanceUntilIdle()
             assertFalse(storage.saved.auto)
             ready = true
             model.resumed()
             advanceUntilIdle()
             assertTrue(storage.saved.auto)
-            model.act(Action.UPDATE)
+            model.act(UpdateAction.INSTALL)
             advanceUntilIdle()
             assertEquals(listOf(release), installs)
-            model.act(Action.AUTO)
+            model.act(UpdateAction.AUTO)
             advanceUntilIdle()
             assertFalse(storage.saved.auto)
         } finally { store.clear(); work.cancel(); Dispatchers.resetMain() }

@@ -41,37 +41,15 @@
     <string name="access_apps">Acceso de aplicaciones</string>
     <string name="compatibility_error">El servicio está activo, pero ha fallado un acceso de cliente. Vuelve a abrir la aplicación afectada y repite la solicitud. Si el problema persiste, reinicia Tsuyu.</string>
     <string name="persistence_title">Iniciar tras reiniciar</string>
-    <string name="persistence_disclosure">Tsuyu activará el inicio automático y renovará regularmente su propia autorización de depuración. Las demás claves no se modifican. Mantén la depuración USB activada. Tras mucho tiempo apagada, puede seguir siendo necesaria una confirmación.</string>
-    <string name="persistence_ready">El inicio automático está configurado. Se han verificado ambos permisos de inicio. Tsuyu renueva su propia autorización de depuración. Mantén la depuración USB activada.</string>
-    <string name="persistence_standard">El inicio de Android está activado. Esta TV no ofrece el permiso de fabricante verificado: aún debe confirmarse su reinicio automático.</string>
-    <string name="persistence_unverified">Los permisos de inicio no están verificados. Comprueba la depuración USB y repara el inicio. El servicio activo se indica por separado.</string>
-    <string name="persistence_error">La preparación o su verificación ha fallado. Comprueba la depuración USB en los ajustes y actualiza o reintenta.</string>
-    <string name="persistence_repair">Reparar inicio</string>
     <string name="persistence_home_ready">Inicio automático configurado</string>
     <string name="persistence_home_started">Inicio automático completado</string>
-    <string name="persistence_started">Tsuyu se ha reiniciado automáticamente. El servicio está activo. Mantén la depuración USB activada.</string>
     <string name="persistence_key_required">Se requiere autorización de depuración: elige «Renovar autorización» y acepta la solicitud del sistema.</string>
     <string name="persistence_restart_auth">Se requiere autorización de depuración: vuelve a iniciar y acepta la solicitud del sistema.</string>
     <string name="persistence_key_refresh_failed">Tsuyu no ha podido renovar su autorización. Comprueba la depuración USB y elige «Renovar autorización».</string>
-    <string name="persistence_renew">Renovar autorización</string>
-    <string name="persistence_disable">Desactivar el inicio automático</string>
     <string name="persistence_home_standard">Reinicio: Android programado, fabricante sin verificar</string>
     <string name="persistence_home_unverified">Reinicio: preparación sin verificar</string>
     <string name="persistence_boot_failed">El reinicio ha fallado: abre «Iniciar tras reiniciar» para repararlo.</string>
-    <string name="expiry_title">Caducidad de autorizaciones</string>
-    <string name="expiry_body">Opcional: evitar otra confirmación tras mucho tiempo apagada. Desactivar la caducidad afecta a todas las claves de depuración autorizadas, no solo a Tsuyu. Mantener la política no bloquea el inicio.</string>
-    <string name="expiry_keep">Mantener la política actual</string>
-    <string name="expiry_disable">Desactivar para todas las claves</string>
-    <string name="expiry_disabled">La caducidad ya está desactivada para todas las claves. Tsuyu no volverá a aplicar esta opción si cambias la política del sistema.</string>
-    <string name="expiry_error">El resultado no está verificado. Puede haberse realizado un cambio. Actualiza para consultar la política antes de reintentar. El inicio normal sigue disponible.</string>
-    <string name="persistence_modes">Permisos de inicio · UID: %1$s · aplicación: %2$s</string>
-    <string name="mode_allowed">permitido</string>
-    <string name="mode_denied">no permitido</string>
-    <string name="mode_unsupported">no disponible</string>
-    <string name="mode_unknown">sin verificar</string>
-    <string name="expiry_value">Política global verificada: %1$d ms (0 = sin caducidad)</string>
     <string name="return_to_caller">Volver a %1$s</string>
-    <string name="technical_details">Detalles técnicos</string>
     <string name="access_status_allowed">Acceso permanente</string>
     <string name="access_status_connection">Acceso hasta la desconexión</string>
     <string name="access_status_until_stop">Acceso hasta que se detenga Tsuyu</string>
@@ -81,7 +59,6 @@
     <string name="language_title">Idioma</string>
     <string name="language_body">Elige el idioma de Tsuyu. El cambio es inmediato y no modifica el idioma de la TV.</string>
     <string name="language_system">Idioma del sistema</string>
-    <string name="language_system_value">Idioma del sistema: %1$s</string>
     <string name="language_system_unsupported">Idioma del sistema no compatible. El modo sistema usa %1$s.</string>
     <string name="language_error">No se ha podido comprobar o cambiar el idioma. Reintenta o vuelve al inicio y abre esta pantalla de nuevo.</string>
     <string name="language_uncertain">El cambio de idioma aún no está confirmado. Reintenta para comprobar el resultado antes de elegir de nuevo.</string>
@@ -98,7 +75,4 @@
     <string name="stop_resume_pending">El servicio está activo. Vuelve a intentarlo para finalizar la pausa manual.</string>
     <string name="stop_check_status">Comprobar el estado del servicio</string>
     <string name="stop_paused">En pausa hasta el inicio manual</string>
-    <string name="stop_persistence_configured">El inicio automático está activado, pero en pausa. Inicia Tsuyu desde la pantalla principal para reanudar el inicio automático y la renovación de la autorización.</string>
-    <string name="stop_persistence_disabled">El inicio automático está desactivado. Inicia Tsuyu desde la pantalla principal para finalizar la pausa manual.</string>
-    <string name="stop_go_to_start">Ir a la opción de inicio</string>
 </resources>

@@ -33,4 +33,4 @@ While the service is verified running, the home « Pause » tile, the « Paramè
 
 #### Scenario: Pause tile while paused or stopped
 - **WHEN** the service is paused or stopped and the user activates a « Pause » tile
-- **THEN** the tile shows « En pause » or « Désactivé » as text, opens « Paramètres » › « Détails » with « Démarrer » or « Reprendre » focused, and starts nothing by itself
+- **THEN** the tile shows « En pause » or « Arrêté » as text, opens « Paramètres » › « Détails » with « Démarrer Tsuyu » focused, and starts nothing by itself

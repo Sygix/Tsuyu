@@ -5,13 +5,39 @@
 
 package fr.sygix.tsuyu.distribution
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
+import fr.sygix.tsuyu.TsuyuGraph
 import fr.sygix.tsuyu.host.Destination
-import fr.sygix.tsuyu.host.legacy
+import fr.sygix.tsuyu.host.SettingsBoot
 import fr.sygix.tsuyu.host.SettingsUpdates
 import fr.sygix.tsuyu.host.TsuyuHost
-import fr.sygix.tsuyu.update.UpdateActivity
+import fr.sygix.tsuyu.host.destinationViewModel
+import fr.sygix.tsuyu.persistence.ManualPause
+import fr.sygix.tsuyu.settings.WhileShown
+import fr.sygix.tsuyu.start.Phase
+import fr.sygix.tsuyu.update.UpdateAction
+import fr.sygix.tsuyu.update.UpdateViewModel
+import fr.sygix.tsuyu.update.UpdatesScreen
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 fun EntryProviderScope<Destination>.updateEntries(host: TsuyuHost) {
-    legacy<SettingsUpdates>(UpdateActivity::class.java)
+    entry<SettingsUpdates> {
+        val model = destinationViewModel(::updateModel)
+        val ui by model.ui.collectAsStateWithLifecycle()
+        WhileShown(model::watch)
+        LaunchedEffect(model) { model.preparation.collect { host.open(SettingsBoot) } }
+        UpdatesScreen(ui, host.frame(SettingsUpdates)) { if (it == UpdateAction.OPEN_STARTUP) host.open(SettingsBoot) else model.act(it) }
+    }
+}
+
+private fun updateModel(graph: TsuyuGraph): UpdateViewModel {
+    val running = combine(graph.coordinator.state, graph.activation.state) { state, pause ->
+        state.phase == Phase.RUNNING && pause == ManualPause.INACTIVE
+    }
+    graph.scope.launch { graph.updates.load() }
+    return UpdateViewModel(graph.updates, running, graph.updateHost::prepared, graph.scope, graph.manualService::refresh)
 }
