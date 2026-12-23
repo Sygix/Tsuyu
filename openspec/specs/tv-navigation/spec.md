@@ -83,15 +83,19 @@ State screens SHALL place explanatory content on the left and a vertically order
 - **THEN** identities, warnings and focused controls remain readable and reachable with D-pad scrolling inside the safe area, without truncating essential consent information
 
 ### Requirement: Centered permission surface and grouped access rows
-Permission requests SHALL use a centered distinct surface containing the verified identity, access explanation and horizontal refusal/authorization actions. The « Accès des applications » list SHALL group each identity set, its textual status and its single visible action (revoke, reset of a refusal or cleanup retry) in one row surface. These compositions SHALL preserve `client-access` semantics and the Remote focus contract.
+Permission requests SHALL use a centered distinct surface containing verified identity, access explanation and horizontal refusal/duration actions. The duration screen SHALL show all three choices in a vertical action list. « Accès des applications » SHALL group each identity set, textual status and single visible action in one row surface. These compositions SHALL preserve `client-access` semantics and the Remote focus contract.
 
 #### Scenario: Live request succeeds
-- **WHEN** a live client calls `Shizuku.requestPermission(requestCode)` and the user selects Autoriser in the centered surface
-- **THEN** its verified identity and any shared group are visible before consent; the matching callback receives PERMISSION_GRANTED and `checkSelfPermission()` observes the grant under `client-access`
+- **WHEN** a live client calls `Shizuku.requestPermission(requestCode)` and the user chooses a grant duration
+- **THEN** the verified identity and any shared group are visible before consent; the matching callback receives PERMISSION_GRANTED and `checkSelfPermission()` observes the grant under `client-access`
 
 #### Scenario: Refusal and remote navigation
 - **WHEN** the request opens and the user navigates or refuses
 - **THEN** Refuser initially holds focus, left/right reaches only the opposite action without wrapping, up/down stays within the decision, and refusal or Back returns to the caller with PERMISSION_DENIED
+
+#### Scenario: Duration choice and return
+- **WHEN** the user opens duration selection, navigates its edges or returns from it
+- **THEN** the shortest duration is initially focused, followed by the duration until Tsuyu stops and the permanent choice; up/down does not wrap, left/right stays within the list, Back restores focus to « Choisir la durée », and an invalidated screen follows the missing-request rule
 
 #### Scenario: Missing request or unavailable service
 - **WHEN** the client disappears or the service/request cannot be resolved

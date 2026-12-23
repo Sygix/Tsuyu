@@ -6,14 +6,14 @@ Ensure client applications receive shell access only after explicit TV-user cons
 ## Requirements
 
 ### Requirement: Authenticated server-managed consent
-Tsuyu SHALL manage access independently of Android permission grants, authenticate requesting uid/pid/package and bind confirmations to live pending requests. It SHALL persist decisions without allowing uid reuse or package replacement by an unrelated signer to inherit consent. All privileged operations SHALL check current authorization. Only an explicit user answer SHALL be recorded as a decision.
+Tsuyu SHALL manage access independently of Android permission grants, authenticate requesting uid/pid/package and bind confirmations to live pending requests. Only explicit permanent grants and refusals SHALL be persisted. Neither uid reuse nor package replacement by an unrelated signer SHALL inherit consent. All privileged operations SHALL check current authorization.
 
 #### Scenario: User grants access
 - **WHEN** an attached client calls `Shizuku.requestPermission(requestCode)` and the user authorizes its verified pending request
 - **THEN** its upstream result listener receives the same requestCode with PERMISSION_GRANTED and `checkSelfPermission()` observes granted access
 
 #### Scenario: User refuses
-- **WHEN** the user chooses “Refuser” or dismisses an undecided request with Back
+- **WHEN** the user chooses « Refuser » or dismisses an undecided request with Back from its first screen
 - **THEN** the matching listener receives PERMISSION_DENIED, no privilege is granted and rationale follows the server's recorded refusal state
 
 #### Scenario: Missing requesting app or screen
@@ -26,32 +26,32 @@ Tsuyu SHALL manage access independently of Android permission grants, authentica
 
 #### Scenario: Decisions after reboot
 - **WHEN** the TV reboots and the server restarts
-- **THEN** persisted consent remains for matching installed identities, pending requests do not survive and a new unrelated installation inherits no access
+- **THEN** persisted consent remains for matching installed identities, temporary grants and pending requests do not survive, and a new unrelated installation inherits no access
 
 #### Scenario: Manager update preserves decisions
 - **WHEN** Tsuyu is updated with the same signing key and its shell server restarts
-- **THEN** persisted matching client decisions survive and `checkSelfPermission()` after new-binder attachment reflects the preserved grant or denial
+- **THEN** persisted matching client decisions survive and `checkSelfPermission()` after new-binder attachment reflects only the preserved grant or denial
 
 ### Requirement: Remote permission confirmation
-The request screen SHALL open over the requesting app, identify it with verified name/icon and explain the effect of access in French. It SHALL show “Autoriser” and “Refuser”, initially focus “Refuser” and follow `tv-navigation`. Completing or leaving the request SHALL return to the requesting app without granting on dismissal.
+The request screen SHALL open over the requesting app, identify it with verified name/icon, explain the effect of access and follow `tv-navigation`. It SHALL initially focus « Refuser » and offer « Choisir la durée »; no access SHALL be granted until an explicit duration is chosen. Completing or dismissing the request from its first screen SHALL return to the requesting app.
 
 #### Scenario: Request screen navigation
-- **WHEN** a live request opens
-- **THEN** refusal holds focus, left/right reaches the visible opposite action without wrapping, up/down cannot escape the screen and center activates only the focused action
+- **WHEN** a live request opens and the user moves from refusal to the duration control
+- **THEN** left/right follows the visible actions without wrapping, up/down cannot escape, and center on the duration control opens the duration screen without granting access
 
 #### Scenario: Back and caller return
-- **WHEN** the user presses Back or completes confirmation
-- **THEN** the requesting app reappears; Back refuses the pending request rather than approving it
+- **WHEN** the user presses Back from duration selection, then presses Back from the first request screen, or completes confirmation
+- **THEN** the first Back returns focus to « Choisir la durée » without deciding, the second dismisses without recording consent, and dismissal or a completed decision returns to the requester
 
 #### Scenario: Request disappears under focus
 - **WHEN** the requesting process dies or the request expires while its action is focused
 - **THEN** confirmation actions become invalid and the screen closes or shows a non-authorizing recovery action with valid focus
 
 ### Requirement: Authorized apps and effective revocation
-Tsuyu SHALL list in « Accès des applications » each installed group with an authorized, refused or pending-cleanup decision: name/icon, a textual status and one action (« Retirer l'accès », « Autoriser une nouvelle demande » or the revoke retry), with empty, loading and error states. Revocation SHALL immediately deny privileged calls, terminate owned processes/UserServices and remove persisted consent. This screen SHALL follow `tv-navigation`.
+Tsuyu SHALL list in « Accès des applications » each installed group with a permanent grant, temporary grant, refusal or pending cleanup, with name/icon, textual status and a single applicable revoke, reset or cleanup retry action. Revocation SHALL deny calls immediately, terminate owned processes/UserServices and clear consent. The list SHALL follow `tv-navigation`.
 
 #### Scenario: Successful revoke
-- **WHEN** the user revokes an authorized app
+- **WHEN** the user revokes an authorized app, including a temporary grant
 - **THEN** it leaves the list, its later `checkSelfPermission()` observes denial after any required reattachment, its privileged calls fail and its owned processes/services cease
 
 #### Scenario: Refused group is listed
@@ -68,10 +68,10 @@ Tsuyu SHALL list in « Accès des applications » each installed group with an a
 
 #### Scenario: Revocation timeout
 - **WHEN** revocation cannot complete within its deadline
-- **THEN** Tsuyu distinguishes persisted denial from unfinished process cleanup and offers retry rather than displaying full success
+- **THEN** Tsuyu distinguishes effective denial from unfinished process cleanup and offers retry rather than displaying full success
 
 #### Scenario: Navigation and disappearing row
-- **WHEN** the list opens, the user navigates at its edges or a focused revoked, reset or uninstalled row disappears
+- **WHEN** the list opens, the user navigates at its edges or a focused revoked, expired, reset or uninstalled row disappears
 - **THEN** focus begins on the first row action or empty-state return action, does not wrap and moves to the next row, previous row or return action in that order
 
 #### Scenario: Revocation survives reboot
@@ -142,3 +142,42 @@ A recorded refusal SHALL answer later permission requests of the same identity g
 #### Scenario: Refusal after reboot
 - **WHEN** the TV reboots and a client with a persisted refusal requests permission
 - **THEN** it receives PERMISSION_DENIED without a confirmation screen
+
+### Requirement: Two temporary grant lifetimes
+Tsuyu SHALL offer a grant until the last authenticated client connection of the verified group ends, and a grant until the current Tsuyu service instance ends. A connection SHALL count only while its authenticated attaching process and callback are both live. Both grants SHALL remain in memory and use normal upstream consent, identity and revocation rules. Only explicit permanent authorization SHALL create a durable grant.
+
+#### Scenario: Grant for this connection
+- **WHEN** the user selects the connection-limited duration for a verified pending request
+- **THEN** the matching listener receives PERMISSION_GRANTED, connected group clients can use privileged calls, and access remains only while at least one authenticated client connection of that group is live; returning to the launcher alone does not establish a disconnect
+
+#### Scenario: Last client disconnects
+- **WHEN** the last authenticated group client connection detaches or its attaching process or callback dies
+- **THEN** the connection grant is no longer effective, its remaining owned privileged processes and UserServices are cleaned up under `shizuku-api`, and a later client observes denial with no recorded refusal and can request again; pending cleanup never restores access
+
+#### Scenario: Callback outlives the attaching process
+- **WHEN** the last verified attaching process dies while its callback still appears live, or a new process reuses its PID
+- **THEN** neither the callback nor the replacement process can keep the connection grant effective; the replacement receives denial after attachment and must request again
+
+#### Scenario: Grant until Tsuyu stops
+- **WHEN** the group reconnects after all its app processes stop but the same Tsuyu service instance is still live
+- **THEN** a grant until Tsuyu stops remains listed and `checkSelfPermission()` observes granted after reattachment
+
+#### Scenario: Service restarts or the TV reboots
+- **WHEN** Tsuyu stops, dies, is replaced, or the TV reboots and clients later obtain a new binder
+- **THEN** neither temporary duration survives, `checkSelfPermission()` observes denial for a previously temporary-only group and its next `requestPermission` opens a new request
+
+#### Scenario: Refusal and permanent access
+- **WHEN** the user explicitly refuses instead of choosing a duration, or chooses permanent access
+- **THEN** existing durable refusal or grant semantics apply and a later connection or server restart does not change the recorded decision
+
+#### Scenario: Identity or liveness unavailable
+- **WHEN** the package identity changes, the group can no longer be verified, or the request expires or loses its live owner before confirmation
+- **THEN** no grant is issued to the unchecked identity, later privileged calls are denied until valid consent, and a late confirmation cannot change another request
+
+#### Scenario: Process lifetime cannot be verified
+- **WHEN** the current attaching process lifetime cannot be observed within its deadline when granting or enforcing a connection-limited authorization
+- **THEN** Tsuyu does not grant or retain connection-limited access based on callback liveness alone; it reports the unavailable duration or loss of verification without falling back to a longer grant
+
+#### Scenario: Temporary grant status
+- **WHEN** the user checks « Accès des applications » during a temporary grant
+- **THEN** the grant's actual duration is visible distinctly from permanent access and can be revoked using the normal action; access ending is not displayed as recorded refusal
