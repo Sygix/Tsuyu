@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -209,11 +211,21 @@ private fun ScrollingContent(
     val manager = LocalFocusManager.current
     val chromed = chrome != Chrome.None
     val scrollable: ScrollableState = rows?.state ?: scroll
+    val revealing = rememberRevealingScroll(scrollable)
+    var topFocused by remember { mutableStateOf(false) }
+
+    fun showTitle() {
+        val room = focus.roomBelowFirst() - revealing.outline
+        if (topFocused && room > 0f) scope.launch { scrollable.animateScrollBy(-room) }
+    }
 
     fun move(direction: FocusDirection): Boolean {
         val down = direction == FocusDirection.Down
         val hidden = focus.hidden(down)
-        if (hidden <= 0f && manager.moveFocus(direction)) return true
+        if (hidden <= 0f && manager.moveFocus(direction)) {
+            if (!down) showTitle()
+            return true
+        }
         if (if (down) !scrollable.canScrollForward else !scrollable.canScrollBackward) return false
         val step = (rows?.state?.layoutInfo?.viewportSize?.height ?: scroll.viewportSize) / 2f
         val distance = if (hidden > 0f) minOf(hidden, step) else step
@@ -262,12 +274,17 @@ private fun ScrollingContent(
         }
         content()
     }
-    if (rows == null) {
-        Column(area.verticalScroll(scroll).padding(padding), Arrangement.spacedBy(TsuyuSpacing.l), content = top)
-    } else {
-        LazyColumn(area, rows.state, padding, verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.m)) {
-            item("screen-top") { Column(Modifier.padding(bottom = TsuyuSpacing.xs), Arrangement.spacedBy(TsuyuSpacing.l), content = top) }
-            rows.items(this)
+    val topFocus = Modifier.onFocusChanged { topFocused = it.hasFocus }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides revealing) {
+        if (rows == null) {
+            Column(topFocus.then(area).verticalScroll(scroll).padding(padding), Arrangement.spacedBy(TsuyuSpacing.l), content = top)
+        } else {
+            LazyColumn(area, rows.state, padding, verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.m)) {
+                item("screen-top") {
+                    Column(topFocus.padding(bottom = TsuyuSpacing.xs), Arrangement.spacedBy(TsuyuSpacing.l), content = top)
+                }
+                rows.items(this)
+            }
         }
     }
 }

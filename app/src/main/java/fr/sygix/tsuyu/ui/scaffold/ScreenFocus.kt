@@ -20,6 +20,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -105,10 +106,21 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
     }
 
     internal fun hidden(below: Boolean): Float {
-        val visible = viewport?.takeIf { it.isAttached } ?: return 0f
-        val block = blocks[current]?.takeIf { it.isAttached && it.size.height > visible.size.height } ?: return 0f
-        val bounds = visible.localBoundingBoxOf(block, clipBounds = false)
-        return if (below) bounds.bottom - visible.size.height else -bounds.top
+        val height = viewport?.size?.height ?: return 0f
+        val block = current?.let(::bounds)?.takeIf { it.height > height } ?: return 0f
+        return if (below) block.bottom - height else -block.top
+    }
+
+    internal fun roomBelowFirst(): Float {
+        val height = viewport?.size?.height ?: return 0f
+        val block = current?.let(::bounds) ?: return 0f
+        val first = requesters.keys.none { key -> bounds(key)?.let { it.bottom <= block.top } == true }
+        return if (first) height - block.bottom else 0f
+    }
+
+    private fun bounds(key: FocusKey): Rect? {
+        val visible = viewport?.takeIf { it.isAttached } ?: return null
+        return blocks[key]?.takeIf { it.isAttached }?.let { visible.localBoundingBoxOf(it, clipBounds = false) }
     }
 
     internal fun register(key: FocusKey, requester: FocusRequester, returns: Boolean = true) {

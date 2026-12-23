@@ -6,7 +6,9 @@
 package fr.sygix.tsuyu.discovery
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
@@ -37,6 +40,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
+import androidx.test.core.app.ApplicationProvider
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
@@ -65,6 +69,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -131,6 +136,14 @@ internal class DiscoveryScreenTest {
         answers[1].complete(document("one"))
         focused("App one")
         assertEquals(0, sourcesOpened)
+    }
+
+    @Test fun onATelevisionAFullListOpensAtItsTop() {
+        shadowOf(ApplicationProvider.getApplicationContext<Context>().packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
+        storage.put(official, document(*names(8)))
+        showList()
+        focused("App n1")
+        assertEquals(0f, compose.onNodeWithTag("screen-content").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value())
     }
 
     @Test fun aLongListComposesOnlyWhatIsNearAndFollowsTheFocus() {

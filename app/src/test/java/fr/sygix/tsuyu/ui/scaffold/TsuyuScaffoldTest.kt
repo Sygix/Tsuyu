@@ -5,6 +5,7 @@
 
 package fr.sygix.tsuyu.ui.scaffold
 
+import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusable
@@ -34,11 +35,13 @@ import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.SettingsOverview
 import fr.sygix.tsuyu.ui.capture
+import fr.sygix.tsuyu.ui.theme.TsuyuSpacing
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -521,13 +524,7 @@ class TsuyuScaffoldTest {
     }
 
     @Test fun lazyRowsAreReachedOneByOneAndTheTitleComesBackAtTheTop() {
-        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview)
-        compose.setContent {
-            focus = rememberScreenFocus(frame, FocusKey("chip"))
-            val rows = ScreenRows(rememberLazyListState()) { items(30) { Control("row-$it") } }
-            TsuyuScaffold(frame, focus, "Titre", Hints(), rows = rows) { Control("chip") }
-        }
-        compose.waitForIdle()
+        showRows(30)
         compose.onNodeWithTag("chip").assertIsFocused()
         compose.onNodeWithTag("row-29").assertDoesNotExist()
         repeat(30) {
@@ -537,6 +534,21 @@ class TsuyuScaffoldTest {
         repeat(32) { press(Key.DirectionUp) }
         compose.onNodeWithTag("chip").assertIsFocused()
         compose.onNodeWithTag("screen-title").assertIsDisplayed()
+    }
+
+    @Test fun onATelevisionAPageScrollsOnlyToShowTheFocusedControlAndTheNextOne() {
+        television()
+        controls = List(20) { "row-$it" }
+        main = "row-2"
+        show()
+        browse(controls.drop(2), controls.asReversed())
+    }
+
+    @Test fun onATelevisionALazyPageScrollsOnlyToShowTheFocusedRowAndTheNextOne() {
+        television()
+        showRows(30)
+        val rows = List(30) { "row-$it" }
+        browse(listOf("chip") + rows, rows.asReversed() + "chip")
     }
 
     @Test fun aBlockTallerThanTheScreenIsScrolledThroughBeforeFocusLeavesIt() {
@@ -567,6 +579,48 @@ class TsuyuScaffoldTest {
         }
         compose.waitForIdle()
     }
+
+    private fun showRows(count: Int) {
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview)
+        compose.setContent {
+            focus = rememberScreenFocus(frame, FocusKey("chip"))
+            val rows = ScreenRows(rememberLazyListState()) { items(count) { Control("row-$it") } }
+            TsuyuScaffold(frame, focus, "Titre", Hints(), rows = rows) { Control("chip") }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun television() =
+        shadowOf(compose.activity.application.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
+
+    private fun browse(down: List<String>, up: List<String>) {
+        assertEquals(0f, scrolled())
+        assertWhole(down.first())
+        browse(Key.DirectionDown, down)
+        browse(Key.DirectionUp, up)
+        assertEquals(0f, scrolled())
+        compose.onNodeWithTag("screen-title").assertIsDisplayed()
+    }
+
+    private fun browse(key: Key, order: List<String>) = order.zipWithNext().forEachIndexed { index, (from, to) ->
+        step(key, from, to)
+        order.getOrNull(index + 2)?.let { compose.onNodeWithTag(it).assertIsDisplayed() }
+    }
+
+    private fun step(key: Key, from: String, to: String) {
+        val shown = compose.onAllNodesWithTag(to).fetchSemanticsNodes().isNotEmpty() && whole(to)
+        val before = scrolled()
+        press(key)
+        compose.onNodeWithTag(to).assertIsFocused()
+        assertWhole(to)
+        if (shown && to != controls.first() && to != "chip") assertEquals("$from to $to", before, scrolled())
+    }
+
+    private fun scrolled() = compose.onNodeWithTag("screen-content").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+    private fun whole(tag: String) = bounds(tag).let { it.top >= TsuyuSpacing.xs && it.bottom <= 540.dp - TsuyuSpacing.hintArea - TsuyuSpacing.xs }
+
+    private fun assertWhole(tag: String) = assertTrue("$tag at ${bounds(tag)}", whole(tag))
 
     private fun showRestored(
         key: String,
