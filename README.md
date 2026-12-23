@@ -54,6 +54,10 @@ Open **Compatible apps** from Home, even if the Tsuyu service is stopped. The [o
 
 Tsuyu requests `apps.json` through GitHub's public API only for a new or uncached source, or when you refresh it. The request names the repository and does not include installed apps or access decisions. Tsuyu keeps the last valid list and its date for each source so you can browse offline.
 
+## Help and troubleshooting
+
+**Help**, in the menu, recalls the setup in four steps. **Troubleshooting** lists the problems you may see on Home, explains each one, and leads to the TV settings, Home or the apps. These pages repair nothing by themselves.
+
 ## Builds and stores
 
 Tsuyu comes in two builds of the same app, with the same package and signing certificate:

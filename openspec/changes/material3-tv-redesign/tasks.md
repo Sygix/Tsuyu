@@ -85,7 +85,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - « Pause » while running, paused and stopped;
   - Back to the opener, Home tile or overview;
   - the store build without the updates tile.
-- [ ] 5.3 Build « Aide » and « Dépannage » with its eight entries. Done when:
+- [x] 5.3 Build « Aide » and « Dépannage » with its eight entries. Done when:
   - the page « La TV ne reconnaît plus Tsuyu » explains the new authorization request;
   - `HelpScreenTest` covers focus on « Dépannage », list order without wrap, each page's link target and Back to the list with the problem focused;
   - the diff adds no recovery operation.
