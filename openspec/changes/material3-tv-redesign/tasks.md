@@ -154,5 +154,5 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - temporary grants after a service restart.
 
   Done when the observed results match `client-access` and are recorded in the PR.
-- [ ] 9.8 `release.yml` publishes through its own environment, so a wait timer can hold the publication after the signed files are built and checked, and the release text comes from a file of the repository. Done when a trial shows the wait without publishing anything.
+- [x] 9.8 `release.yml` publishes through its own environment, so a wait timer can hold the publication after the signed files are built and checked, and the release text comes from a file of the repository. Done when a trial shows the wait without publishing anything.
 - [ ] 9.7 After the emulator validation, run `openspec archive material3-tv-redesign`. Done when `openspec validate --all --strict` passes on main.

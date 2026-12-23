@@ -26,6 +26,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check release text
+        env:
+          TAG: ${{ github.ref_name }}
+        run: bash scripts/publish-release.sh --check-notes "$TAG"
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
@@ -132,6 +137,7 @@ jobs:
     needs: [verify, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: publication
     permissions:
       contents: write
     steps:
