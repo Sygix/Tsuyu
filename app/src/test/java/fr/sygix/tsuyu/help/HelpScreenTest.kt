@@ -6,8 +6,10 @@
 package fr.sygix.tsuyu.help
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsFocused
@@ -95,19 +97,30 @@ internal class HelpScreenTest {
 
     @Test fun largeTextStaysReadableToItsLastLineOnEveryPage() {
         val problem = mutableStateOf<Problem?>(null)
+        var grid by mutableStateOf(false)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.3f)) {
                 key(problem.value) {
-                    problem.value?.let { ProblemScreen(frame(Troubleshooting), it) { _, failed -> failed() } } ?: HelpScreen(frame(Home)) {}
+                    if (grid) TroubleshootingScreen(frame(HelpOverview)) {}
+                    else problem.value?.let { ProblemScreen(frame(Troubleshooting), it) { _, failed -> failed() } } ?: HelpScreen(frame(Home)) {}
                 }
             }
         }
         shownWhole(R.string.help_troubleshooting_note)
         repeat(4) { press(Key.DirectionUp) }
         shownWhole(R.string.help_step_enable)
+        grid = true
+        compose.waitForIdle()
+        Problem.entries.chunked(2).forEach { pair ->
+            pair.forEach { shownWhole(HelpPresenter.problem(it).title) }
+            press(Key.DirectionDown)
+        }
+        grid = false
         Problem.entries.forEach {
             problem.value = it
             compose.waitForIdle()
+            shownWhole(HelpPresenter.problem(it).title)
+            shownWhole(HelpPresenter.problem(it).body)
             press(Key.DirectionCenter)
             if (it == Problem.SETTINGS_UNAVAILABLE) compose.capture("AIDE.4-failed-130")
             shownWhole(R.string.help_settings_failed)
