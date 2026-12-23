@@ -59,7 +59,7 @@ fun Tile(
         val inset = if (large) Modifier.padding(20.dp) else Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
         IconBadge(icon, badgeTone, inset.align(Alignment.TopStart), badge)
         Column(
-            inset.align(Alignment.BottomStart).padding(top = badge.box + if (large) 12.dp else 3.dp),
+            inset.align(if (large) Alignment.BottomStart else Alignment.TopStart).padding(top = badge.box + if (large) 12.dp else 3.dp),
             Arrangement.spacedBy(if (large) 3.dp else 1.dp),
         ) {
             Text(label, color = tone.onContainer, style = if (large) TsuyuType.titleM else TsuyuType.bodyM)

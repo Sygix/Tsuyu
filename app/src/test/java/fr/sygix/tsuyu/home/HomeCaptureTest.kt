@@ -41,7 +41,10 @@ import fr.sygix.tsuyu.start.Failure
 import fr.sygix.tsuyu.start.ManualServiceStatus
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.StartState
+import fr.sygix.tsuyu.ui.LargeText
 import fr.sygix.tsuyu.ui.capture
+import fr.sygix.tsuyu.ui.inLanguage
+import fr.sygix.tsuyu.ui.languages
 import fr.sygix.tsuyu.ui.scaffold.FocusKey
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
 import org.junit.Assert.assertEquals
@@ -163,6 +166,26 @@ class HomeCaptureTest {
             compose.capture("HOME.17-130-$tag")
         }
         assertAllDifferent(languages.keys.map { "HOME.17-130-$it" })
+    }
+
+    @Test fun theSystemLanguageStaysOnOneLineInEveryLanguage() {
+        asTelevision()
+        var language by mutableStateOf("en")
+        val ui = HomePresenter.present(runningHome.copy(language = null))
+        compose.mainClock.autoAdvance = false
+        compose.setContent { LargeText(language) { key(language) { HomeScreen(ui, ScreenFrame(Section.HOME), {}, {}, {}, {}, {}) } } }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        for (tag in languages) {
+            compose.runOnUiThread { language = tag }
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeBy(1_000)
+            val state = context.inLanguage(tag).resources.getString(R.string.home_language_system)
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNode(hasText(state) and hasClickAction().not(), useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertEquals("$tag $state", 1, layouts.single().lineCount)
+            compose.capture("HOME.language.$tag")
+        }
     }
 
     private fun assertAllDifferent(names: List<String>) {

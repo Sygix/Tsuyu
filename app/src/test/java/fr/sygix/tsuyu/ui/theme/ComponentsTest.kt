@@ -9,7 +9,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -295,6 +298,19 @@ class ComponentsTest {
         val state = compose.onNodeWithText("Active", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(20f, (tile.bottom - state.bottom).value, 1f)
         assertEquals(TsuyuColors.primary, node("tile").captureToImage().toPixelMap()[2 * 47, 2 * 27])
+    }
+
+    @Test fun tilesOfARowKeepTheirLabelsAlignedWhenOneStateWraps() {
+        compose.show {
+            Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
+                val tile = Modifier.width(156.dp).fillMaxHeight()
+                Tile("Updates", "Waiting for a new authorization", {}, R.drawable.ic_info, Tone.Mint, tile)
+                Tile("Pause", "Active", {}, R.drawable.ic_info, Tone.Lilac, tile)
+            }
+        }
+        fun top(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        assertEquals(top("Updates"), top("Pause"))
+        assertEquals(top("Waiting for a new authorization"), top("Active"))
     }
 
     @Test fun anActionBadgeTakesTheToneItIsGiven() {

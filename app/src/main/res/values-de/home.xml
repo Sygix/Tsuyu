@@ -84,7 +84,7 @@
     <string name="home_updates_available">Verfügbar</string>
     <string name="home_updates_installed">Aktualisiert</string>
     <string name="home_updates_blocked">Blockiert</string>
-    <string name="home_language_system">Systemsprache</string>
+    <string name="home_language_system">System</string>
     <string name="home_state_active">Aktiv</string>
     <string name="home_state_stopping">Wird gestoppt …</string>
     <string name="home_state_paused">Pausiert</string>
