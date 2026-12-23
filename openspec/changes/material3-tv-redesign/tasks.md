@@ -38,7 +38,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 3. Scaffold, host and back stack
 
-- [ ] 3.1 Implement `TsuyuScaffold` with `Chrome.None`, `Full` and `Dimmed`, the rail and the hint bar. Done when scaffold tests cover:
+- [x] 3.1 Implement `TsuyuScaffold` with `Chrome.None`, `Full` and `Dimmed`, the rail and the hint bar. Done when scaffold tests cover:
   - Left entering the rail, up/down without wrap and center choosing a section;
   - Right and Back closing the rail with content focus restored;
   - dimmed chrome refusing focus and hiding « Menu »;
