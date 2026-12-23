@@ -6,14 +6,14 @@ Keep Tsuyu current from the TV: discover verified releases, install them through
 ## Requirements
 
 ### Requirement: Release discovery
-Tsuyu SHALL obtain versions with one unauthenticated HTTPS request to the public releases of its repository, with bounded connect, read and total timeouts and no personal data, identifier, token or cookie. It SHALL offer the eligible release whose `versionCode`, computed with the build formula, is the highest and strictly greater than the installed one. Prereleases SHALL be offered only when « Inclure les préversions » is enabled, which is disabled by default.
+In standalone builds, Tsuyu SHALL obtain versions with one unauthenticated HTTPS request to the public releases of its repository, with bounded connect, read and total timeouts and no personal data, identifier, token or cookie. It SHALL offer the eligible release whose `versionCode`, computed with the build formula, is the highest and strictly greater than the installed one. Prereleases SHALL be offered only when « Inclure les préversions » is enabled, which is disabled by default.
 
 #### Scenario: Newer release available
 - **WHEN** a check succeeds and an eligible release has a greater `versionCode`
 - **THEN** « Version X disponible » is stored and shown, with « Mettre à jour vers X »
 
 #### Scenario: Up to date or ineligible releases
-- **WHEN** no eligible release is newer, or a release is a draft or lacks an exact `vX.Y.Z` or `vX.Y.Z-(alpha|beta|rc).N` tag or a fully uploaded HTTPS `tsuyu.apk` asset with published size and `sha256:` digest
+- **WHEN** no eligible release is newer, or a release is a draft or lacks an exact `vX.Y.Z` or `vX.Y.Z-(alpha|beta|rc).N` tag or a fully uploaded HTTPS standalone APK with published size and `sha256:` digest under the versioned name or the legacy `tsuyu.apk` name
 - **THEN** « Tsuyu est à jour » is shown and ineligible releases are ignored without error
 
 #### Scenario: Prerelease opt-in
@@ -33,7 +33,7 @@ Tsuyu SHALL obtain versions with one unauthenticated HTTPS request to the public
 - **THEN** the update screen shows the stored offer or last result without a new request until an automatic check is due
 
 ### Requirement: Update checks
-« Rechercher les mises à jour » SHALL always send a check. An automatic check SHALL run at most once per 24 hours, only with a validated network and after any stored retry time: when home opens while « Mises à jour automatiques » is off, and as a periodic background job while it is on. Automatic checks SHALL be silent and only change stored state shown on the update screen and home.
+In standalone builds, « Rechercher les mises à jour » SHALL always send a check. An automatic check SHALL run at most once per 24 hours, only with a validated network and after any stored retry time: when home opens while « Mises à jour automatiques » is off, and as a periodic background job while it is on. Automatic checks SHALL be silent and only change stored state shown on the update screen and home.
 
 #### Scenario: Automatic check due
 - **WHEN** home opens more than 24 hours after the last check with auto-update off
@@ -52,7 +52,7 @@ Tsuyu SHALL obtain versions with one unauthenticated HTTPS request to the public
 - **THEN** the periodic check stays scheduled and respects the 24-hour and retry-time rules
 
 ### Requirement: Verified update download
-Before installation Tsuyu SHALL re-read the offered release, download `tsuyu.apk` over HTTPS into app cache within a bounded total time and check in order: published size, published SHA-256, package `fr.sygix.tsuyu`, `versionCode` equal to the tag and above the installed one, signing certificates identical to the installed ones. Any failure SHALL delete the file, install nothing and store its cause.
+In standalone builds, before installation Tsuyu SHALL re-read the offered release, download the selected standalone APK over HTTPS into app cache within a bounded total time and check in order: published size, published SHA-256, package `fr.sygix.tsuyu`, `versionCode` equal to the tag and above the installed one, signing certificates identical to the installed ones. Any failure SHALL delete the file, install nothing and store its cause.
 
 #### Scenario: Verified file
 - **WHEN** every check passes
@@ -75,7 +75,7 @@ Before installation Tsuyu SHALL re-read the offered release, download `tsuyu.apk
 - **THEN** leftover files are deleted at the next cold start and no installation resumes from them
 
 ### Requirement: Installation through the service
-Tsuyu SHALL install a verified update through a manager-only server operation that opens a PackageInstaller session as shell for package `fr.sygix.tsuyu` only, recomputes SHA-256 while copying and commits without user dialog. The operation SHALL be unreachable through the Shizuku client binder and SHALL accept no package name or path. It SHALL require the service running and `boot-persistence` ready, both re-read before commit.
+In standalone builds, Tsuyu SHALL install a verified update through a manager-only server operation that opens a PackageInstaller session as shell for package `fr.sygix.tsuyu` only, recomputes SHA-256 while copying and commits without user dialog. The operation SHALL be unreachable through the Shizuku client binder and SHALL accept no package name or path. It SHALL require the service running and `boot-persistence` ready, both re-read before commit.
 
 #### Scenario: Manual update
 - **WHEN** the user activates « Mettre à jour vers X » with the service running and persistence ready
@@ -102,7 +102,7 @@ Tsuyu SHALL install a verified update through a manager-only server operation th
 - **THEN** no session is opened and the client's API calls behave as before
 
 ### Requirement: Restart after a Tsuyu update
-After an update installed by Tsuyu replaces the package, the old server SHALL exit under `local-start` and the new server SHALL start from the new APK through the `boot-persistence` restart after a manager update, without user interaction. Clients SHALL regain binders with preserved matching consent. A failed restart SHALL be shown on home exactly like a failed boot restart, with recovery focused.
+In standalone builds, after an update installed by Tsuyu replaces the package, the old server SHALL exit under `local-start` and the new server SHALL start from the new APK through the `boot-persistence` restart after a manager update, without user interaction. Clients SHALL regain binders with preserved matching consent. A failed restart SHALL be shown on home exactly like a failed boot restart, with recovery focused.
 
 #### Scenario: Update then automatic restart
 - **WHEN** a Tsuyu-installed update succeeds
@@ -125,7 +125,7 @@ After an update installed by Tsuyu replaces the package, the old server SHALL ex
 - **THEN** boot restart uses the new APK and the preserved key
 
 ### Requirement: Silent automatic update
-« Mises à jour automatiques » SHALL be disabled by default and persisted; enabling it SHALL require `boot-persistence` ready, running the existing preparation first when needed. While enabled, an automatic check that finds an eligible release SHALL download, verify and install it through the service without any user interaction once the server is idle, as defined by « Idle gate for silent installation ».
+In standalone builds, « Mises à jour automatiques » SHALL be disabled by default and persisted; enabling it SHALL require `boot-persistence` ready, running the existing preparation first when needed. While enabled, an automatic check that finds an eligible release SHALL download, verify and install it through the service without any user interaction once the server is idle, as defined by « Idle gate for silent installation ». Fresh opt-in after a replacement SHALL follow release-distribution.
 
 #### Scenario: Silent update when idle
 - **WHEN** auto-update is on, a newer eligible release exists and the server is idle
@@ -144,7 +144,7 @@ After an update installed by Tsuyu replaces the package, the old server SHALL ex
 - **THEN** the file is deleted at cold start and the next automatic check downloads it again
 
 ### Requirement: Idle gate for silent installation
-A silent installation SHALL wait until a manager-only server query reports idle: no client-owned remote process, no live UserService, no pending permission request and Tsuyu not in the foreground. While busy, the verified file SHALL be kept and idle re-evaluated at most every 15 minutes for up to 24 hours, then dropped.
+In standalone builds, a silent installation SHALL wait until a manager-only server query reports idle: no client-owned remote process, no live UserService, no pending permission request and Tsuyu not in the foreground. While busy, the verified file SHALL be kept and idle re-evaluated at most every 15 minutes for up to 24 hours, then dropped.
 
 #### Scenario: Idle server
 - **WHEN** the query reports idle
@@ -167,7 +167,7 @@ A silent installation SHALL wait until a manager-only server query reports idle:
 - **THEN** the pending file is deleted at cold start and the next automatic check starts over
 
 ### Requirement: Update screen navigation
-Home SHALL offer « Mises à jour » after « Accès des applications ». The update screen SHALL show status, progress, last result with cause, last check time and a non-focusable release-notes QR code on the left, and on the right, in order: « Mettre à jour vers X » when offered, « Rechercher les mises à jour », « Mises à jour automatiques : Activées/Désactivées », « Inclure les préversions : Activées/Désactivées » and « Retour ». It SHALL follow the Remote focus contract.
+In standalone builds, home SHALL offer « Mises à jour » after « Accès des applications ». The update screen SHALL show status, progress, last result with cause, last check time and a non-focusable release-notes QR code on the left, and on the right, in order: « Mettre à jour vers X » when offered, « Rechercher les mises à jour », « Mises à jour automatiques : Activées/Désactivées », « Inclure les préversions : Activées/Désactivées » and « Retour ». It SHALL follow the Remote focus contract.
 
 #### Scenario: Initial focus
 - **WHEN** the screen opens
