@@ -62,6 +62,7 @@ import androidx.tv.material3.Text
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.Section
+import fr.sygix.tsuyu.ui.theme.ConfirmKeys
 import fr.sygix.tsuyu.ui.theme.HintBar
 import fr.sygix.tsuyu.ui.theme.Rail
 import fr.sygix.tsuyu.ui.theme.RailEntry
@@ -70,8 +71,6 @@ import fr.sygix.tsuyu.ui.theme.TsuyuSpacing
 import fr.sygix.tsuyu.ui.theme.TsuyuTheme
 import fr.sygix.tsuyu.ui.theme.TsuyuType
 import kotlinx.coroutines.launch
-
-private val confirmKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 enum class Chrome { None, Full, Dimmed }
 
@@ -124,7 +123,7 @@ fun TsuyuScaffold(
 
     TsuyuTheme {
         Box(modifier.fillMaxSize().background(TsuyuColors.background).onPreviewKeyEvent {
-            if (railEntry == null && !focus.resting && it.type == KeyEventType.KeyDown && it.key in confirmKeys) focus.chosen()
+            if (railEntry == null && !focus.resting && it.type == KeyEventType.KeyDown && it.key in ConfirmKeys) focus.chosen()
             false
         }.onKeyEvent {
             val leaving = railOpen && it.type == KeyEventType.KeyDown && it.key == Key.DirectionRight
