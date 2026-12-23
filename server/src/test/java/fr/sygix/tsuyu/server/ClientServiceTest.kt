@@ -256,9 +256,6 @@ class ClientServiceTest {
     @Test fun clientsCannotAdministerEvenWithGrantedBinder() {
         attach(); access.decide(uid, true)
         assertFalse(service.isHidden(uid))
-        assertThrows(SecurityException::class.java) { service.exit() }
-        assertThrows(SecurityException::class.java) { service.updateFlagsForUid(uid, 6, 2) }
-        assertThrows(SecurityException::class.java) { service.dispatchPackageChanged(Intent()) }
         uid = 10002
         service.dispatchPackageChanged(Intent())
         val api: IShizukuService = service

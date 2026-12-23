@@ -10,7 +10,6 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Test
@@ -21,18 +20,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SessionProcessTest {
-    private class Supervisor : Process() {
-        val stopped = CountDownLatch(1)
-        override fun getInputStream() = ByteArrayInputStream(byteArrayOf())
-        override fun getErrorStream() = ByteArrayInputStream(byteArrayOf())
-        override fun getOutputStream() = ByteArrayOutputStream()
-        override fun waitFor(): Int { stopped.await(); return 137 }
-        override fun waitFor(timeout: Long, unit: TimeUnit) = stopped.await(timeout, unit)
-        override fun exitValue() = if (isAlive) throw IllegalThreadStateException() else 137
-        override fun isAlive() = stopped.count != 0L
-        override fun destroy() { stopped.countDown() }
-    }
-
     @Test fun completedTargetRetainsItsGroupLifetimeUntilExplicitRelease() {
         val supervisor = Supervisor()
         val data = ByteArrayOutputStream()
