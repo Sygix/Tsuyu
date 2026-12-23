@@ -13,8 +13,8 @@
 - **Five languages** — English, French, German, Spanish and Italian. Follow the TV language automatically or choose a language from Home, even before setup.
 - **Start on the TV itself** — uses the TV's local ADB service to start Tsuyu with shell-level access. No phone, computer or wireless pairing flow required.
 - **Shizuku API compatibility** — delivers the binder to compatible apps and supports their existing Shizuku API calls.
-- **Consent you control** — review each app's request, allow or refuse it, revoke access later, or let a refused app ask again, from one « Accès des applications » list. A refused app cannot reopen the request until you allow it to ask again.
-- **Connection diagnostics** — see detected apps, whether delivery to their provider was observed, whether the app or its shared group connected, and what access was recorded. Diagnosis runs locally, leaves access unchanged, and cannot confirm that a client's features work.
+- **Consent you control** — review each app's request, allow or refuse it, revoke access later, or let a refused app ask again, in « Applications », under « Autorisées », « Refusées » and « Autres ». A refused app cannot reopen the request until you allow it to ask again.
+- **Connection status** — each app's page shows whether Tsuyu contacted it, whether the app or its shared group connected, and what access it has. The list follows installs and uninstalls by itself. Checking runs locally, leaves access unchanged, and cannot confirm that a client's features work.
 - **Designed to survive reboots and updates** — prepare automatic startup so Tsuyu resumes after the TV restarts or after one of its own updates.
 - **Updates from the TV** — in the GitHub build, check the published releases, install a verified update in one press, or turn on silent automatic updates (off by default). Store builds are updated by their store.
 - **Compatible apps** — browse official and community lists, keep them offline, and open an app's page on the TV or scan its QR code.
@@ -75,7 +75,7 @@ The GitHub build reads the public releases of this repository, verifies the down
 
 - **Local startup** — start a shell-uid service through the TV's own ADB daemon, with a one-time system authorization.
 - **Shizuku API** — binder delivery, app permission requests, access management, revocation and refusal reset. A shared-UID group is authorized, revoked or reset as a whole, and revoking access stops its privileged processes immediately.
-  When an app requests access, choose whether to allow it until its last client connection ends, until Tsuyu stops, or permanently. Leaving the app screen can leave it connected in the background. App access shows each grant's duration and lets you revoke it at any time.
+  When an app requests access, choose whether to allow it until its last client connection ends, until Tsuyu stops, or permanently. Leaving the app screen can leave it connected in the background. « Applications » shows each grant's duration, and the app's page lets you remove it at any time.
 - **Remote-first interface** — service status, setup guidance and permission screens designed for TV navigation.
 - **Boot persistence** — opt-in setup for automatic startup after a reboot, with status and recovery guidance.
 

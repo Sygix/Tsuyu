@@ -56,7 +56,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 4. Applications
 
-- [ ] 4.1 Build « Applications » with the « Autorisées », « Refusées » and « Autres » chips and a detail page per access group, fed by one diagnostics snapshot. Done when presenter tests and `ApplicationsScreenTest` cover:
+- [x] 4.1 Build « Applications » with the « Autorisées », « Refusées » and « Autres » chips and a detail page per access group, fed by one diagnostics snapshot. Done when presenter tests and `ApplicationsScreenTest` cover:
   - row and notice states, including « Accès non transmis », « Accès temporaire terminé » and « Retrait incomplet »;
   - the initial focus of the list and of each detail kind;
   - « Retirer l'accès » never focused by default, and the detail closing to the list after a revoke;
@@ -67,8 +67,8 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - the same status colour for a group in the list and on its page;
   - an install, an update and an uninstall followed without « Actualiser l'état », with no loading state, focus kept on the same app when rows move, the next → previous → chip → rail fallback when the focused app is gone, and a detail page closed when its app is gone;
   - several package changes in a row merged, and no receiver left once « Applications » is closed.
-- [ ] 4.3 An app reinstalled with another signing key is not shown with its former access: it appears as undecided, as the server treats it. Done when a presenter or snapshot test covers it.
-- [ ] 4.2 Add the Applications strings in five languages. Done when a resource test finds every new key in `values`, `values-fr`, `values-de`, `values-es` and `values-it`, and README's access section matches.
+- [x] 4.3 An app reinstalled with another signing key is not shown with its former access: it appears as undecided, as the server treats it. Done when a presenter or snapshot test covers it.
+- [x] 4.2 Add the Applications strings in five languages. Done when a resource test finds every new key in `values`, `values-fr`, `values-de`, `values-es` and `values-it`, and README's access section matches.
 
 ## 5. Découvrir, Paramètres and Aide
 

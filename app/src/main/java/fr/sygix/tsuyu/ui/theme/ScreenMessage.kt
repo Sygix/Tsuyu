@@ -44,7 +44,7 @@ fun ScreenMessage(
         if (message != null) {
             Text(message, Modifier.widthIn(max = 600.dp), TsuyuColors.muted, textAlign = TextAlign.Center, style = TsuyuType.bodyL)
         }
-        if (action != null) Box(Modifier.padding(top = 20.dp)) { action() }
+        if (action != null) Box(Modifier.padding(top = 47.dp).widthIn(min = 200.dp), propagateMinConstraints = true) { action() }
     }
 }
 
