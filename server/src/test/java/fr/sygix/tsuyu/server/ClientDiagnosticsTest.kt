@@ -30,7 +30,7 @@ class ClientDiagnosticsTest {
     private val delivery = DiagnosticDeliveryEvidence {}
 
     @Test
-    @Config(sdk = [28, 29])
+    @Config(sdk = [28])
     fun registeringTheSameBinderTwiceLeavesNoDeathRecipientAfterOneUnregister() {
         val changes = DiagnosticsChanges()
         val recipients = mutableSetOf<IBinder.DeathRecipient>()

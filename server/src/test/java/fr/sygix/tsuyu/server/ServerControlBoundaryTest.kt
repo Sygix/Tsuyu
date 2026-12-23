@@ -271,15 +271,38 @@ class ServerControlBoundaryTest {
         assertEquals(1, notifications)
     }
 
-    @Test fun refusedLegacyInstallClosesTheReceivedFile() = assertRefusalCloses("installUpdate")
-    @Test fun refusedInstallClosesTheReceivedFile() = assertRefusalCloses("installVerifiedUpdate")
-    private fun assertRefusalCloses(name: String) {
-        callAs(MANAGER_UID + 1)
-        val descriptor = openApk()
-        val refusal = assertThrows(SecurityException::class.java) { call(operations.single { it.name == name }, descriptor) }
-        assertEquals("Manager identity required", refusal.message)
-        assertEquals(emptyList<String>(), trace)
-        assertThrows(IllegalStateException::class.java) { descriptor.fd }
+    @Test fun managerReadsTheUidAndReadinessAndStopsTheServer() {
+        var ready = false
+        var stopped = false
+        val server = serverControl(ready = { ready }, stop = { stopped = true }, caller = { MANAGER_UID })
+        assertEquals(2000, server.uid)
+        assertFalse(server.isReady)
+        ready = true
+        assertTrue(server.isReady)
+        server.exit()
+        assertTrue(stopped)
+    }
+
+    @Test fun checkedPlatformFailuresAreMarshalableBinderErrors() {
+        val server = serverControl(caller = { 10100 }, processUid = { throw java.io.IOException("Platform lookup failed") })
+        val request = android.os.Parcel.obtain()
+        val reply = android.os.Parcel.obtain()
+        try {
+            request.writeInterfaceToken("fr.sygix.tsuyu.ipc.ITsuyuServer")
+            val failure = runCatching { server.transact(1, request, reply, 0); reply.readException() }.exceptionOrNull()
+            assertTrue(failure is IllegalStateException)
+        } finally { request.recycle(); reply.recycle() }
+    }
+
+    @Test fun refusedInstallsCloseTheReceivedFile() {
+        listOf("installUpdate", "installVerifiedUpdate").forEach { name ->
+            callAs(MANAGER_UID + 1)
+            val descriptor = openApk()
+            val refusal = assertThrows(name, SecurityException::class.java) { call(operations.single { it.name == name }, descriptor) }
+            assertEquals(name, "Manager identity required", refusal.message)
+            assertEquals(name, emptyList<String>(), trace)
+            assertThrows(name, IllegalStateException::class.java) { descriptor.fd }
+        }
     }
 
     @Test fun legacyInstallIsUnsupportedAndClosesTheReceivedFile() {

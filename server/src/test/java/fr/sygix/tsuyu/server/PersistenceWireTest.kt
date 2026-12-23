@@ -30,15 +30,12 @@ class PersistenceWireTest {
     private fun contents(bundle: Bundle) = bundle.keySet().associateWith { bundle.get(it) }
 
     @Test fun writesAndReadsTheReleasedFormat() {
+        assertEquals(listOf("UNKNOWN", "READY", "DENIED", "UNSUPPORTED", "FAILED", "TIMEOUT"), Preparation.entries.map { it.name })
         assertEquals(contents(released), contents(wire.toBundle()))
         assertEquals(wire, PersistenceWire.fromBundle(released))
         released.remove("expiry")
         assertEquals(contents(released), contents(wire.copy(expiry = null).toBundle()))
         assertEquals(wire.copy(expiry = null), PersistenceWire.fromBundle(released))
-    }
-
-    @Test fun preparationNamesMatchTheRelease() {
-        assertEquals(listOf("UNKNOWN", "READY", "DENIED", "UNSUPPORTED", "FAILED", "TIMEOUT"), Preparation.entries.map { it.name })
     }
 
     @Test fun unknownAndMissingValuesReadAsTheReleaseReadThem() {

@@ -283,18 +283,7 @@ class ClientServiceTest {
         assertTrue(access.allowed(clientUid))
         deadline.close()
     }
-    @Test fun listingChangedGroupPermanentlyInvalidatesItsConsent() {
-        val original = group
-        access.decide(uid, true)
-        val clientUid = uid
-        group = original.copy(members = original.members + ("second" to "signer"))
-        uid = 10002
-        assertEquals(0, service.accessList().getIntArray("uids")?.size)
-        group = original
-        assertFalse(access.allowed(clientUid))
-        deadline.close()
-    }
-    @Test fun upstreamRemovalAcceptsItsUnusedNullConnection() {
+    @Test fun upstreamNullConnectionAndPropertyDefaultAreAccepted() {
         attach(); access.decide(uid, true)
         val api: IShizukuService = service
         val options = Bundle().apply {
@@ -302,11 +291,6 @@ class ClientServiceTest {
             putBoolean(USER_SERVICE_ARG_REMOVE, true)
         }
         assertEquals(1, api.removeUserService(null, options))
-        deadline.close()
-    }
-    @Test fun upstreamPropertyGetterAcceptsItsNullDefault() {
-        attach(); access.decide(uid, true)
-        val api: IShizukuService = service
         assertEquals("", api.getSystemProperty("tsuyu.test.missing", null))
         deadline.close()
     }

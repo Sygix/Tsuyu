@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 import rikka.shizuku.ShizukuApiConstants.*
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 34])
+@Config(sdk = [34])
 class UserServicesTest {
     private val group = AccessGroup(10001, mapOf("client" to "signer"))
     private class Child : Process() {
@@ -51,7 +51,9 @@ class UserServicesTest {
         putBoolean(USER_SERVICE_ARG_NO_CREATE, peek)
         putBoolean(USER_SERVICE_ARG_REMOVE, remove)
     }
-    @Test fun invalidComponentsNeverLaunchAProcess() {
+    @Test
+    @Config(sdk = [28, 34])
+    fun invalidComponentsNeverLaunchAProcess() {
         var launches = 0
         val services = UserServices("apk", 0, { true }, { launches++; Child() }, { it.destroy() })
         try {
@@ -66,7 +68,9 @@ class UserServicesTest {
             assertEquals(0, launches)
         } finally { services.close() }
     }
-    @Test fun versionsPeekDaemonAndExplicitRemovalFollowTheUpstreamContract() {
+    @Test
+    @Config(sdk = [28, 34])
+    fun versionsPeekDaemonAndExplicitRemovalFollowTheUpstreamContract() {
         val children = mutableListOf<Child>()
         val commands = mutableListOf<List<String>>()
         val services = UserServices("apk", 0, { true }, { command -> commands += command; Child().also { children += it } }, { it.destroy() }, { 123 })

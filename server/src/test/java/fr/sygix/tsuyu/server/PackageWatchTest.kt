@@ -7,12 +7,7 @@ package fr.sygix.tsuyu.server
 
 import org.junit.Assert.*
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PackageWatchTest {
     @Test fun replacementAndRemovalExitButProcessRestartDoesNot() {
         val original = PackageStamp("base.apk", 1, 10100)

@@ -39,16 +39,22 @@ class AccessAuthorityTest {
         override fun read() = values
         override fun write(decisions: List<AccessDecision>) { check(!fail); values = decisions }
     }
-    @Test fun consentPersistsForNonPrimaryUserAndSharedUid() {
-        val storage = Storage()
-        val group = AccessGroup(110001, mapOf("first" to "signer", "second" to "signer"))
-        val authority = AccessAuthority({ group }, storage)
-        assertFalse(authority.allowed(group.uid))
-        authority.decide(group.uid, true)
-        assertTrue(authority.allowed(group.uid))
-        assertTrue(AccessAuthority({ group }, storage).allowed(group.uid))
-        authority.decide(group.uid, false)
-        assertFalse(authority.allowed(group.uid))
+    @Test fun consentIsExplicitAndPersistsForSharedUidsOfAnyUserAndSystemClients() {
+        val groups = mapOf(
+            "shared uid of a secondary user" to AccessGroup(110001, mapOf("first" to "signer", "second" to "signer")),
+            "system client" to AccessGroup(1000, mapOf("platform-client" to "platform-signer")),
+        )
+        groups.forEach { (name, group) ->
+            val storage = Storage()
+            val authority = AccessAuthority({ group }, storage)
+            assertFalse(name, authority.allowed(group.uid))
+            authority.decide(group.uid, true)
+            assertTrue(name, authority.allowed(group.uid))
+            assertTrue(name, AccessAuthority({ group }, storage).allowed(group.uid))
+            authority.decide(group.uid, false)
+            assertFalse(name, authority.allowed(group.uid))
+        }
+        assertThrows(IllegalArgumentException::class.java) { AccessGroup(-1, mapOf("client" to "signer")) }
     }
     @Test fun changedSignerMembershipAndUidReuseCannotInheritConsent() {
         val storage = Storage()
@@ -81,17 +87,6 @@ class AccessAuthorityTest {
         assertFalse(authority.allowed(group.uid))
         group = original
         assertFalse(authority.allowed(group.uid))
-    }
-    @Test fun installedSystemClientsStillRequireExplicitMatchingConsent() {
-        val storage = Storage()
-        val group = AccessGroup(1000, mapOf("platform-client" to "platform-signer"))
-        val authority = AccessAuthority({ group }, storage)
-        assertFalse(authority.allowed(group.uid))
-        authority.decide(group.uid, true)
-        assertTrue(authority.allowed(group.uid))
-        authority.decide(group.uid, false)
-        assertFalse(authority.allowed(group.uid))
-        assertThrows(IllegalArgumentException::class.java) { AccessGroup(-1, group.members) }
     }
     @Test fun aPendingDecisionCannotGrantTheIdentityThatReplacedItsDisplayedGroup() {
         val storage = Storage()

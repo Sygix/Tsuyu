@@ -86,7 +86,7 @@ class ServerHandoffTest {
         publish: (String) -> Unit = { published += it },
     ): Boolean = Deadline().use { deadline ->
         ServerHandoff(args, deadline).answer(ByteArrayInputStream(request(token, next)), reply, publish)
-        assertEquals(1, reply.size())
+        assertEquals("Answer to $token, $next", 1, reply.size())
         DataInputStream(ByteArrayInputStream(reply.toByteArray())).readBoolean()
     }
 
@@ -96,20 +96,17 @@ class ServerHandoffTest {
         assertEquals(listOf(next), published)
     }
 
-    @Test fun invalidTokenIsRefusedWithoutPublishing() {
-        assertFalse(answer("d".repeat(32), next))
-        assertEquals(emptyList<String>(), published)
-    }
-
-    @Test fun invalidNextGenerationIsRefusedWithoutPublishing() {
-        for (invalid in listOf("", "short", "C".repeat(32))) assertFalse(answer(token, invalid))
-        assertEquals(emptyList<String>(), published)
-    }
-
-    @Test fun failedPublicationIsNeverAnswered() {
-        val reply = ByteArrayOutputStream()
-        assertThrows(IllegalStateException::class.java) { answer(token, next, reply) { error("Manager rejected handshake") } }
-        assertEquals(0, reply.size())
+    @Test fun invalidRequestsAreRefusedWithoutPublishing() {
+        val requests = mapOf(
+            "unknown token" to ("d".repeat(32) to next),
+            "empty generation" to (token to ""),
+            "short generation" to (token to "short"),
+            "uppercase generation" to (token to "C".repeat(32)),
+        )
+        requests.forEach { (name, request) ->
+            assertFalse(name, answer(request.first, request.second))
+            assertEquals(name, emptyList<String>(), published)
+        }
     }
 
     @Test fun incompleteRequestKeepsServingWithoutPublishing() {

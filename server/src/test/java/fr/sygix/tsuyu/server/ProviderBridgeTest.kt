@@ -16,11 +16,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 29, 30, 31, 34])
+@Config(sdk = [34])
 class ProviderBridgeTest {
-    @Test
-    @Config(sdk = [34])
-    fun managerHandshakeCarriesTheCurrentObserverFailure() {
+    @Test fun managerHandshakeCarriesTheCurrentObserverFailure() {
         val client = Binder()
         val states = mutableListOf<Boolean>()
         val bridge = ProviderBridge(0, acquire = { _, _ -> Any() }, release = {},
@@ -47,7 +45,9 @@ class ProviderBridgeTest {
         })
     }
 
-    @Test fun platformSignatureCarriesShellIdentityAndPayload() {
+    @Test
+    @Config(sdk = [28, 29, 30, 31, 34])
+    fun platformSignatureCarriesShellIdentityAndPayload() {
         val type = Class.forName("android.content.IContentProvider")
         val extras = Bundle().apply { putString("key", "value") }
         var called = false

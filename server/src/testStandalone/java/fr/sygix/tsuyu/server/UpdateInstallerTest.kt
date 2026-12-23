@@ -57,33 +57,31 @@ class UpdateInstallerTest {
         assertArrayEquals(apk, processes[1].written.toByteArray())
     }
 
-    @Test fun digestMismatchAbandonsTheSessionWithoutCommitting() {
-        val outcome = installer("Success: created install session [7]" to true, "Success" to true)
-            .install(ByteArrayInputStream(apk), apk.size.toLong(), "0".repeat(64), submit = ::submit)
-        assertEquals(InstallStatus.DIGEST, outcome.status)
-        assertEquals(listOf(7), abandoned)
-        assertTrue(submissions.isEmpty())
-    }
+    private class Refusal(
+        val name: String,
+        val status: InstallStatus,
+        val detail: String = "",
+        val sha: String? = null,
+        val write: Pair<String, Boolean> = "Success" to true,
+        val submits: Boolean = true,
+    )
 
-    @Test fun writeRefusalReportsItsStatus() {
-        val outcome = installer("Success: created install session [9]" to true, "Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE: storage]" to true)
-            .install(ByteArrayInputStream(apk), apk.size.toLong(), sha, submit = ::submit)
-        assertEquals(InstallOutcome(InstallStatus.INSTALLER, "INSTALL_FAILED_INSUFFICIENT_STORAGE"), outcome)
-        assertEquals(listOf(9), abandoned)
-    }
-
-    @Test fun stalledWriteTimesOutAndAbandons() {
-        val outcome = installer("Success: created install session [5]" to true, "" to false)
-            .install(ByteArrayInputStream(apk), apk.size.toLong(), sha, submit = ::submit)
-        assertEquals(InstallStatus.TIMEOUT, outcome.status)
-        assertEquals(listOf(5), abandoned)
-    }
-
-    @Test fun refusalAtCommitAbandonsTheStillOpenSession() {
-        val outcome = installer("Success: created install session [11]" to true, "Success" to true)
-            .install(ByteArrayInputStream(apk), apk.size.toLong(), sha) { false }
-        assertEquals(InstallStatus.BLOCKED, outcome.status)
-        assertEquals(listOf(11), abandoned)
+    @Test fun refusedUpdatesReportTheirStatusAndAbandonTheSessionWithoutCommitting() {
+        listOf(
+            Refusal("digest mismatch", InstallStatus.DIGEST, sha = "0".repeat(64)),
+            Refusal("write refusal", InstallStatus.INSTALLER, "INSTALL_FAILED_INSUFFICIENT_STORAGE",
+                write = "Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE: storage]" to true),
+            Refusal("stalled write", InstallStatus.TIMEOUT, write = "" to false),
+            Refusal("refusal at commit", InstallStatus.BLOCKED, submits = false),
+        ).forEach { case ->
+            commands.clear()
+            abandoned.clear()
+            val outcome = installer("Success: created install session [7]" to true, case.write)
+                .install(ByteArrayInputStream(apk), apk.size.toLong(), case.sha ?: sha) { case.submits && submit(it) }
+            assertEquals(case.name, InstallOutcome(case.status, case.detail), outcome)
+            assertEquals(case.name, listOf(7), abandoned)
+            assertTrue(case.name, submissions.isEmpty())
+        }
     }
 
     @Test fun shutdownAbandonsPreparedSessionsButLetsSubmittedSessionsContinue() {
