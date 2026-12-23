@@ -82,6 +82,19 @@ class PersistenceControlTest {
         assertEquals(Preparation.TIMEOUT, control.status().uid)
         assertNull(control.status().expiry)
     }
+    @Test fun anUntouchedExpirySettingReadsAsAndroidsDefaultAndCanBeRemoved() {
+        var stored = "null"
+        val commands = PersistenceCommands { args ->
+            if ("put" in args) stored = args.last()
+            CommandResult(0, if ("adb_allowed_connection_time" in args) stored else "AUTO_START: allow")
+        }
+        assertNull(PersistenceControl(commands, sdk = 29).status().expiry)
+        val control = PersistenceControl(commands, sdk = 34)
+        assertEquals(604_800_000L, control.status().expiry)
+        assertEquals("null", stored)
+        assertEquals(0L, control.disableExpiry().expiry)
+    }
+
     @Test fun viewingAndPreparationNeverDisableExpiryButExplicitChoiceDoes() {
         val commands = Commands()
         val control = PersistenceControl(commands)

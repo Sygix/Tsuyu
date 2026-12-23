@@ -91,7 +91,9 @@ class PersistenceControl(
         val result = try { commands.execute(listOf("/system/bin/settings", "get", "global", "adb_allowed_connection_time")) }
         catch (failure: Exception) { return null }
         if (result.timeout || result.exit != 0) return null
-        return result.output.trim().toLongOrNull()?.takeIf { it >= 0 }
+        val value = result.output.trim()
+        if (value == "null" && sdk >= EXPIRY_SDK) return DEFAULT_EXPIRY_MS
+        return value.toLongOrNull()?.takeIf { it >= 0 }
     }
     fun disableExpiry(): PersistenceSnapshot {
         if (expiry() != 0L) commands.execute(listOf("/system/bin/settings", "put", "global", "adb_allowed_connection_time", "0"))
@@ -101,5 +103,7 @@ class PersistenceControl(
         private val UNKNOWN_OP = Regex("unknown (operation|op)|not a valid op", RegexOption.IGNORE_CASE)
         private val MODE = Regex("AUTO_START:\\s*(allow|ignore|deny|default|foreground)", RegexOption.IGNORE_CASE)
         private const val UID_OPTION_SDK = 29
+        private const val EXPIRY_SDK = 30
+        private const val DEFAULT_EXPIRY_MS = 604_800_000L
     }
 }
