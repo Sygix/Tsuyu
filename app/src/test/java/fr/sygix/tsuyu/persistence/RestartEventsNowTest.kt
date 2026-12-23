@@ -10,8 +10,8 @@ import android.provider.Settings
 import android.provider.Settings.SettingNotFoundException
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,15 +21,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class RestartEventsNowTest {
-    @Test fun nowMatchesCurrentForTheDeviceBootCountAndUpdateTime() {
+    @Test fun onlyTheCurrentBootAndUpdateAreAccepted() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, 7)
         shadowOf(context.packageManager).getInternalMutablePackageInfo(context.packageName).lastUpdateTime = 99
-        listOf("boot:7", "boot:6", "update:7:99", "update:7:98", "update:6:99").forEach { event ->
-            assertEquals(event, RestartEvents.current(event, 7, 99), RestartEvents.now(context, event))
-        }
-        assertTrue(RestartEvents.now(context, "boot:7"))
-        assertTrue(RestartEvents.now(context, "update:7:99"))
+        for ((event, accepted) in listOf(
+            "boot:7" to true, "boot:6" to false,
+            "update:7:99" to true, "update:7:98" to false, "update:6:99" to false,
+        )) assertEquals(event, accepted, RestartEvents.now(context, event))
+        assertNotEquals(RestartEvents.workName("boot:6"), RestartEvents.workName("boot:7"))
+        assertEquals(RestartEvents.workName("boot:7"), RestartEvents.workName("boot:7"))
     }
 
     @Test fun eventsNameTheBootCountAndUpdateTimeAndFailWithoutABootCount() {

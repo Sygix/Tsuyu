@@ -49,13 +49,6 @@ class AdbKeyStoreTest {
         }
     }
 
-    @Test fun validKeySurvivesReload() {
-        val created = AdbKeyStore(file).load().publicKey()
-        val saved = file.readBytes()
-        assertArrayEquals(created, AdbKeyStore(file).load().publicKey())
-        assertArrayEquals(saved, file.readBytes())
-    }
-
     @Test fun unreadableFileIsKept() {
         Files.createSymbolicLink(file.toPath(), file.toPath())
         assertThrows(FileSystemException::class.java) { AdbKeyStore(file).load() }

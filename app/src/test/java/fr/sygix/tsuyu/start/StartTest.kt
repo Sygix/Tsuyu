@@ -200,14 +200,4 @@ class StartTest {
             } finally { release.countDown() }
         }
     }
-    @Test fun launchCommandRejectsUntrustedArgumentsAndDetaches() {
-        val token = "a".repeat(32)
-        val command = LaunchCommand.create("/data/app/example/base.apk", token, token)
-        assertTrue(command.contains("setsid sh -c "))
-        assertTrue(command.contains("</dev/null >>/data/local/tmp/tsuyu-start.log 2>&1"))
-        assertTrue(command.contains("umask 077"))
-        assertTrue(command.contains("HUP"))
-        assertThrows(IllegalArgumentException::class.java) { LaunchCommand.create("/tmp/base.apk", token, token) }
-        assertThrows(IllegalArgumentException::class.java) { LaunchCommand.create("/data/app/example/base.apk", "x; id", token) }
-    }
 }

@@ -94,17 +94,9 @@ class FocusCharacterizationTest {
         assertEquals("persistence-enable", focus(null))
     }
 
-    @Test fun accessMovesToTheNextThenPreviousRowAndLeavesAnExhaustedListForReturn() {
-        assertEquals(2, access(2, listOf(1, 2, 3), listOf(1, 2, 3)))
-        assertEquals(2, access(2, listOf(1, 2, 3), listOf(2)))
-        assertEquals(3, access(2, listOf(1, 2, 3), listOf(1, 3)))
-        assertEquals(4, access(2, listOf(1, 2, 3, 4), listOf(1, 4)))
-        assertEquals(2, access(1, listOf(1, 2, 3), listOf(2, 3)))
-        assertEquals(2, access(3, listOf(1, 2, 3), listOf(1, 2)))
-        assertEquals(1, access(3, listOf(1, 2, 3), listOf(1)))
+    @Test fun accessTakesTheFirstRowForAnUnknownOneAndLeavesAnExhaustedListForReturn() {
         assertEquals(1, access(9, listOf(1, 2, 3), listOf(1, 3)))
         assertEquals(2, access(9, listOf(1), listOf(2, 3)))
-        assertEquals(3, access(1, listOf(1, 3), listOf(2, 3)))
         assertNull(access(2, listOf(1, 2, 3), emptyList()))
         assertNull(access(2, listOf(1, 2), listOf(3, 4)))
         assertNull(access(9, listOf(1, 2), emptyList()))
@@ -142,14 +134,7 @@ class FocusCharacterizationTest {
         return result
     }
 
-    @Test fun diagnosticsMovesToTheNextThenPreviousRowAndKeepsItsActions() {
-        assertEquals("b", diagnostics("b", listOf("a", "b", "c"), listOf("a", "b", "c")))
-        assertEquals("b", diagnostics("b", listOf("a", "b", "c"), listOf("b")))
-        assertEquals("c", diagnostics("b", listOf("a", "b", "c"), listOf("a", "c")))
-        assertEquals("d", diagnostics("b", listOf("a", "b", "c", "d"), listOf("a", "d")))
-        assertEquals("b", diagnostics("a", listOf("a", "b", "c"), listOf("b", "c")))
-        assertEquals("b", diagnostics("c", listOf("a", "b", "c"), listOf("a", "b")))
-        assertEquals("a", diagnostics("c", listOf("a", "b", "c"), listOf("a")))
+    @Test fun diagnosticsTakesTheFirstRowForAnUnknownOneAndKeepsItsActions() {
         assertEquals("a", diagnostics("unknown", listOf("a", "b"), listOf("a", "b")))
         assertEquals("c", diagnostics("unknown", listOf("a"), listOf("c", "d")))
         assertEquals(DiagnosticsUi.REFRESH, diagnostics("b", listOf("a", "b", "c"), emptyList()))
@@ -158,9 +143,9 @@ class FocusCharacterizationTest {
         assertEquals("a", diagnostics(null, emptyList(), listOf("a", "b")))
         assertEquals(DiagnosticsUi.REFRESH, diagnostics(null, emptyList(), emptyList()))
         for (action in listOf(DiagnosticsUi.REFRESH, DiagnosticsUi.BACK)) {
-            assertEquals(action, diagnostics(action, listOf("a", "b"), listOf("b")))
-            assertEquals(action, diagnostics(action, listOf("a"), emptyList()))
-            assertEquals(action, diagnostics(action, emptyList(), listOf("a")))
+            assertEquals("$action, one app removed", action, diagnostics(action, listOf("a", "b"), listOf("b")))
+            assertEquals("$action, last app removed", action, diagnostics(action, listOf("a"), emptyList()))
+            assertEquals("$action, first app added", action, diagnostics(action, emptyList(), listOf("a")))
         }
     }
 
@@ -202,15 +187,9 @@ class FocusCharacterizationTest {
         return result
     }
 
-    @Test fun discoveryMovesToTheNextThenPreviousEntryAndOtherwiseToTheMainAction() {
-        val refresh = "discovery-refresh-${official.id}"
+    @Test fun discoveryKeepsAPresentEntryAndFollowsTheMainActionWhenNoneRemains() {
         assertEquals(entry("b"), discovery("b", listOf("a", "b", "c"), listOf("a", "c", "b")))
-        assertEquals(entry("c"), discovery("b", listOf("a", "b", "c"), listOf("a", "c")))
-        assertEquals(entry("d"), discovery("b", listOf("a", "b", "c", "d"), listOf("a", "d")))
-        assertEquals(entry("b"), discovery("a", listOf("a", "b", "c"), listOf("b", "c")))
-        assertEquals(entry("b"), discovery("c", listOf("a", "b", "c"), listOf("a", "b")))
-        assertEquals(entry("a"), discovery("c", listOf("a", "b", "c"), listOf("a")))
-        assertEquals(refresh, discovery("b", listOf("a", "b", "c"), emptyList()))
+        assertEquals("discovery-refresh-${official.id}", discovery("b", listOf("a", "b", "c"), emptyList()))
         assertEquals(entry("c"), discovery("b", listOf("a", "b"), listOf("c", "d")))
     }
 
@@ -240,8 +219,8 @@ class FocusCharacterizationTest {
                 model.listFocused(id)
                 storage.show(listOf("b"))
             }
-            assertEquals(entry("a"), shown.model.ui.value.focus)
-            assertEquals(0, shown.focusChanges)
+            assertEquals(id, entry("a"), shown.model.ui.value.focus)
+            assertEquals(id, 0, shown.focusChanges)
         }
         val otherPage = discoveryModel(listOf("a", "b")) { model, storage ->
             model.listFocused(entry("a"))

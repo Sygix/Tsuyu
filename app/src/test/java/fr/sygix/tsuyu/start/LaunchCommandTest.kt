@@ -13,9 +13,18 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class LaunchCommandTest {
-    @Test fun launchShellWaitsForServerReadinessBeforeCompleting() = checkLaunch(false)
-    @Test fun previousAttemptMarkersCannotCompleteOrFailTheCurrentLaunch() = checkLaunch(true)
-    private fun checkLaunch(staleMarkers: Boolean) {
+    @Test fun launchCommandRejectsUntrustedArgumentsAndDetaches() {
+        val token = "a".repeat(32)
+        val command = LaunchCommand.create("/data/app/example/base.apk", token, token)
+        assertTrue(command.contains("setsid sh -c "))
+        assertTrue(command.contains("</dev/null >>/data/local/tmp/tsuyu-start.log 2>&1"))
+        assertTrue(command.contains("umask 077"))
+        assertTrue(command.contains("HUP"))
+        assertThrows(IllegalArgumentException::class.java) { LaunchCommand.create("/tmp/base.apk", token, token) }
+        assertThrows(IllegalArgumentException::class.java) { LaunchCommand.create("/data/app/example/base.apk", "x; id", token) }
+    }
+
+    @Test fun onlyTheCurrentServerCompletesOrFailsTheLaunch() {
         val directory = Files.createTempDirectory("tsuyu-launch-test").toFile()
         val started = directory.resolve("started")
         val proceed = directory.resolve("proceed")
@@ -37,15 +46,13 @@ class LaunchCommandTest {
             shell = ProcessBuilder("sh", "-c", command).start()
             pid = executor.submit<String> { started.bufferedReader().use { it.readLine() } }.get(5, TimeUnit.SECONDS)
             assertFalse("The launch shell must not complete before the server is ready", shell.waitFor(200, TimeUnit.MILLISECONDS))
-            if (staleMarkers) {
-                FileOutputStream(directory.resolve("launch.log"), true).use { stale ->
-                    stale.write("TSUYU_FAILED\nTSUYU_FAILED_${"b".repeat(32)}\n".toByteArray())
-                    stale.flush()
-                    assertFalse("A previous failure must not fail the current launch", shell.waitFor(200, TimeUnit.MILLISECONDS))
-                    stale.write("TSUYU_READY\nTSUYU_READY_${"b".repeat(32)}\n".toByteArray())
-                    stale.flush()
-                    assertFalse("Previous readiness must not complete the current launch", shell.waitFor(200, TimeUnit.MILLISECONDS))
-                }
+            FileOutputStream(directory.resolve("launch.log"), true).use { stale ->
+                stale.write("TSUYU_FAILED\nTSUYU_FAILED_${"b".repeat(32)}\n".toByteArray())
+                stale.flush()
+                assertFalse("A previous failure must not fail the current launch", shell.waitFor(200, TimeUnit.MILLISECONDS))
+                stale.write("TSUYU_READY\nTSUYU_READY_${"b".repeat(32)}\n".toByteArray())
+                stale.flush()
+                assertFalse("Previous readiness must not complete the current launch", shell.waitFor(200, TimeUnit.MILLISECONDS))
             }
             executor.submit { proceed.bufferedWriter().use { it.write("ready\n") } }.get(5, TimeUnit.SECONDS)
             assertTrue(shell.waitFor(5, TimeUnit.SECONDS))

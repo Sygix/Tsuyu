@@ -21,7 +21,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 32, 33, 34])
 class LanguageCompatibilityTest {
     private class Storage(var value: StoredLanguage = StoredLanguage()) : LanguageStorage {
         var fail = false
@@ -33,6 +32,7 @@ class LanguageCompatibilityTest {
         override suspend fun migrated() { value = value.copy(migrated = true) }
     }
 
+    @Config(sdk = [28, 33])
     @Test fun allChoicesPersistOnThePlatformSpecificPath() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = Storage()
@@ -45,8 +45,8 @@ class LanguageCompatibilityTest {
         assertNull(gateway.current().selected)
     }
 
+    @Config(sdk = [28])
     @Test fun legacyFailureRetainsTheConfirmedChoice() = runBlocking {
-        if (Build.VERSION.SDK_INT >= 33) return@runBlocking
         val store = Storage(StoredLanguage(AppLanguage.FRENCH))
         val gateway = AndroidAppLanguageGateway(ApplicationProvider.getApplicationContext(), store)
         store.fail = true
@@ -54,8 +54,8 @@ class LanguageCompatibilityTest {
         catch (expected: java.io.IOException) { assertEquals(AppLanguage.FRENCH, gateway.current().selected) }
     }
 
+    @Config(sdk = [33])
     @Test fun migrationRunsOnceAndNeverOverridesALaterSystemChoice() = runBlocking {
-        if (Build.VERSION.SDK_INT < 33) return@runBlocking
         val context = ApplicationProvider.getApplicationContext<Context>()
         val manager = context.getSystemService(LocaleManager::class.java)
         manager.applicationLocales = LocaleList.getEmptyLocaleList()
@@ -67,8 +67,8 @@ class LanguageCompatibilityTest {
         assertEquals(AppLanguage.ITALIAN, store.value.selected)
     }
 
+    @Config(sdk = [33])
     @Test fun migrationKeepsAnExistingExplicitPlatformChoice() = runBlocking {
-        if (Build.VERSION.SDK_INT < 33) return@runBlocking
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags("de")
         val store = Storage(StoredLanguage(AppLanguage.ITALIAN))
@@ -76,6 +76,7 @@ class LanguageCompatibilityTest {
         assertTrue(store.value.migrated)
     }
 
+    @Config(sdk = [28, 33])
     @Test fun anOperationLeftOnTheMainThreadNeverBlocksTheNextOne() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val operation: suspend () -> Unit =

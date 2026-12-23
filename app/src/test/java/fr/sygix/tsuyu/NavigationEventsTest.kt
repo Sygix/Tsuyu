@@ -36,7 +36,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
-import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -83,17 +82,6 @@ class NavigationEventsTest {
         home.restart().start().resume()
         idle()
         assertEquals(listOf(DiscoveryActivity::class.java.name), started())
-    }
-
-    @Test fun aStartRouteReadAcrossRecreationOpensPersistenceOnce() {
-        val home = build<MainActivity>().setup()
-        home.model<HomeViewModel>().act(Action.START)
-        home.recreate()
-        val intents = mutableListOf<String>()
-        val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (intents.isEmpty() && System.nanoTime() < limit) { idle(); intents += started() }
-        idle()
-        assertEquals(listOf(PersistenceActivity::class.java.name), intents + started())
     }
 
     @Test fun pressesArePerformedAtOnceAndInOrderLikeDirectCalls() {

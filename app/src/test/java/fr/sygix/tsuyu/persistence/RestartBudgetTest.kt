@@ -19,7 +19,9 @@ class RestartBudgetTest {
         val third = requireNotNull(RestartBudget.reserve(second.copy(outcome = RestartOutcome.ENDPOINT), "boot:1", 90000))
         assertNull(RestartBudget.reserve(third.copy(outcome = RestartOutcome.ENDPOINT), "boot:1", 100000))
         assertNull(RestartBudget.reserve(first.copy(outcome = RestartOutcome.ENDPOINT), "boot:1", 320000))
-        assertEquals(1, RestartBudget.reserve(third, "boot:2", 10000)?.attempts)
+        val next = requireNotNull(RestartBudget.reserve(third, "boot:2", 10000))
+        assertEquals(1, next.attempts)
+        assertEquals(10000L, next.started)
     }
     @Test fun successAndPermanentSetupFailuresStopAutomaticRetry() {
         for (outcome in listOf(RestartOutcome.RUNNING, RestartOutcome.SETUP, RestartOutcome.AUTHENTICATION, RestartOutcome.KEY, RestartOutcome.UNSUPPORTED, RestartOutcome.UNKNOWN)) {

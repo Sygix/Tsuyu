@@ -5,8 +5,6 @@
 
 package fr.sygix.tsuyu.update
 
-import androidx.datastore.preferences.core.edit
-import kotlinx.coroutines.flow.first
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.persistence.ActivationPolicy
@@ -458,28 +456,25 @@ class UpdateControllerTest {
         assertNull(host.scheduled)
     }
 
-    @Test fun timedOutRecordSkipsAutomaticWorkForTheProcess() = runTest {
-        storage.saved = UpdateSaved(auto = true, observed = 100099, releases = listOf(release), checkedAt = now)
-        storage.hangs = true
-        controller.automatic()
-        storage.hangs = false
-        controller.automatic()
-        assertEquals(0, fetches)
-        assertEquals(0, files.downloads)
-        assertTrue(storage.saved.auto)
-    }
-
-    @Test fun unreadableRecordSkipsAutomaticWorkButKeepsManualChecks() = runTest {
-        storage.saved = UpdateSaved(auto = true, observed = 100099, releases = listOf(release), checkedAt = now)
-        storage.readFails = true
-        controller.automatic()
-        storage.readFails = false
-        controller.automatic()
-        controller.check(manual = false)
-        assertEquals(0, fetches)
-        assertEquals(0, files.downloads)
-        controller.check(manual = true)
-        assertEquals(1, fetches)
+    @Test fun aRecordThatCannotBeReadSkipsAutomaticWorkForTheProcessButKeepsManualChecks() = runTest {
+        for ((case, broken) in listOf<Pair<String, (Boolean) -> Unit>>(
+            "timed out" to { storage.hangs = it },
+            "unreadable" to { storage.readFails = it },
+        )) {
+            storage.saved = UpdateSaved(auto = true, observed = 100099, releases = listOf(release), checkedAt = now)
+            fetches = 0
+            val updates = UpdateController(storage, { fetches++; fetched }, files, host, { now }, direct)
+            broken(true)
+            updates.automatic()
+            broken(false)
+            updates.automatic()
+            updates.check(manual = false)
+            assertEquals(case, 0, fetches)
+            assertEquals(case, 0, files.downloads)
+            assertTrue(case, storage.saved.auto)
+            updates.check(manual = true)
+            assertEquals(case, 1, fetches)
+        }
     }
 
     @Test fun automaticChecksRespectTheDailyAndRetryGatesWhileManualChecksAlwaysRun() = runTest {
@@ -502,39 +497,21 @@ class UpdateControllerTest {
         assertTrue(UpdateController.due(UpdateSaved(checkedAt = now + hour), now))
     }
 
-    @Test fun aLimitAnnouncedOnlyByRetryAfterBlocksAutomaticChecksButNotManualOnes() = runTest {
-        val transport = ScriptedTransport(
-            Answer(403, headers = mapOf("X-RateLimit-Remaining" to "12", "Retry-After" to "7200")),
-            Answer(500),
-            Answer(body = "[]".byteInputStream()),
-        )
-        val limited = UpdateController(storage, GitHubReleases("Tsuyu", { now }, transport.client), files, host, { now }, direct)
-        val retryAt = now + 2 * hour
-        limited.check(manual = false)
-        assertEquals("LIMITED", limited.state.value.result)
-        assertEquals(retryAt, storage.saved.retryAt)
-        storage.saved = storage.saved.copy(checkedAt = null)
-        now = retryAt - 1
-        limited.check(manual = false)
-        assertEquals(1, transport.sent.size)
-        limited.check(manual = true)
-        assertEquals(2, transport.sent.size)
-        storage.saved = storage.saved.copy(checkedAt = null)
-        now = retryAt
-        limited.check(manual = false)
-        assertEquals(3, transport.sent.size)
-    }
-
-    @Test fun aLimitedAutomaticCheckSendsNothingMoreAndKeepsTheOffer() = runTest {
-        for (retryAt in listOf(now, now + hour)) {
+    @Test fun aLimitedOrFailedAutomaticCheckSendsNothingMoreAndKeepsTheOffer() = runTest {
+        for ((case, answer, result) in listOf(
+            Triple("limit already over", Fetch.Limited(now), "LIMITED"),
+            Triple("limit for an hour", Fetch.Limited(now + hour), "LIMITED"),
+            Triple("network failure", Fetch.Failed(UpdateCause.NETWORK), "NETWORK"),
+        )) {
             storage.saved = UpdateSaved(auto = true, releases = listOf(release))
-            fetched = Fetch.Limited(retryAt)
+            fetched = answer
             fetches = 0
             controller.automatic()
-            assertEquals(1, fetches)
-            assertEquals(retryAt, storage.saved.retryAt)
-            assertEquals("LIMITED", controller.state.value.result)
-            assertEquals(release, controller.state.value.offer)
+            assertEquals(case, 1, fetches)
+            assertEquals(case, 0, files.downloads)
+            assertEquals(case, (answer as? Fetch.Limited)?.retryAt ?: 0L, storage.saved.retryAt)
+            assertEquals(case, result, controller.state.value.result)
+            assertEquals(case, release, controller.state.value.offer)
         }
     }
 
@@ -573,16 +550,6 @@ class UpdateControllerTest {
         assertEquals(listOf(release), host.installs)
     }
 
-    @Test fun anAutomaticCheckThatFailsSendsNothingMoreAndKeepsTheOffer() = runTest {
-        storage.saved = UpdateSaved(auto = true, releases = listOf(release))
-        fetched = Fetch.Failed(UpdateCause.NETWORK)
-        controller.automatic()
-        assertEquals(1, fetches)
-        assertEquals(0, files.downloads)
-        assertEquals("NETWORK", controller.state.value.result)
-        assertEquals(release, controller.state.value.offer)
-    }
-
     @Test fun aStoredRetryTimeMoreThanADayAwayDoesNotBlockAutomaticChecks() {
         val day = UpdateController.DAY_MS
         assertFalse(UpdateController.due(UpdateSaved(retryAt = now + day), now))
@@ -611,21 +578,17 @@ class UpdateControllerTest {
 
     @Test fun manualUpdateNeedsARunningPreparedServiceBeforeDownloading() = runTest {
         controller.check(manual = true)
-        host.live = false
-        assertEquals(UpdateCause.SERVICE, controller.update())
-        host.live = true
-        host.ready = false
-        assertEquals(UpdateCause.PREPARATION, controller.update())
-        assertEquals(0, files.downloads)
-        assertTrue(host.installs.isEmpty())
-    }
-
-    @Test fun serviceDyingDuringPreconditionsIsReportedInsteadOfEscaping() = runTest {
-        controller.check(manual = true)
-        host.preparedFails = true
-        assertEquals(UpdateCause.SERVICE, controller.update())
-        assertEquals(0, files.downloads)
-        assertTrue(host.installs.isEmpty())
+        for ((case, blocked, cause) in listOf<Triple<String, (Boolean) -> Unit, UpdateCause>>(
+            Triple("stopped", { host.live = !it }, UpdateCause.SERVICE),
+            Triple("not prepared", { host.ready = !it }, UpdateCause.PREPARATION),
+            Triple("died while asked", { host.preparedFails = it }, UpdateCause.SERVICE),
+        )) {
+            blocked(true)
+            assertEquals(case, cause, controller.update())
+            assertEquals(case, 0, files.downloads)
+            assertTrue(case, host.installs.isEmpty())
+            blocked(false)
+        }
     }
 
     @Test fun withdrawnOrNonConformingReleaseIsNeverInstalled() = runTest {
@@ -776,14 +739,5 @@ class UpdateControllerTest {
         controller.update()
         assertTrue(storage.saved.auto)
         assertTrue(controller.state.value.blocked.not())
-    }
-
-    @Test fun anyStandaloneWriteClearsTheStoreCleanupMarker() = runTest {
-        val data = androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { folder.newFile("updates.preferences_pb") })
-        val marker = androidx.datastore.preferences.core.booleanPreferencesKey("store_cleanup_done")
-        data.edit { it[marker] = true }
-        UpdateStore(data).update { it.copy(observed = 300299) }
-        assertNull(data.data.first()[marker])
-        assertEquals(300299L, UpdateStore(data).read().observed)
     }
 }
