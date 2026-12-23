@@ -7,6 +7,7 @@ package fr.sygix.tsuyu.ui.theme
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,21 +26,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
+import fr.sygix.tsuyu.R
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 @Composable
 fun InfoPanel(modifier: Modifier = Modifier, tone: Tone? = Tone.Neutral, content: @Composable ColumnScope.() -> Unit) {
@@ -72,6 +81,31 @@ fun InfoPanel(
     if (body != null) Text(body, color = tone.supporting, style = TsuyuType.bodyL)
     if (content != null) Column(verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.xs), content = content)
 }
+
+@Composable
+fun TipPanel(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = InfoPanel(modifier) {
+    IconBadge(R.drawable.ic_lightbulb, Tone.Primary, size = BadgeSize.Action)
+    Text(title, color = TsuyuColors.text, style = TsuyuType.titleM)
+    Column(verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.s), content = content)
+}
+
+@Composable
+fun NoticePanel(text: String, severity: Severity, modifier: Modifier = Modifier) {
+    Row(
+        modifier.testTag("notice-panel").fillMaxWidth().background(TsuyuColors.surfaceHigh, TsuyuShapes.card).padding(TsuyuSpacing.m),
+        Arrangement.spacedBy(TsuyuSpacing.s),
+    ) {
+        Icon(painterResource(severity.icon), null, Modifier.size(20.dp), severity.tone?.accent ?: TsuyuColors.muted)
+        Text(text, Modifier.weight(1f), TsuyuColors.text, style = TsuyuType.bodyM)
+    }
+}
+
+private val Severity.icon
+    get() = when (this) {
+        Severity.None -> R.drawable.ic_info
+        Severity.Attention -> R.drawable.ic_hourglass_top
+        Severity.Failure -> R.drawable.ic_error
+    }
 
 @Composable
 fun SplitContent(
@@ -128,6 +162,7 @@ fun PanelRow(
     @DrawableRes icon: Int,
     tone: Tone,
     modifier: Modifier = Modifier,
+    severity: Severity = Severity.None,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -137,10 +172,19 @@ fun PanelRow(
         IconBadge(icon, tone, shape = TsuyuShapes.cookie9)
         Column(Modifier.weight(1f), Arrangement.spacedBy(TsuyuSpacing.xs)) {
             Text(title, color = TsuyuColors.text, style = TsuyuType.titleM)
-            Text(note, color = TsuyuColors.muted, style = TsuyuType.labelM)
+            Text(note, color = severity.tone?.accent ?: TsuyuColors.muted, style = TsuyuType.labelM)
         }
         actions()
     }
+}
+
+@Composable
+fun QrCard(content: String, description: String, modifier: Modifier = Modifier, dispatcher: CoroutineDispatcher = Dispatchers.Default) {
+    val source = remember { MutableInteractionSource() }
+    Box(
+        modifier.testTag("qr-card").tsuyuFocus(source, TsuyuShapes.hero).focusable(interactionSource = source)
+            .background(TsuyuColors.surfaceHigh, TsuyuShapes.hero).padding(TsuyuSpacing.m),
+    ) { QrImage(content, description, size = 260.dp, dispatcher = dispatcher) }
 }
 
 @Composable
@@ -154,15 +198,23 @@ fun TvTextField(
     enabled: Boolean = true,
 ) {
     val source = remember { MutableInteractionSource() }
+    val manager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     Column(verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.s)) {
         Text(label, color = TsuyuColors.muted, style = TsuyuType.labelL)
         BasicTextField(
             value, onValueChange,
             modifier.fillMaxWidth().tsuyuFocus(source, TsuyuShapes.card).onPreviewKeyEvent {
-                val center = it.key == Key.DirectionCenter
-                if (center && it.type == KeyEventType.KeyUp && enabled) keyboard?.show()
-                center
+                val pressed = it.type == KeyEventType.KeyDown
+                when {
+                    it.key == Key.DirectionCenter -> {
+                        if (!pressed && enabled) keyboard?.show()
+                        true
+                    }
+                    it.key == Key.DirectionDown -> pressed && manager.moveFocus(FocusDirection.Down)
+                    it.key == Key.DirectionLeft && value.isEmpty() -> pressed && manager.moveFocus(FocusDirection.Left)
+                    else -> false
+                }
             }.semantics { contentDescription = label },
             readOnly = !enabled,
             singleLine = true,
