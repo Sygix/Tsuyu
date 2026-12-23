@@ -3,16 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package fr.sygix.tsuyu.ui
+package fr.sygix.tsuyu.diagnostics
 
 import android.os.Bundle
-import fr.sygix.tsuyu.diagnostics.DiagnosticAction
-import fr.sygix.tsuyu.diagnostics.DiagnosticsEvent
-import fr.sygix.tsuyu.diagnostics.DiagnosticsStatus
-import fr.sygix.tsuyu.diagnostics.DiagnosticsPresentation
-import fr.sygix.tsuyu.diagnostics.DiagnosticsUi
-import fr.sygix.tsuyu.diagnostics.DiagnosticsViewModel
-import fr.sygix.tsuyu.diagnostics.DiagnosticsWatch
 import fr.sygix.tsuyu.ipc.ClientDiagnostic
 import fr.sygix.tsuyu.ipc.DiagnosticAttachment
 import fr.sygix.tsuyu.ipc.DiagnosticConsent

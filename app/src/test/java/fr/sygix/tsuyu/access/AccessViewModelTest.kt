@@ -3,14 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package fr.sygix.tsuyu.ui
+package fr.sygix.tsuyu.access
 
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
-import fr.sygix.tsuyu.access.AccessViewModel
-import fr.sygix.tsuyu.access.AccessRow
-import fr.sygix.tsuyu.access.RequestFailure
-import fr.sygix.tsuyu.access.RequestStep
 import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ipc.ConsentEnd
 import fr.sygix.tsuyu.ipc.ConsentOutcome
