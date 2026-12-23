@@ -34,7 +34,7 @@ import fr.sygix.tsuyu.R
 import kotlin.math.roundToInt
 
 enum class BadgeSize(val box: Dp, val icon: Dp) {
-    Small(22.dp, 12.dp), Action(37.dp, 18.dp), App(43.dp, 20.dp), Tile(44.dp, 22.dp), Banner(46.5.dp, 24.dp), Header(77.dp, 36.dp), Message(100.dp, 48.dp)
+    Small(22.dp, 12.dp), Action(37.dp, 18.dp), App(43.dp, 20.dp), Tile(44.dp, 22.dp), Banner(46.5.dp, 24.dp), Hub(55.dp, 28.dp), Header(77.dp, 36.dp), Message(100.dp, 48.dp)
 }
 
 @Composable

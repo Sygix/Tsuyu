@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -262,6 +263,21 @@ class ComponentsTest {
         items = listOf(2, 3)
         compose.waitForIdle()
         node("2").assertIsFocused()
+    }
+
+    @Test fun aTallTileKeepsItsBadgeOnTopAndItsTextsAtTheBottom() {
+        compose.show {
+            Tile("Details", "Active", {}, R.drawable.ic_info, Tone.Neutral, Modifier.testTag("tile").size(256.dp, 160.dp), badgeTone = Tone.Primary, large = true)
+        }
+        val tile = node("tile").getUnclippedBoundsInRoot()
+        val state = compose.onNodeWithText("Active", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(20f, (tile.bottom - state.bottom).value, 1f)
+        assertEquals(TsuyuColors.primary, node("tile").captureToImage().toPixelMap()[2 * 47, 2 * 27])
+    }
+
+    @Test fun anActionBadgeTakesTheToneItIsGiven() {
+        compose.show { ActionButton("Stop", {}, Modifier.testTag("stop"), icon = R.drawable.ic_pause, badgeTone = Tone.Lilac) }
+        assertEquals(TsuyuColors.lilac, node("stop").captureToImage().toPixelMap()[2 * 32, 2 * 14])
     }
 
     @Test fun cardsAndStepsDescribeThemselvesToAScreenReader() {

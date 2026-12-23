@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -124,6 +126,23 @@ class ComponentGalleryTest {
                     ActionButton("Découvrir", {}, icon = R.drawable.ic_explore)
                 }
             }
+        }
+    }
+
+    @Test fun settings() = show("gallery-settings", "Détails") {
+        Column(Modifier.padding(start = 112.dp, end = 48.dp, top = 115.dp), Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.height(160.dp), Arrangement.spacedBy(16.dp)) {
+                val tile = Modifier.weight(1f).fillMaxHeight()
+                Tile("Détails", "Tsuyu est actif", {}, R.drawable.ic_info, Tone.Neutral, tile, badgeTone = Tone.Primary, large = true)
+                Tile("Au démarrage", "Échec", {}, R.drawable.ic_restart_alt, Tone.Sun, tile, Severity.Failure, large = true)
+            }
+            Row(Modifier.height(150.dp), Arrangement.spacedBy(16.dp)) {
+                val tile = Modifier.weight(1f).fillMaxHeight()
+                Tile("Pause", "Arrêter Tsuyu", {}, R.drawable.ic_pause, Tone.Lilac, tile, large = true)
+                Tile("Mises à jour", "À jour", {}, R.drawable.ic_system_update, Tone.Primary, tile, large = true)
+                Tile("Langue", "Langue du système", {}, R.drawable.ic_translate, Tone.Mint, tile, large = true)
+            }
+            ActionButton("Arrêter Tsuyu", {}, Modifier.width(280.dp), icon = R.drawable.ic_pause, badgeTone = Tone.Lilac)
         }
     }
 

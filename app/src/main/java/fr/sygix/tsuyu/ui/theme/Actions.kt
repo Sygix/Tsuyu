@@ -69,6 +69,7 @@ fun ActionButton(
     variant: ActionVariant = ActionVariant.Primary,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
+    badgeTone: Tone? = null,
 ) {
     val source = remember { MutableInteractionSource() }
     val text = variant == ActionVariant.Text
@@ -87,8 +88,8 @@ fun ActionButton(
         interactionSource = source,
     ) {
         if (icon != null) {
-            Box(Modifier.size(if (text) 18.dp else BadgeSize.Action.box).background(variant.badge, TsuyuShapes.clover4), Alignment.Center) {
-                Icon(painterResource(icon), null, Modifier.size(BadgeSize.Action.icon), variant.onBadge)
+            Box(Modifier.size(if (text) 18.dp else BadgeSize.Action.box).background(badgeTone?.accent ?: variant.badge, TsuyuShapes.clover4), Alignment.Center) {
+                Icon(painterResource(icon), null, Modifier.size(BadgeSize.Action.icon), badgeTone?.onAccent ?: variant.onBadge)
             }
             Spacer(Modifier.width(10.dp))
         }

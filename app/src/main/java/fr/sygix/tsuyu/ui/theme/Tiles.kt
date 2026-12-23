@@ -49,16 +49,21 @@ fun Tile(
     modifier: Modifier = Modifier,
     severity: Severity = Severity.None,
     enabled: Boolean = true,
+    badgeTone: Tone = tone,
+    large: Boolean = false,
 ) {
     val source = remember { MutableInteractionSource() }
-    PlainSurface(onClick, modifier.testTag("tile"), enabled, TsuyuShapes.tile, TsuyuGradients.tile(tone), source) {
+    val shape = if (large) TsuyuShapes.banner else TsuyuShapes.tile
+    PlainSurface(onClick, modifier.testTag("tile"), enabled, shape, TsuyuGradients.tile(tone), source) {
+        val badge = if (large) BadgeSize.Hub else BadgeSize.Tile
+        val inset = if (large) Modifier.padding(20.dp) else Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+        IconBadge(icon, badgeTone, inset.align(Alignment.TopStart), badge)
         Column(
-            Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(1.dp),
+            inset.align(Alignment.BottomStart).padding(top = badge.box + if (large) 12.dp else 3.dp),
+            Arrangement.spacedBy(if (large) 3.dp else 1.dp),
         ) {
-            IconBadge(icon, tone)
-            Text(label, Modifier.padding(top = 2.dp), tone.onContainer, style = TsuyuType.bodyM)
-            StateText(state, severity, tone.onContainer)
+            Text(label, color = tone.onContainer, style = if (large) TsuyuType.titleM else TsuyuType.bodyM)
+            StateText(state, severity, tone.supporting)
         }
     }
 }
