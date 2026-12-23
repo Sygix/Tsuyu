@@ -41,24 +41,24 @@ set_timer() {
 {"wait_timer":$1,"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
 JSON
 }
-minutes_left() { echo $(( ($(TZ=Europe/Paris date -d "$at" +%s) - $(date +%s) + 59) / 60 )); }
+minutes_left() {
+  local minutes=$(( ($(TZ=Europe/Paris date -d "$at" +%s) - $(date +%s) + 59) / 60 ))
+  [ "$minutes" -gt 0 ] && echo "$minutes"
+}
 ```
 
-1. Set the timer, then push the signed tag. Left alone, the release comes out about 15 minutes after the chosen time, never before it.
+1. Set the timer, then push the signed tag; without a timer the tag must not leave, since the release would come out at once. Left alone, the release comes out about 15 minutes after the chosen time, never before it.
 
    ```bash
-   set_timer "$(minutes_left)"
-   git push origin "$tag"
-   sleep 15
-   run=$(gh run list -w release.yml -b "$tag" -L 1 --json databaseId --jq '.[0].databaseId')
+   minutes=$(minutes_left) && set_timer "$minutes" && git push origin "$tag"
+   until run=$(gh run list -w release.yml -b "$tag" -L 1 --json databaseId --jq '.[0].databaseId // empty') && [ -n "$run" ]; do sleep 5; done
    ```
 
 2. When `verify` and `build` have passed and `publish` is waiting, restart only the wait to land on the chosen minute. The signed files are kept.
 
    ```bash
    gh run cancel "$run" && gh run watch "$run"
-   set_timer "$(minutes_left)"
-   gh run rerun "$run" --failed
+   minutes=$(minutes_left) && set_timer "$minutes" && gh run rerun "$run" --failed
    ```
 
 3. Check that the job is waiting and when it will start.
