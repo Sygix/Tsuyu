@@ -70,7 +70,7 @@ fun AppAvatar(name: String, tone: Tone, modifier: Modifier = Modifier, size: Bad
     }
 }
 
-enum class MascotSize(val box: Dp) { Credit(38.dp), Rail(38.dp), Centre(150.dp), Hero(180.dp), Panel(260.dp) }
+enum class MascotSize(val box: Dp) { Credit(38.dp), Rail(38.dp), Card(56.dp), Author(80.dp), Dialog(100.dp), Centre(150.dp), Hero(180.dp), Panel(260.dp) }
 
 @Composable
 fun MascotBadge(modifier: Modifier = Modifier, size: MascotSize = MascotSize.Centre, dimmed: Boolean = false) {

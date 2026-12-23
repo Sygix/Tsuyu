@@ -20,6 +20,8 @@ import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.ui.theme.ActionButton
 import fr.sygix.tsuyu.ui.theme.ActionVariant
 import fr.sygix.tsuyu.ui.theme.ConfirmPanel
+import fr.sygix.tsuyu.ui.theme.Hint
+import fr.sygix.tsuyu.ui.theme.HintKey
 import fr.sygix.tsuyu.ui.theme.TsuyuTheme
 
 @Composable
@@ -28,10 +30,15 @@ fun StopConfirmation(onKeep: () -> Unit, onStop: () -> Unit) {
         TsuyuTheme {
             val keep = remember { FocusRequester() }
             val stop = remember { FocusRequester() }
-            ConfirmPanel(stringResource(R.string.stop_confirm_title), stringResource(R.string.stop_confirm_body), Modifier.testTag("stop-confirmation")) {
+            val hints = listOf(
+                Hint(HintKey.Horizontal, stringResource(R.string.hint_browse)),
+                Hint(HintKey.Center, stringResource(R.string.hint_choose)),
+                Hint(HintKey.Back, stringResource(R.string.stop_keep_running)),
+            )
+            ConfirmPanel(stringResource(R.string.stop_confirm_title), stringResource(R.string.stop_confirm_body), hints, Modifier.testTag("stop-confirmation")) {
                 ActionButton(
                     stringResource(R.string.stop_keep_running), onKeep,
-                    Modifier.weight(1f).focusRequester(keep).focusProperties { right = stop }.testTag("stop-keep"), icon = R.drawable.ic_check,
+                    Modifier.weight(1f).focusRequester(keep).focusProperties { right = stop }.testTag("stop-keep"), icon = R.drawable.ic_play_arrow,
                 )
                 ActionButton(
                     stringResource(R.string.stop_tsuyu), onStop,
