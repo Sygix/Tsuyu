@@ -217,7 +217,7 @@ class TsuyuScaffoldTest {
 
     private fun bounds(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
 
-    private fun rail(label: String) = compose.onNode(hasTestTag("rail-item") and hasContentDescription(label))
+    private fun rail(label: String) = compose.onNode(hasTestTag("rail-item") and (hasText(label) or hasContentDescription(label)))
 
     private fun assertHints(vararg expected: String) {
         val shown = compose.onAllNodes(
