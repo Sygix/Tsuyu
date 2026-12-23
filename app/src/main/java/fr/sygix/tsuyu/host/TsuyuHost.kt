@@ -31,7 +31,6 @@ import fr.sygix.tsuyu.ui.SettingsNavigation
 import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
 import fr.sygix.tsuyu.ui.theme.TsuyuMotion
 
-private const val ACTIVITY = "activity"
 private const val MISSING = "missing"
 private const val SLIDE_FRACTION = 12
 
@@ -49,11 +48,11 @@ class TsuyuHost(
     fun has(destination: Destination) = MISSING !in entries(destination).metadata
 
     fun open(destination: Destination) {
-        if (!openActivity(destination) && has(destination)) stack.open(destination)
+        if (has(destination)) stack.open(destination)
     }
 
     fun section(section: Section) {
-        if (openActivity(section.top)) stack.section(Section.HOME) else if (has(section.top)) stack.section(section)
+        if (has(section.top)) stack.section(section)
     }
 
     fun back() = stack.back()
@@ -85,12 +84,6 @@ class TsuyuHost(
             entryProvider = entries,
         )
     }
-
-    private fun openActivity(destination: Destination): Boolean {
-        val target = entries(destination).metadata[ACTIVITY] as? Class<*> ?: return false
-        launch(Intent(activity, target))
-        return true
-    }
 }
 
 private fun Move?.transition(): ContentTransform {
@@ -101,12 +94,6 @@ private fun Move?.transition(): ContentTransform {
     return slideInHorizontally(TsuyuMotion.navigation()) { side * it / SLIDE_FRACTION } + enter togetherWith
         slideOutHorizontally(TsuyuMotion.navigation()) { -side * it / SLIDE_FRACTION } + exit
 }
-
-inline fun <reified D : Destination> EntryProviderScope<Destination>.legacy(target: Class<out Activity>) =
-    entry<D>(metadata = legacyMetadata(target)) {}
-
-@PublishedApi
-internal fun legacyMetadata(target: Class<out Activity>): Map<String, Any> = mapOf(ACTIVITY to target)
 
 @Composable
 internal inline fun <reified VM : ViewModel> destinationViewModel(crossinline create: (TsuyuGraph) -> VM): VM {
