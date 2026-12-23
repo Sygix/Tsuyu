@@ -5,7 +5,6 @@
 
 package fr.sygix.tsuyu
 
-import android.content.Intent
 import android.os.Bundle
 import fr.sygix.tsuyu.language.LocalizedActivity
 import androidx.lifecycle.lifecycleScope
@@ -14,7 +13,6 @@ import fr.sygix.tsuyu.home.HomeViewModel
 import fr.sygix.tsuyu.home.homeViewModel
 import fr.sygix.tsuyu.host.Home
 import fr.sygix.tsuyu.host.SavedPath
-import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.host.SettingsLanguage
 import fr.sygix.tsuyu.host.TsuyuHost
 import fr.sygix.tsuyu.host.sectionEntries
@@ -50,13 +48,6 @@ class MainActivity : LocalizedActivity() {
         }
         setLocalizedContent { host.Display() }
     }
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        if (intent.action == SHOW_START) {
-            host.section(Section.HOME)
-            model.showStart()
-        }
-    }
     override fun onStart() {
         super.onStart()
         try { observer = TsuyuGraph.get(this).settings.observe { model.resume() } }
@@ -72,5 +63,4 @@ class MainActivity : LocalizedActivity() {
         observer = null
         super.onStop()
     }
-    companion object { const val SHOW_START = "fr.sygix.tsuyu.SHOW_START" }
 }

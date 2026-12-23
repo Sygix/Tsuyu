@@ -5,8 +5,6 @@
 
 package fr.sygix.tsuyu
 
-import android.app.Activity
-import android.content.Intent
 import android.app.Application
 import android.os.Looper
 import android.provider.Settings
@@ -14,19 +12,12 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
-import fr.sygix.tsuyu.diagnostics.DiagnosticAction
-import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
-import fr.sygix.tsuyu.diagnostics.DiagnosticsViewModel
 import fr.sygix.tsuyu.home.HeroAction
 import fr.sygix.tsuyu.home.HomeViewModel
 import fr.sygix.tsuyu.start.forgetGraph
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -79,23 +70,6 @@ class NavigationEventsTest {
         home.restart().start().resume()
         idle()
         assertEquals(1, settingsOpened())
-    }
-
-    @Test fun theStartRequestBringsAnOpenHomeBackToItsMainAction() = runTest {
-        val home = build<MainActivity>().create()
-        home.newIntent(Intent(application, MainActivity::class.java).setAction(MainActivity.SHOW_START))
-        home.model<HomeViewModel>().startRequests.first()
-        assertFalse(home.get().isFinishing)
-    }
-
-    @Test fun diagnosticsReturnsTheApplicationsAndStartResults() {
-        for ((action, result) in listOf(DiagnosticAction.ACCESS to DiagnosticsActivity.OPEN_APPLICATIONS, DiagnosticAction.START to DiagnosticsActivity.START_RECOVERY)) {
-            val diagnostics = build<DiagnosticsActivity>().setup()
-            idle()
-            diagnostics.model<DiagnosticsViewModel>().act(action)
-            assertTrue(diagnostics.get().isFinishing)
-            assertEquals(result, shadowOf(diagnostics.get() as Activity).resultCode)
-        }
     }
 
     private inline fun <reified A : ComponentActivity> build() = Robolectric.buildActivity(A::class.java).also { opened += it }

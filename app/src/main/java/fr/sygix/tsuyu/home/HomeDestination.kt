@@ -54,7 +54,7 @@ internal fun HomeDestination(host: TsuyuHost, model: HomeViewModel, refresh: () 
             if (destination is ApplicationDetail || destination == ApplicationsList) model.opened()
             host.open(destination)
         },
-        onAskStop = model::askToStop, onKeep = model::keepRunning, onStop = model::stop, startRequests = model.startRequests,
+        onAskStop = model::askToStop, onKeep = model::keepRunning, onStop = model::stop,
     )
 }
 

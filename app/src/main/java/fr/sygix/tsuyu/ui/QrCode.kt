@@ -53,7 +53,3 @@ fun rememberQrCode(content: String, size: Int, dispatcher: CoroutineDispatcher =
     }
     state
 }
-
-@Composable
-fun rememberQrBitmap(content: String, size: Int, dispatcher: CoroutineDispatcher = Dispatchers.Default): ImageBitmap? =
-    (rememberQrCode(content, size, dispatcher) as? QrState.Ready)?.bitmap

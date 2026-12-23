@@ -136,13 +136,13 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 9. Cleanup and integration
 
-- [ ] 9.1 Delete the old presentation types (global action enum, generic control and screen types, access and diagnostic control types), the five section activities and their manifest entries, unused strings in all five languages and the old layout tests, and switch `scripts/check-artifacts.sh` to the updater's dex marker. Done when:
+- [x] 9.1 Delete the old presentation types (global action enum, generic control and screen types, access and diagnostic control types), the five section activities and their manifest entries, unused strings in all five languages and the old layout tests, and switch `scripts/check-artifacts.sh` to the updater's dex marker. Done when:
   - `grep` finds none of those type, activity or string names;
   - lint reports no unused resource;
   - `scripts/check-artifacts.sh` passes on both variants.
 - [x] 9.2 Update `DESIGN.md` (screens, navigation tree, Back rule, rail and hint bar, focus, colour families, typography, error-role rule). Done when it states no rule that contradicts this change's specs.
-- [ ] 9.3 Run `./gradlew test lint assembleRelease bundleStoreRelease`, `scripts/check-artifacts.sh`, `openspec validate --all --strict` and the OpenSpec verify workflow, and check that `git ls-files '*.kt' '*.kts' '*.java' '*.aidl' | xargs grep -L 'SPDX-License-Identifier'` is empty. Done when all pass and the results are in the PR.
-- [ ] 9.4 Check every problem message in the five languages. Done when a review of the strings, listed in the PR, finds no key, file, error code or network term outside « Détails », no advice to reinstall Tsuyu, and no lost setting worded as Tsuyu's choice.
+- [x] 9.3 Run `./gradlew test lint assembleRelease bundleStoreRelease`, `scripts/check-artifacts.sh`, `openspec validate --all --strict` and the OpenSpec verify workflow, and check that `git ls-files '*.kt' '*.kts' '*.java' '*.aidl' | xargs grep -L 'SPDX-License-Identifier'` is empty. Done when all pass and the results are in the PR.
+- [x] 9.4 Check every problem message in the five languages. Done when a review of the strings, listed in the PR, finds no key, file, error code or network term outside « Détails », no advice to reinstall Tsuyu, and no lost setting worded as Tsuyu's choice.
 - [ ] 9.5 Validate an `assembleRelease` build on the TV emulator, the owner-approved substitute for the reference TV: Android 14 for every journey, Android 9 for the update from v0.8.1, the language, a reboot and the in-app update. Legibility from the couch and the TCL dialog stay unverified and are named in the PR.
   - Journeys: first launch from a fresh install; consent from the Shizuku-API demo app (each of the four choices, then Back); Applications with revoke and reset, and with an app installed then uninstalled while the list is open; Découvrir filters and QR; every Paramètres screen; Aide; rail and hint bar on every non-Home screen; focus restored after Android settings; transitions smooth while holding a direction; mascot reactions and idle gesture; reduced motion.
   - Legibility: text that must be read at least 16 sp and secondary aids at least 12 sp, and the overall size judged from the couch, first on the screens of group 4 and again on the finished app.

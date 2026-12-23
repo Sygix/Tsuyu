@@ -27,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,8 +60,6 @@ import fr.sygix.tsuyu.ui.scaffold.TsuyuScaffold
 import fr.sygix.tsuyu.ui.scaffold.focusKey
 import fr.sygix.tsuyu.ui.scaffold.rememberScreenFocus
 import fr.sygix.tsuyu.ui.theme.*
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 
 private val HeroAction.key get() = FocusKey("$HERO${name.lowercase()}")
 private val appsKey = FocusKey("home-apps")
@@ -85,7 +82,6 @@ internal fun HomeScreen(
     onAskStop: () -> Unit,
     onKeep: () -> Unit,
     onStop: () -> Unit,
-    startRequests: Flow<Unit> = emptyFlow(),
 ) {
     val focus = rememberScreenFocus(frame, ui.keyOf(ui.focus)) { lost ->
         when {
@@ -97,7 +93,7 @@ internal fun HomeScreen(
     TsuyuScaffold(frame, focus, title = null, hints = Hints(), chrome = Chrome.None) {
         Column { Hub(ui, focus, onAction, onOpen, onAskStop) }
     }
-    HeroFocus(ui.action, frame, focus, startRequests)
+    HeroFocus(ui.action, frame, focus)
     if (ui.confirmingStop) StopConfirmation(onKeep, onStop)
 }
 
@@ -146,14 +142,12 @@ private fun Hub(ui: HomeUi, focus: ScreenFocus, onAction: (HeroAction) -> Unit, 
 }
 
 @Composable
-private fun HeroFocus(action: HeroAction?, frame: ScreenFrame, focus: ScreenFocus, startRequests: Flow<Unit>) {
+private fun HeroFocus(action: HeroAction?, frame: ScreenFrame, focus: ScreenFocus) {
     var shown by remember { mutableStateOf(action) }
     LaunchedEffect(action) {
         if (shown == null && action != null && frame.onTop()) focus.request(action.key)
         shown = action
     }
-    val current by rememberUpdatedState(action)
-    LaunchedEffect(startRequests) { startRequests.collect { current?.let { focus.request(it.key) } } }
 }
 
 @Composable

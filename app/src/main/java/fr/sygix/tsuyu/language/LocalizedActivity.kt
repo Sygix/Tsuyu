@@ -16,13 +16,13 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -89,19 +89,21 @@ abstract class LocalizedActivity : ComponentActivity() {
 }
 
 @Composable
-private fun LanguageStartup(ui: LanguageUi, retry: () -> Unit, back: () -> Unit) {
+internal fun LanguageStartup(ui: LanguageUi, retry: () -> Unit, back: () -> Unit) {
     val focus = remember { FocusRequester() }
     BackHandler(onBack = back)
     TsuyuTheme {
-        Column(Modifier.fillMaxSize().background(TsuyuColors.background)
-            .padding(horizontal = TsuyuSpacing.safeHorizontal, vertical = TsuyuSpacing.safeVertical)
-            .testTag("language-startup"), verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.l)) {
-            BrandHeader(false)
+        Box(
+            Modifier.fillMaxSize().background(TsuyuColors.background)
+                .padding(horizontal = TsuyuSpacing.safeHorizontal, vertical = TsuyuSpacing.safeVertical),
+            Alignment.Center,
+        ) {
             if (ui.error) {
-                StatusSurface(stringResource(if (ui.uncertain) R.string.language_uncertain else R.string.language_error), StatusKind.ATTENTION)
-                TvAction(stringResource(R.string.retry), retry,
-                    Modifier.focusRequester(focus).testTag("language-startup-retry"))
-            } else OperationProgress()
+                ScreenMessage(
+                    stringResource(R.string.app_name),
+                    message = stringResource(if (ui.uncertain) R.string.language_uncertain else R.string.language_error),
+                ) { ActionButton(stringResource(R.string.retry), retry, Modifier.focusRequester(focus)) }
+            } else ScreenMessage(stringResource(R.string.app_name), visual = { LoadingVisual() })
         }
         LaunchedEffect(ui.error) { if (ui.error) focus.requestFocus(FocusDirection.Enter) }
     }

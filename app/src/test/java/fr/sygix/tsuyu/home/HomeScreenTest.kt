@@ -46,7 +46,6 @@ import fr.sygix.tsuyu.ui.scaffold.ScreenFrame
 import fr.sygix.tsuyu.ui.theme.MascotCue
 import fr.sygix.tsuyu.ui.theme.MascotMove
 import fr.sygix.tsuyu.ui.theme.TsuyuSpacing
-import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -67,13 +66,12 @@ class HomeScreenTest {
     private val opened = mutableListOf<Destination>()
     private val actions = mutableListOf<HeroAction>()
     private var stopAsked = 0
-    private val startRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var cue by mutableStateOf<MascotCue?>(null)
 
     private fun show(initial: HomeState = runningHome) {
         state = initial
         compose.setContent {
-            key(frame) { HomeScreen(HomePresenter.present(state).copy(cue = cue), frame, actions::add, opened::add, { stopAsked++ }, {}, {}, startRequests) }
+            key(frame) { HomeScreen(HomePresenter.present(state).copy(cue = cue), frame, actions::add, opened::add, { stopAsked++ }, {}, {}) }
         }
     }
     private fun change(update: () -> Unit) {
@@ -130,13 +128,6 @@ class HomeScreenTest {
         press(Key.DirectionCenter)
         assertEquals(1, stopAsked)
         assertEquals(listOf<Destination>(SettingsDetails), opened)
-    }
-
-    @Test fun aStartRequestBringsTheFocusBackToTheMainAction() {
-        show(stopped)
-        assertMoves(Key.DirectionUp to "Aide")
-        change { assertTrue(startRequests.tryEmit(Unit)) }
-        control("Démarrer").assertIsFocused()
     }
 
     @Test fun aNewHeroActionTakesTheFocusAndALostOneGivesItBack() {

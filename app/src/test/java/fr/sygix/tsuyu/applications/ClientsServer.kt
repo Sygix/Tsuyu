@@ -27,6 +27,7 @@ internal class ClientsServer(vararg installed: String) : TestServerStub() {
     var observer: ITsuyuDiagnosticsObserver? = null
     var reads = 0
     var failing = false
+    var rejectingWatch = false
     var act: (Int, Boolean) -> Boolean = { uid, _ -> decisions.removeAll { it.uid == uid } }
 
     fun uid(name: String) = apps.getValue(name).uid
@@ -36,6 +37,7 @@ internal class ClientsServer(vararg installed: String) : TestServerStub() {
     }
 
     override fun watchClientDiagnostics(observer: ITsuyuDiagnosticsObserver, watch: Boolean) {
+        check(!watch || !rejectingWatch) { "Observer refused" }
         this.observer = observer.takeIf { watch }
     }
 

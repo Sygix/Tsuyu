@@ -10,7 +10,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -127,7 +125,7 @@ enum class StepState { Done, Failed, Attention, Waiting, Seen }
 @Composable
 fun ConnectionStep(text: String, state: StepState, modifier: Modifier = Modifier) {
     val (container, accent, content) = when (state) {
-        StepState.Done -> Triple(Color(0xFF0A3D33), TsuyuColors.mint, TsuyuColors.onMintContainer)
+        StepState.Done -> Triple(TsuyuColors.mintPanel, TsuyuColors.mint, TsuyuColors.onMintContainer)
         StepState.Failed -> Triple(TsuyuColors.errorContainer, TsuyuColors.onErrorContainer, TsuyuColors.onErrorContainer)
         StepState.Attention -> Triple(TsuyuColors.sunContainer, TsuyuColors.onSunContainer, TsuyuColors.onSunContainer)
         StepState.Waiting, StepState.Seen -> Triple(TsuyuColors.surfaceHighest, TsuyuColors.muted, TsuyuColors.text)

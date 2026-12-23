@@ -12,7 +12,6 @@ fail() { echo "Artifact check failed: $*" >&2; exit 1; }
 [ -x "$aapt2" ] || fail "aapt2 not found at $aapt2"
 count() { grep -cE "$1" || true; }
 identity() { "$aapt2" dump badging "$1" | sed -n "s/^package: \(name='[^']*' versionCode='[^']*' versionName='[^']*'\).*/\1/p"; }
-manifest() { "$aapt2" dump xmltree --file AndroidManifest.xml "$1"; }
 
 name=$(sed -n 's/^versionName=//p' "$root/version.properties")
 code=$(sed -n 's/^versionCode=//p' "$root/version.properties")
@@ -25,10 +24,8 @@ check_identity() {
 }
 
 check_store() {
-  local artifact=$1 manifest_archive=$2 dex_pattern=$3
-  local manifest_updater code_updater server_entries
-  manifest_updater=$(manifest "$manifest_archive" | count 'fr\.sygix\.tsuyu\.update\.')
-  [ "$manifest_updater" -eq 0 ] || fail "$artifact declares updater components"
+  local artifact=$1 dex_pattern=$2
+  local code_updater server_entries
   code_updater=$(unzip -p "$artifact" "$dex_pattern" | strings -n 8 | count "$updater")
   [ "$code_updater" -eq 0 ] || fail "$artifact contains updater code"
   server_entries=$(unzip -p "$artifact" "$dex_pattern" | strings -n 8 | count "$server")
@@ -42,7 +39,7 @@ check_bundle() (
   unzip -p "$bundle" base/manifest/AndroidManifest.xml > "$temp/AndroidManifest.xml"
   zip -jq "$temp/manifest.zip" "$temp/AndroidManifest.xml"
   check_identity "$temp/manifest.zip" "$bundle"
-  check_store "$bundle" "$temp/manifest.zip" 'base/dex/classes*.dex'
+  check_store "$bundle" 'base/dex/classes*.dex'
 )
 
 check_apks() {
@@ -51,7 +48,7 @@ check_apks() {
   check_identity "$store" "$store"
   standalone_code=$(unzip -p "$standalone" 'classes*.dex' | strings -n 8 | count "$updater")
   [ "$standalone_code" -gt 0 ] || fail "$standalone does not contain the updater"
-  check_store "$store" "$store" 'classes*.dex'
+  check_store "$store" 'classes*.dex'
 }
 
 case "$1" in

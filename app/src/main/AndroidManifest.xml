@@ -40,9 +40,6 @@
             </intent-filter>
         </receiver>
         <activity
-            android:name=".diagnostics.DiagnosticsActivity"
-            android:exported="false" />
-        <activity
             android:name=".access.AccessActivity"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"

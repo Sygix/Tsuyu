@@ -110,7 +110,7 @@ class ComponentGalleryTest {
                         ActionButton("Actualiser l’état", {}, Modifier.width(280.dp), icon = R.drawable.ic_refresh)
                         ActionButton("Retirer l’accès", {}, Modifier.width(280.dp), ActionVariant.Danger, R.drawable.ic_block)
                         ActionButton("Démarrer", {}, Modifier.width(280.dp), ActionVariant.Hero, R.drawable.ic_restart_alt)
-                        ActionButton("Indisponible", {}, Modifier.width(280.dp), ActionVariant.Tonal, enabled = false)
+                        ActionButton("Indisponible", {}, Modifier.width(280.dp), enabled = false)
                     }
                 }
                 HintBar(listOf(Hint(HintKey.Left, "Menu"), Hint(HintKey.Vertical, "Parcourir"), Hint(HintKey.Back, "Retour aux paramètres")))

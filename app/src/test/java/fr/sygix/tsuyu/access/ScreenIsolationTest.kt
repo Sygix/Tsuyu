@@ -15,12 +15,15 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.TsuyuGraph
-import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.TestServerStub
 import fr.sygix.tsuyu.start.connectReadyServer
 import fr.sygix.tsuyu.start.forgetGraph
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -66,19 +69,25 @@ class ScreenIsolationTest {
         controller.pause().stop().destroy()
     }
 
-    @Test fun callsStuckInAccessAndDiagnosticsBlockNeitherHomeNorTheNextVisit() {
+    private fun watchClients(graph: TsuyuGraph, reached: Semaphore) {
+        val watching = CoroutineScope(Dispatchers.Default).launch { graph.clientFeed(graph.screenIo()).watch(reload = true) }
+        assertTrue("The client list never reached the server", reached.tryAcquire(5, TimeUnit.SECONDS))
+        runBlocking { watching.cancelAndJoin() }
+    }
+
+    @Test fun callsStuckInAccessAndApplicationsBlockNeitherHomeNorTheNextVisit() {
         shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.HIDE_OVERLAY_WINDOWS)
         Settings.Global.putInt(context.contentResolver, Settings.Global.ADB_ENABLED, 1)
         val graph = TsuyuGraph.get(context)
         graph.broker.connectReadyServer(server)
         repeat(3) {
             visit(AccessActivity::class.java, stuck)
-            visit(DiagnosticsActivity::class.java, stuck)
+            watchClients(graph, stuck)
         }
         hanging = false
         runBlocking { graph.coordinator.start() }
         assertEquals(Phase.RUNNING, graph.coordinator.state.value.phase)
         visit(AccessActivity::class.java, answered)
-        visit(DiagnosticsActivity::class.java, answered)
+        watchClients(graph, answered)
     }
 }

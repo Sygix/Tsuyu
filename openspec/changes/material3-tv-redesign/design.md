@@ -64,7 +64,7 @@ One composable per Penpot component, each with a stable `testTag`. Each is a thi
 | `Rail`, `RailItem` | `ModalNavigationDrawer`, `NavigationDrawerItem` |
 | `StatusHero`, `StatusLine`, `ConnectionStep`, `HintBar`, `MascotBadge`, `SectionTitle` | non-interactive `Surface` and `Text`: no equivalent |
 
-- `ActionButton(variant = Primary | Tonal | Danger | Text | Hero)`. `Hero` is the filled hero button; there is no separate hero button component.
+- `ActionButton(variant = Primary | Danger | Text | Hero)`. `Hero` is the filled hero button; there is no separate hero button component.
 - `StatusHero`, which never takes the `Error` tone: it shows the neutral surface instead, so a failure state cannot crash a screen.
 - `StatusLine`, which replaces the old status surface. It colours only its icon and line, never a whole card.
 - `Rail`: the drawer opens when it takes focus. Its scrim appears at once and it does not handle Back, so the scaffold passes an animated 60 % scrim and closes it on Back.
@@ -85,8 +85,8 @@ Icons are Material Symbols Rounded (weight 400), imported as vector drawables fo
   - `back()` pops and restores that key;
   - `section(entry)` resets the stack to Home plus that section, with Home's focus key set to the matching block;
   - `back()` on Home finishes the activity.
-- **ViewModels are scoped per destination** with `rememberViewModelStoreNavEntryDecorator`, after the default saved-state decorator: created when the destination opens, cleared when it leaves the stack. Each `AccessViewModel` and `DiagnosticsViewModel` therefore still gets its own `screenIo()`, and calls stuck since an earlier visit cannot block the next one.
-- **Opening a screen is a back-stack change.** The screen-opening events of the code refactor go away; closing, opening Android settings and the diagnostics result stay one-shot events.
+- **ViewModels are scoped per destination** with `rememberViewModelStoreNavEntryDecorator`, after the default saved-state decorator: created when the destination opens, cleared when it leaves the stack. The « Applications » list, each detail page and each consent request therefore still get their own `screenIo()`, and calls stuck since an earlier visit cannot block the next one.
+- **Opening a screen is a back-stack change.** The screen-opening events of the code refactor go away; closing and opening Android settings stay one-shot events.
 - The consent activity stays separate and uses the same scaffold with `Chrome.Dimmed`.
 - Android settings and external pages are opened with intents from the host. On return, the top of the stack stays and focus is restored from its key.
 - Rail state (collapsed, expanded) is UI state in the scaffold. Left at the content edge enters the rail through `focusProperties`; there is no global key interception.

@@ -36,7 +36,7 @@ import java.text.BreakIterator
 import kotlin.math.roundToInt
 
 enum class BadgeSize(val box: Dp, val icon: Dp) {
-    Small(22.dp, 12.dp), Action(37.dp, 18.dp), App(43.dp, 20.dp), Tile(44.dp, 22.dp), Banner(46.5.dp, 24.dp), Hub(55.dp, 28.dp), Header(77.dp, 36.dp), Message(100.dp, 48.dp)
+    Action(37.dp, 18.dp), App(43.dp, 20.dp), Tile(44.dp, 22.dp), Banner(46.5.dp, 24.dp), Hub(55.dp, 28.dp), Header(77.dp, 36.dp), Message(100.dp, 48.dp)
 }
 
 @Composable
@@ -70,7 +70,7 @@ fun AppAvatar(name: String, tone: Tone, modifier: Modifier = Modifier, size: Bad
     }
 }
 
-enum class MascotSize(val box: Dp) { Credit(38.dp), Rail(38.dp), Card(56.dp), Author(80.dp), Dialog(100.dp), Centre(150.dp), Hero(180.dp), Panel(260.dp) }
+enum class MascotSize(val box: Dp) { Rail(38.dp), Card(56.dp), Author(80.dp), Dialog(100.dp), Centre(150.dp), Hero(180.dp), Panel(260.dp) }
 
 @Composable
 fun MascotBadge(modifier: Modifier = Modifier, size: MascotSize = MascotSize.Centre, dimmed: Boolean = false) {

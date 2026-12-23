@@ -65,7 +65,6 @@ internal class HomeViewModel(
 
     private val local = MutableStateFlow(Local())
     private val settings = Channel<Boolean>(Channel.BUFFERED)
-    private val startRequested = Channel<Unit>(Channel.CONFLATED)
     private val seen = mutableSetOf<HomeNotice>()
     private var startup: Job? = null
     private var startOnReturn = false
@@ -74,7 +73,6 @@ internal class HomeViewModel(
     private var unreadable = false
     private var returning = false
     val openSettings = settings.receiveAsFlow()
-    val startRequests = startRequested.receiveAsFlow()
 
     private val service = combine(coordinator.state, manual.status, manual.pause, manual.server, local) { start, status, pause, server, local ->
         val alive = server?.asBinder()?.takeIf { it.isBinderAlive }
@@ -135,8 +133,6 @@ internal class HomeViewModel(
     fun caller(label: String?) = local.update { it.copy(caller = label) }
 
     fun language(selected: AppLanguage?) = local.update { it.copy(language = selected) }
-
-    fun showStart() { startRequested.trySend(Unit) }
 
     fun died() = coordinator.died()
 

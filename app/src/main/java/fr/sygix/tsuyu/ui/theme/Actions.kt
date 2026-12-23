@@ -53,7 +53,6 @@ enum class ActionVariant(
     internal val onBadge: Color,
 ) {
     Primary(TsuyuColors.surfaceHigh, TsuyuColors.text, TsuyuColors.primary, TsuyuColors.background),
-    Tonal(TsuyuColors.surfaceHigh, TsuyuColors.text, TsuyuColors.surfaceHighest, TsuyuColors.text),
     Danger(TsuyuColors.surfaceHigh, TsuyuColors.text, TsuyuColors.error, TsuyuColors.background),
     Text(Color.Transparent, TsuyuColors.primary, Color.Transparent, TsuyuColors.primary),
     Hero(TsuyuColors.primary, TsuyuColors.onPrimary, TsuyuColors.onPrimary, TsuyuColors.primary),

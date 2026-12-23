@@ -200,6 +200,62 @@ class ApplicationsViewModelTest {
         assertNotNull(server.observer)
     }
 
+    @Test fun aDelayedSnapshotOfAReplacedServiceIsNeverShown() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val io = object : BoundedIo() {
+            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T {
+                val reads = server.reads
+                val value = block()
+                if (reads == 0 && server.reads == 1) gate.await()
+                return value
+            }
+        }
+        val list = list(io)
+        show(list::watch)
+        assertEquals(ApplicationsUi.Message(ApplicationsMessage.LOADING), list.ui.value)
+        servers.value = ClientsServer("b").apply { decide("b", ConsentChoice.PERMANENT) }
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("b"), list.content.rows.flatMap { it.names })
+        assertNull(server.observer)
+    }
+
+    @Test fun aRefusedWatchHidesOldRowsAndReadsNothingUntilARetry() = runTest {
+        val list = list()
+        show(list::watch).cancelAndJoin()
+        server.rejectingWatch = true
+        show(list::watch)
+        assertEquals(ApplicationsUi.Message(ApplicationsMessage.UNAVAILABLE), list.ui.value)
+        assertEquals(1, server.reads)
+        server.rejectingWatch = false
+        list.refresh()
+        runCurrent()
+        assertEquals(3, list.content.rows.size)
+        assertEquals(2, server.reads)
+        assertNotNull(server.observer)
+    }
+
+    @Test fun aWatchWithoutAnswerReadsNothingEvenWhenTheServiceRegisteredIt() = runTest {
+        var silent = true
+        val list = list(object : BoundedIo() {
+            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T {
+                val value = block()
+                return if (silent) withTimeout(timeout) { awaitCancellation() } else value
+            }
+        })
+        show(list::watch)
+        advanceTimeBy(4_001)
+        assertNotNull(server.observer)
+        assertEquals(ApplicationsUi.Message(ApplicationsMessage.UNAVAILABLE), list.ui.value)
+        assertEquals(0, server.reads)
+        silent = false
+        list.refresh()
+        runCurrent()
+        assertEquals(3, list.content.rows.size)
+        assertEquals(1, server.reads)
+    }
+
     @Test fun removingAccessClosesThePageAndMovesTheListToTheNextRow() = runTest {
         val list = list()
         var shown = show(list::watch)

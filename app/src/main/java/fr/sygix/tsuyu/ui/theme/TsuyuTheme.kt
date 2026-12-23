@@ -57,6 +57,7 @@ object TsuyuColors {
     val mintContainerEnd = Color(0xFF16695A)
     val mintSupporting = Color(0xFFC4EBDD)
     val mintTint = Color(0xFF123F37)
+    val mintPanel = Color(0xFF0A3D33)
     val mintHeroEnd = Color(0xFF0B3A31)
 
     val peach = Color(0xFFFFB68F)
@@ -90,8 +91,6 @@ object TsuyuColors {
     val onErrorContainer = Color(0xFFFFDAD6)
     val errorLine = Color(0xFFFF9C9C)
 
-    val raised = surfaceHigh
-    val secondary = muted
     val outline = Color(0xFF667585)
 }
 
@@ -112,13 +111,6 @@ object TsuyuSpacing {
     val l = 16.dp
     val xl = 20.dp
     val xxl = 28.dp
-
-    val horizontal = safeHorizontal
-    val vertical = safeVertical
-    val gutter = 48.dp
-    val gap = 16.dp
-    val actionGap = 12.dp
-    val panelRadius = 12.dp
 }
 
 @OptIn(ExperimentalTextApi::class)
@@ -140,14 +132,6 @@ object TsuyuType {
     val labelL = role(16.sp, FontWeight.Medium)
     val labelM = role(16.sp, FontWeight.Normal)
     val supportingAid = role(12.sp, FontWeight.Normal, 1.25.em)
-
-    val title = 36.sp
-    val titleLine = 44.sp
-    val body = 20.sp
-    val supporting = 18.sp
-    val action = 20.sp
-    val brandHome = 24.sp
-    val brandCompact = 18.sp
 }
 
 @Composable
