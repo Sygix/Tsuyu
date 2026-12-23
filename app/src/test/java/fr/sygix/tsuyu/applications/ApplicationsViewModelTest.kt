@@ -18,13 +18,16 @@ import fr.sygix.tsuyu.start.direct
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -245,4 +248,96 @@ class ApplicationsViewModelTest {
         assertFalse(page.page.refreshing)
     }
 
+    @Test fun aPageThatTakesOverBeforeTheListStopsReadsAnInterruptedSnapshotAgain() = runTest {
+        val gated = GatedIo()
+        val list = list(gated)
+        val listShown = show(list::watch)
+        list.opened(server.uid("a"))
+        server.decide("a", ConsentChoice.REFUSE)
+        gated.holding = true
+        changes.tryEmit(Unit)
+        runCurrent()
+        val page = detail("a")
+        gated.holding = false
+        show(page::watch)
+        server.decide("a", ConsentChoice.UNTIL_STOP)
+        val reads = server.reads
+        listShown.cancelAndJoin()
+        runCurrent()
+        assertEquals(reads + 1, server.reads)
+        assertEquals(R.string.applications_status_until_stop, page.page.access.text)
+        assertFalse((clients.value as ClientsState.Ready).outdated)
+    }
+
+    @Test fun aRetryNeverComesBackToRemovingAccess() = runTest {
+        val page = detail("a")
+        show(page::watch)
+        page.focused(ApplicationAction.REVOKE)
+        server.failing = true
+        page.refresh()
+        runCurrent()
+        assertEquals(ApplicationDetailUi.Message(ApplicationsMessage.UNAVAILABLE), page.ui.value)
+        server.failing = false
+        page.refresh()
+        runCurrent()
+        assertEquals(ApplicationAction.REFRESH, page.page.focus)
+    }
+
+    @Test fun aRejectedChangeIsReportedAndTheCurrentAccessIsReadAgain() = runTest {
+        listOf(
+            Triple(ConsentChoice.PERMANENT, ApplicationAction.REVOKE, R.string.applications_step_revoke_failed),
+            Triple(ConsentChoice.REFUSE, ApplicationAction.RESET, R.string.applications_step_reset_failed),
+        ).forEach { (choice, action, message) ->
+            server.decide("a", choice)
+            val page = detail("a")
+            val shown = show { page.watch() }
+            page.refresh()
+            runCurrent()
+            val reads = server.reads
+            server.act = { _, _ -> false }
+            page.act(action)
+            runCurrent()
+            assertEquals(message, page.page.steps.last().text)
+            assertTrue(server.reads > reads)
+            shown.cancelAndJoin()
+        }
+    }
+
+    @Test fun aRemovalWithoutAnswerEndsAtItsDeadlineAndCanBeRetried() = runTest {
+        val gated = GatedIo()
+        val page = detail("a", gated)
+        show(page::watch)
+        gated.holding = true
+        page.act(ApplicationAction.REVOKE)
+        advanceTimeBy(59_999)
+        runCurrent()
+        assertEquals(R.string.applications_step_revoking, page.page.steps.last().text)
+        gated.holding = false
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(R.string.applications_step_revoke_failed, page.page.steps.last().text)
+        page.act(ApplicationAction.REVOKE)
+        runCurrent()
+        assertEquals(ApplicationDetailUi.Closed, page.ui.value)
+    }
+
+    @Test fun aChosenChipSurvivesAFailedRead() = runTest {
+        val list = list()
+        show(list::watch)
+        list.select(ApplicationsFilter.OTHER)
+        server.failing = true
+        list.refresh()
+        runCurrent()
+        assertEquals(ApplicationsUi.Message(ApplicationsMessage.UNAVAILABLE), list.ui.value)
+        server.failing = false
+        list.refresh()
+        runCurrent()
+        assertEquals(ApplicationsFilter.OTHER, list.content.filter)
+    }
+
+    private class GatedIo : BoundedIo() {
+        var holding = false
+        override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T =
+            if (holding) withTimeout(timeout) { awaitCancellation() } else block()
+    }
 }

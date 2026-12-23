@@ -15,22 +15,22 @@ import fr.sygix.tsuyu.ui.theme.Severity
 import fr.sygix.tsuyu.ui.theme.severityOf
 
 internal object ApplicationsPresenter {
-    fun list(clients: ClientsState, previous: ApplicationsUi? = null): ApplicationsUi = when (clients) {
+    fun list(clients: ClientsState, previous: ApplicationsUi? = null, chosen: ApplicationsFilter? = null): ApplicationsUi = when (clients) {
         ClientsState.Loading -> ApplicationsUi.Message(ApplicationsMessage.LOADING)
         ClientsState.Stopped -> ApplicationsUi.Message(ApplicationsMessage.STOPPED)
         ClientsState.Unavailable -> ApplicationsUi.Message(ApplicationsMessage.UNAVAILABLE)
         is ClientsState.Ready ->
             if (clients.groups.isEmpty()) ApplicationsUi.Message(ApplicationsMessage.EMPTY)
-            else content(clients.groups, previous as? ApplicationsUi.Content)
+            else content(clients.groups, previous as? ApplicationsUi.Content, chosen)
     }
 
-    private fun content(groups: List<ClientGroup>, previous: ApplicationsUi.Content?): ApplicationsUi.Content {
+    private fun content(groups: List<ClientGroup>, previous: ApplicationsUi.Content?, chosen: ApplicationsFilter?): ApplicationsUi.Content {
         val filtered = groups.groupBy(::filter)
         val rows = ApplicationsFilter.entries.associateWith { filtered[it].orEmpty().map(::row) }
-        val filter = previous?.filter ?: rows.entries.first { it.value.isNotEmpty() }.key
+        val filter = previous?.filter ?: chosen ?: rows.entries.first { it.value.isNotEmpty() }.key
         val shown = rows.getValue(filter).map { it.uid }
         val focus = when (val wanted = previous?.focus) {
-            null -> ApplicationsFocus.Row(shown.first())
+            null -> shown.firstOrNull()?.let { ApplicationsFocus.Row(it) } ?: ApplicationsFocus.Chip(filter)
             is ApplicationsFocus.Chip -> wanted
             is ApplicationsFocus.Row -> FocusPolicy.neighbour(
                 wanted, previous.rows.map { ApplicationsFocus.Row(it.uid) }, shown.map { ApplicationsFocus.Row(it) },

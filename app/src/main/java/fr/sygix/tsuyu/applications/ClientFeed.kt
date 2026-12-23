@@ -57,7 +57,7 @@ internal class ClientFeed(
             } else {
                 val known = (clients.value as? ClientsState.Ready)?.takeIf { it.server == service.asBinder() }
                 if (known == null) clients.value = ClientsState.Loading
-                if (required || known == null || known.outdated) requests.trySend(Unit)
+                if (required || known == null) requests.trySend(Unit)
                 required = false
                 serve(service)
             }
@@ -70,6 +70,9 @@ internal class ClientFeed(
             override fun changed() { requests.trySend(Unit) }
         })
         val listening = launch(start = CoroutineStart.UNDISPATCHED) { changes.collect { requests.trySend(Unit) } }
+        val renewing = launch(start = CoroutineStart.UNDISPATCHED) {
+            clients.collect { if (it is ClientsState.Ready && it.outdated) requests.trySend(Unit) }
+        }
         var reading = false
         try {
             var watching = register(watch)
@@ -88,6 +91,7 @@ internal class ClientFeed(
             }
         } finally {
             listening.cancel()
+            renewing.cancel()
             if (reading || !requests.isEmpty) markOutdated()
             mutableRefreshing.value = false
             watch.close()

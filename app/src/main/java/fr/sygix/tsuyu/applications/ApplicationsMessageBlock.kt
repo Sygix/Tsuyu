@@ -6,6 +6,7 @@
 package fr.sygix.tsuyu.applications
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fr.sygix.tsuyu.R
@@ -21,9 +22,9 @@ import fr.sygix.tsuyu.ui.theme.ScreenMessage
 import fr.sygix.tsuyu.ui.theme.Tone
 import fr.sygix.tsuyu.ui.theme.TsuyuShapes
 
-private val MessageAction = FocusKey("applications-message-action")
+private val ApplicationsMessage.key get() = FocusKey("applications-message-$name")
 
-internal val ApplicationsMessage.focus get() = MessageAction.takeIf { action != null }
+internal val ApplicationsMessage.focus get() = key.takeIf { action != null }
 
 @Composable
 internal fun ApplicationsMessageBlock(message: ApplicationsMessage, focus: ScreenFocus, onRetry: () -> Unit, onStart: () -> Unit) {
@@ -40,11 +41,13 @@ internal fun ApplicationsMessageBlock(message: ApplicationsMessage, focus: Scree
         },
         action = message.action?.let { label ->
             {
-                val stopped = message == ApplicationsMessage.STOPPED
-                ActionButton(
-                    stringResource(label), if (stopped) onStart else onRetry, Modifier.focusKey(focus, MessageAction),
-                    icon = if (stopped) R.drawable.ic_play_arrow else R.drawable.ic_refresh,
-                )
+                key(message) {
+                    val stopped = message == ApplicationsMessage.STOPPED
+                    ActionButton(
+                        stringResource(label), if (stopped) onStart else onRetry, Modifier.focusKey(focus, message.key),
+                        icon = if (stopped) R.drawable.ic_play_arrow else R.drawable.ic_refresh,
+                    )
+                }
             }
         },
     )

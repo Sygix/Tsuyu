@@ -120,6 +120,15 @@ class ApplicationsPresenterTest {
         assertEquals(listOf(2), after.rows.map { it.uid })
     }
 
+    @Test fun aChosenChipReturnsAfterAMessageEvenWithoutRows() {
+        val ready = ClientsState.Ready(listOf(group(1, DiagnosticConsent.ALLOWED), group(2)))
+        val message = ApplicationsUi.Message(ApplicationsMessage.LOADING)
+        val other = ApplicationsPresenter.list(ready, message, OTHER) as ApplicationsUi.Content
+        assertEquals(OTHER to Row(2), other.filter to other.focus)
+        val refused = ApplicationsPresenter.list(ready, message, ApplicationsFilter.REFUSED) as ApplicationsUi.Content
+        assertEquals(ApplicationsFilter.REFUSED to Chip(ApplicationsFilter.REFUSED), refused.filter to refused.focus)
+    }
+
     @Test fun missingListsAreMessagesOnTheListAndOnAPage() = listOf(
         ClientsState.Loading to ApplicationsMessage.LOADING,
         ClientsState.Stopped to ApplicationsMessage.STOPPED,

@@ -9,6 +9,7 @@ import android.icu.text.ListFormatter
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
@@ -86,12 +87,14 @@ private fun Actions(
     onFocus: (ApplicationAction) -> Unit,
 ) {
     page.actions.forEach { action ->
-        val refreshing = action == ApplicationAction.REFRESH && page.refreshing
-        ActionButton(
-            stringResource(if (refreshing) R.string.applications_refreshing else action.label), { onAction(action) },
-            Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocus(action) }.focusKey(focus, action.key),
-            action.variant, action.icon,
-        )
+        key(action) {
+            val refreshing = action == ApplicationAction.REFRESH && page.refreshing
+            ActionButton(
+                stringResource(if (refreshing) R.string.applications_refreshing else action.label), { onAction(action) },
+                Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocus(action) }.focusKey(focus, action.key),
+                action.variant, action.icon,
+            )
+        }
     }
     page.note?.let { Text(stringResource(it), color = TsuyuColors.muted, style = TsuyuType.labelM) }
 }

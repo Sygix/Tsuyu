@@ -147,6 +147,18 @@ class ApplicationsScreenTest {
         assertFocus("Actualiser l’état")
     }
 
+    @Test fun aPressStartedOnAnActionNeverRunsTheOneThatReplacesIt() {
+        show(sygix)
+        openDetail(sygix.uid)
+        assertFocus("Actualiser l’état")
+        compose.onNode(isFocused()).performKeyInput { keyDown(Key.DirectionCenter) }
+        show(sygix.copy(consent = DiagnosticConsent.REVOCATION_PENDING))
+        assertFocus("Terminer le retrait")
+        compose.onNode(isFocused()).performKeyInput { keyUp(Key.DirectionCenter) }
+        compose.waitForIdle()
+        assertEquals(emptyList<Any>(), events)
+    }
+
     @Test fun captures() {
         val pages = mapOf(
             "APP.9" to sygix,

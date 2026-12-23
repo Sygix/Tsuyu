@@ -39,6 +39,10 @@ internal class ApplicationDetailViewModel(
     val ui = combine(feed.state, local, feed.refreshing, ::present)
         .stateIn(viewModelScope, SharingStarted.Eagerly, present(feed.state.value, local.value, feed.refreshing.value))
 
+    init {
+        viewModelScope.launch { ui.collect { if (it !is ApplicationDetailUi.Page) local.update { shown -> shown.copy(focused = null) } } }
+    }
+
     private fun present(clients: ClientsState, local: Local, refreshing: Boolean) =
         if (local.revoked) ApplicationDetailUi.Closed
         else ApplicationsPresenter.detail(local.during?.takeIf { clients is ClientsState.Ready } ?: clients, uid, local.operation, local.focused, refreshing)
@@ -71,14 +75,15 @@ internal class ApplicationDetailViewModel(
             val result = io.tryCall(if (reset) RESET_TIMEOUT else REVOKE_TIMEOUT) {
                 requireNotNull(server()).applyAccessAction(uid, group.actionToken, reset)
             }.onFailure { Log.e("Tsuyu", if (reset) "Refusal reset failed" else "Revocation incomplete", it) }
+            val applied = result.getOrDefault(false)
             local.update {
                 it.copy(
                     operation = when {
-                        result.isSuccess -> ApplicationOperation.NONE
+                        applied -> ApplicationOperation.NONE
                         reset -> ApplicationOperation.RESET_FAILED
                         else -> ApplicationOperation.REVOKE_FAILED
                     },
-                    revoked = !reset && result.getOrDefault(false),
+                    revoked = !reset && applied,
                     during = null,
                 )
             }

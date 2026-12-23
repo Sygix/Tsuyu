@@ -45,7 +45,7 @@ fun EntryProviderScope<Destination>.applicationsEntries(host: TsuyuHost) {
             ui, host.frame(destination),
             onAction = model::act, onFocus = model::focused, onRetry = model::refresh, onStart = { host.section(Section.HOME) },
         )
-        if (ui == ApplicationDetailUi.Closed) LaunchedEffect(Unit) { host.back() }
+        if (ui == ApplicationDetailUi.Closed && host.stack.top == destination) LaunchedEffect(Unit) { host.back() }
     }
 }
 

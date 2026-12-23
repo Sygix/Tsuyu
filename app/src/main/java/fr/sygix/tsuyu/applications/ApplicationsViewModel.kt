@@ -16,9 +16,10 @@ internal class ApplicationsViewModel(private val feed: ClientFeed) : ViewModel()
     private val mutable = MutableStateFlow(ApplicationsPresenter.list(feed.state.value))
     val ui = mutable.asStateFlow()
     private var returning = false
+    private var chosen: ApplicationsFilter? = null
 
     init {
-        viewModelScope.launch { feed.state.collect { clients -> mutable.update { ApplicationsPresenter.list(clients, it) } } }
+        viewModelScope.launch { feed.state.collect { clients -> mutable.update { ApplicationsPresenter.list(clients, it, chosen) } } }
     }
 
     suspend fun watch() {
@@ -34,7 +35,10 @@ internal class ApplicationsViewModel(private val feed: ClientFeed) : ViewModel()
         returning = true
     }
 
-    fun select(filter: ApplicationsFilter) = updateContent { it.copy(filter = filter, focus = ApplicationsFocus.Chip(filter)) }
+    fun select(filter: ApplicationsFilter) {
+        chosen = filter
+        updateContent { it.copy(filter = filter, focus = ApplicationsFocus.Chip(filter)) }
+    }
 
     fun focused(focus: ApplicationsFocus) = updateContent { it.copy(focus = focus) }
 
