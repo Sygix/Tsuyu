@@ -8,6 +8,7 @@ package fr.sygix.tsuyu.diagnostics
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import fr.sygix.tsuyu.applications.DiagnosticsWatch
 import fr.sygix.tsuyu.ipc.ClientDiagnostic
 import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
@@ -28,7 +29,6 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicBoolean
 
 internal enum class DiagnosticsStatus { LOADING, READY, STOPPED, UNAVAILABLE }
 
@@ -216,26 +216,4 @@ internal class DiagnosticsViewModel(
         private const val WATCH_TIMEOUT = 2_000L
         private const val SNAPSHOT_TIMEOUT = 8_000L
     }
-}
-
-internal class DiagnosticsWatch(
-    private val service: ITsuyuServer,
-    private val observer: ITsuyuDiagnosticsObserver,
-) {
-    private val closed = AtomicBoolean()
-
-    fun register() {
-        if (closed.get()) return
-        try { service.watchClientDiagnostics(observer, true) }
-        finally {
-            if (closed.get()) {
-                try { unregister() }
-                catch (failure: Exception) { Log.w("Tsuyu", "Late diagnostics watch cleanup failed", failure) }
-            }
-        }
-    }
-
-    fun close() { closed.set(true) }
-
-    fun unregister() { service.watchClientDiagnostics(observer, false) }
 }

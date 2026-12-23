@@ -10,6 +10,11 @@ import android.os.DeadObjectException
 import android.os.SystemClock
 import android.util.Log
 import fr.sygix.tsuyu.access.ConsentStorage
+import fr.sygix.tsuyu.applications.ClientFeed
+import fr.sygix.tsuyu.applications.ClientSnapshotReader
+import fr.sygix.tsuyu.applications.ClientsState
+import fr.sygix.tsuyu.applications.installedApp
+import fr.sygix.tsuyu.applications.packageChanges
 import fr.sygix.tsuyu.discovery.CatalogStore
 import fr.sygix.tsuyu.discovery.GitHubCatalog
 import fr.sygix.tsuyu.distribution.Distribution
@@ -32,6 +37,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
 class TsuyuGraph private constructor(private val context: Context) {
@@ -40,11 +48,16 @@ class TsuyuGraph private constructor(private val context: Context) {
     val activation = ActivationPolicy(persistence) { Log.e("Tsuyu", "Automatic activation policy unavailable", it) }
     val requestEnded = MutableSharedFlow<ConsentEnd>(extraBufferCapacity = 16)
     val accessRevision = MutableStateFlow(0L)
+    internal val clients = MutableStateFlow<ClientsState>(ClientsState.Loading)
     val compatibility = MutableStateFlow(true)
     val broker = ServerBroker(context)
     val settings = AndroidSettings(context)
     internal val io = BoundedIo(threads = 4, queue = 4)
     internal fun screenIo() = BoundedIo()
+    internal fun clientFeed(io: BoundedIo) = ClientFeed(
+        clients, broker.server, merge(packageChanges(context), accessRevision.drop(1).map { }),
+        ClientSnapshotReader(context.packageManager::installedApp)::read, io,
+    )
     internal val updateIo = BoundedIo()
     internal val updateCommitIo = BoundedIo()
     private val workerIo = BoundedIo()

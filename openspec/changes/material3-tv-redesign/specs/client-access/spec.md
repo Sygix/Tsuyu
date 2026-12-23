@@ -79,7 +79,7 @@ The request screen SHALL open over the requesting app, identify it with verified
 
 #### Scenario: Missing app or server
 - **WHEN** the app is uninstalled or the server is unavailable
-- **THEN** stale entries are reconciled or an actionable state appears, such as « Service arrêté » with « Aller au démarrage du service » that opens Home with its start action focused; Tsuyu does not falsely report a completed live revoke or reset
+- **THEN** stale entries are reconciled or an actionable state appears, such as « Tsuyu est arrêté » with « Démarrer Tsuyu » that opens Home with its start action focused; Tsuyu does not falsely report a completed live revoke or reset
 
 #### Scenario: Revocation timeout
 - **WHEN** revocation cannot complete within its deadline
@@ -168,4 +168,4 @@ Tsuyu SHALL offer a grant until the last authenticated client connection of the 
 
 #### Scenario: Temporary grant status
 - **WHEN** the user checks « Applications » or the home « Applications autorisées » block during a temporary grant
-- **THEN** the grant shows « Accès jusqu'à la déconnexion » or « Accès jusqu'à l'arrêt de Tsuyu », distinct from « Toujours autorisée », and can be revoked with « Retirer l'accès »; access ending is not displayed as recorded refusal
+- **THEN** the grant shows « Jusqu'à la déconnexion » or « Jusqu'à l'arrêt de Tsuyu », distinct from « Toujours autorisée », and can be revoked with « Retirer l'accès »; access ending is not displayed as recorded refusal

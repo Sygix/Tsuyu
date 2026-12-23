@@ -1,0 +1,248 @@
+/*
+ * Copyright (C) 2026 Sygix
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package fr.sygix.tsuyu.applications
+
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import fr.sygix.tsuyu.R
+import fr.sygix.tsuyu.ipc.ConsentChoice
+import fr.sygix.tsuyu.ipc.ITsuyuServer
+import fr.sygix.tsuyu.start.BoundedIo
+import fr.sygix.tsuyu.start.direct
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class ApplicationsViewModelTest {
+    private val application = ApplicationProvider.getApplicationContext<Application>()
+    private val server = ClientsServer("a", "b", "c").apply { listOf("a", "b", "c").forEach { decide(it, ConsentChoice.PERMANENT) } }
+    private val servers = MutableStateFlow<ITsuyuServer?>(server)
+    private val clients = MutableStateFlow<ClientsState>(ClientsState.Loading)
+    private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+
+    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @After fun reset() = Dispatchers.resetMain()
+
+    private fun feed(io: BoundedIo = direct, changes: Flow<Unit> = this.changes) =
+        ClientFeed(clients, servers, changes, ClientSnapshotReader(server.apps::get)::read, io)
+    private fun list(io: BoundedIo = direct) = ApplicationsViewModel(feed(io))
+    private fun detail(name: String, io: BoundedIo = direct) =
+        ApplicationDetailViewModel(server.uid(name), feed(io), { servers.value }, io)
+    private fun TestScope.show(watch: suspend () -> Unit) = backgroundScope.launch { watch() }.also { runCurrent() }
+    private val ApplicationsViewModel.content get() = ui.value as ApplicationsUi.Content
+    private val ApplicationDetailViewModel.page get() = ui.value as ApplicationDetailUi.Page
+
+    @Test fun severalPagesOpenedFromTheListOrFromHomeShareOneSnapshot() = runTest {
+        val list = list()
+        var shown = show(list::watch)
+        listOf("a", "b").forEach { name ->
+            list.opened(server.uid(name))
+            shown.cancelAndJoin()
+            val page = detail(name)
+            shown = show(page::watch)
+            assertEquals(listOf(name), page.page.names)
+            shown.cancelAndJoin()
+            shown = show(list::watch)
+            assertEquals(ApplicationsFocus.Row(server.uid(name)), list.content.focus)
+        }
+        shown.cancelAndJoin()
+        val fromHome = detail("c")
+        show(fromHome::watch)
+        assertEquals(listOf("c"), fromHome.page.names)
+        assertEquals(1, server.reads)
+    }
+
+    @Test fun aPageOpenedWithoutASnapshotReadsItOnce() = runTest {
+        val page = detail("a")
+        show(page::watch)
+        assertEquals(listOf("a"), page.page.names)
+        assertEquals(1, server.reads)
+    }
+
+    @Test fun enteringTheListAndComingBackToAPageLeftOpenReadAgain() = runTest {
+        show(list()::watch).cancelAndJoin()
+        show(list()::watch).cancelAndJoin()
+        assertEquals(2, server.reads)
+        val page = detail("a")
+        show(page::watch).cancelAndJoin()
+        assertEquals(2, server.reads)
+        show(page::watch)
+        assertEquals(3, server.reads)
+    }
+
+    @Test fun packageAndLiveChangesUpdateRowsWithoutALoadingState() = runTest {
+        val list = list()
+        val states = mutableListOf<ApplicationsUi>()
+        show(list::watch)
+        list.focused(ApplicationsFocus.Row(server.uid("b")))
+        backgroundScope.launch { list.ui.collect(states::add) }
+        server.apps["0-new"] = InstalledApp(1, "0-new")
+        server.decide("0-new", ConsentChoice.PERMANENT)
+        changes.tryEmit(Unit)
+        runCurrent()
+        assertEquals(listOf("0-new", "a", "b", "c"), list.content.rows.flatMap { it.names })
+        assertEquals(ApplicationsFocus.Row(server.uid("b")), list.content.focus)
+        val next = server.uid("c")
+        server.apps.remove("b")
+        server.observer!!.changed()
+        runCurrent()
+        assertEquals(ApplicationsFocus.Row(next), list.content.focus)
+        assertTrue(states.all { it is ApplicationsUi.Content })
+    }
+
+    @Test fun changesArrivingDuringAReadAreMergedIntoOneMore() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val io = object : BoundedIo() {
+            override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T {
+                val reads = server.reads
+                val value = block()
+                if (reads == 0 && server.reads == 1) gate.await()
+                return value
+            }
+        }
+        show(list(io)::watch)
+        repeat(5) { changes.tryEmit(Unit); runCurrent() }
+        assertEquals(1, server.reads)
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(2, server.reads)
+    }
+
+    @Test fun aPageClosesWhenItsAppIsGone() = runTest {
+        val page = detail("a")
+        show(page::watch)
+        server.apps.remove("a")
+        changes.tryEmit(Unit)
+        runCurrent()
+        assertEquals(ApplicationDetailUi.Closed, page.ui.value)
+    }
+
+    @Test fun packageBroadcastsAreFollowedOnlyWhileAScreenWatches() = runTest {
+        val before = shadowOf(application).registeredReceivers.size
+        val list = ApplicationsViewModel(feed(changes = packageChanges(application)))
+        val shown = show(list::watch)
+        assertEquals(before + 1, shadowOf(application).registeredReceivers.size)
+        listOf(
+            Intent(Intent.ACTION_PACKAGE_ADDED) to 2,
+            Intent(Intent.ACTION_PACKAGE_REMOVED).putExtra(Intent.EXTRA_REPLACING, true) to 2,
+            Intent(Intent.ACTION_PACKAGE_REPLACED) to 3,
+            Intent(Intent.ACTION_PACKAGE_REMOVED) to 4,
+            Intent(Intent.ACTION_PACKAGE_CHANGED) to 5,
+        ).forEach { (intent, reads) ->
+            application.sendBroadcast(intent.setData(Uri.parse("package:a")))
+            shadowOf(Looper.getMainLooper()).idle()
+            runCurrent()
+            assertEquals(intent.action, reads, server.reads)
+        }
+        shown.cancelAndJoin()
+        assertEquals(before, shadowOf(application).registeredReceivers.size)
+        assertNull(server.observer)
+    }
+
+    @Test fun aFailedReadHidesOldRowsUntilARetrySucceeds() = runTest {
+        val list = list()
+        show(list::watch)
+        server.failing = true
+        list.refresh()
+        runCurrent()
+        assertEquals(ApplicationsUi.Message(ApplicationsMessage.UNAVAILABLE), list.ui.value)
+        server.failing = false
+        list.refresh()
+        runCurrent()
+        assertEquals(3, list.content.rows.size)
+    }
+
+    @Test fun aStoppedServiceDropsItsEvidenceAndANewOneIsReadAgain() = runTest {
+        val list = list()
+        show(list::watch)
+        servers.value = null
+        runCurrent()
+        assertEquals(ApplicationsUi.Message(ApplicationsMessage.STOPPED), list.ui.value)
+        assertNull(server.observer)
+        servers.value = server
+        runCurrent()
+        assertEquals(3, list.content.rows.size)
+        assertNotNull(server.observer)
+    }
+
+    @Test fun removingAccessClosesThePageAndMovesTheListToTheNextRow() = runTest {
+        val list = list()
+        var shown = show(list::watch)
+        val next = ApplicationsFocus.Row(server.uid("b"))
+        list.opened(server.uid("a"))
+        shown.cancelAndJoin()
+        val page = detail("a")
+        shown = show(page::watch)
+        page.act(ApplicationAction.REVOKE)
+        runCurrent()
+        assertEquals(Triple(server.uid("a"), "token-${server.uid("a")}", false), server.actions.single())
+        assertEquals(ApplicationDetailUi.Closed, page.ui.value)
+        shown.cancelAndJoin()
+        show(list::watch)
+        assertEquals(next, list.content.focus)
+        assertEquals(1, list.content.groups.getValue(ApplicationsFilter.OTHER).size)
+    }
+
+    @Test fun anUnfinishedRemovalStaysOnThePageAndCanBeFinished() = runTest {
+        val page = detail("a")
+        show(page::watch)
+        server.act = { _, _ -> server.decide("a", null); error("Cleanup incomplete") }
+        page.act(ApplicationAction.REVOKE)
+        runCurrent()
+        assertEquals(ConnectionCard.REVOKE_INCOMPLETE, page.page.card)
+        assertEquals(ApplicationAction.FINISH_REVOKE, page.page.focus)
+        server.act = { uid, _ -> server.decisions.removeAll { it.uid == uid } }
+        page.act(ApplicationAction.FINISH_REVOKE)
+        runCurrent()
+        assertEquals(ApplicationDetailUi.Closed, page.ui.value)
+    }
+
+    @Test fun aRefusalIsResetOnceAndAFailureKeepsItWithItsAction() = runTest {
+        server.decide("a", ConsentChoice.REFUSE)
+        val page = detail("a")
+        show(page::watch)
+        server.act = { _, _ -> error("Storage unavailable") }
+        page.act(ApplicationAction.RESET)
+        runCurrent()
+        assertEquals(R.string.applications_step_reset_failed, page.page.steps.last().text)
+        assertEquals(ApplicationAction.RESET, page.page.focus)
+        server.act = { uid, reset -> assertTrue(reset); server.decisions.removeAll { it.uid == uid } }
+        page.act(ApplicationAction.RESET)
+        runCurrent()
+        assertEquals(ConnectionCard.NOT_ASKED, page.page.card)
+        assertFalse(page.page.refreshing)
+    }
+
+}
