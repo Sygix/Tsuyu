@@ -112,14 +112,19 @@ class SettingsScreenTest {
         compose.onNodeWithTag("about").assertExists()
     }
 
-    @Test fun detailsMovesToTheNextMainActionWhenTheServiceChanges() {
+    @Test fun detailsMovesToTheNextMainActionAfterAStop() {
         val state = mutableStateOf(running)
+        val stopping = SettingsPresenter.present(
+            StartState(Phase.RUNNING), ManualServiceStatus.STOPPING, ManualPause.INACTIVE, true, PersistenceUi(), null,
+        )
         compose.setContent { DetailsScreen(state.value, "0.9.0", frame, {}, acted::add, {}, {}) }
-        node("Stop Tsuyu").assertIsFocused()
+        press("Stop Tsuyu", Key.DirectionCenter)
+        compose.runOnIdle { state.value = stopping }
+        node("Show QR code").assertIsFocused()
         compose.runOnIdle { state.value = paused }
         node("Start Tsuyu").assertIsFocused()
         press("Start Tsuyu", Key.DirectionCenter)
-        assertEquals(listOf(ServiceAction.START), acted)
+        assertEquals(listOf(ServiceAction.STOP, ServiceAction.START), acted)
     }
 
     @Test fun aboutFollowsTheLastActionAndKeepsItsFocusWhenActionsChange() {

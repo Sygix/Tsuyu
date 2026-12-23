@@ -77,14 +77,34 @@ class UpdatesScreenTest {
         compose.onNode(hasText(row) and hasText("On")).assertIsFocused()
     }
 
-    @Test fun focusFallsBackWhenWorkOrAMissingOfferRemovesTheAction() {
+    @Test fun focusReturnsToThePressedActionWhenItsWorkEnds() {
         compose.setContent { UpdatesScreen(state.value, frame, onAct = acted::add) }
-        node("Update to 0.3.0").assertIsFocused()
+        press("Update to 0.3.0", Key.DirectionCenter)
         show(available.copy(phase = UpdatePhase.DOWNLOADING))
         node("Automatic updates").assertIsFocused()
-        show(available.copy(offer = null, result = UpdateController.UP_TO_DATE, phase = UpdatePhase.INSTALLING))
-        show(available.copy(offer = null, result = UpdateController.UP_TO_DATE))
+        show(available.copy(phase = UpdatePhase.INSTALLING))
+        show(available.copy(result = "TIMEOUT"))
+        node("Update to 0.3.0").assertIsFocused()
+        press("Update to 0.3.0", Key.DirectionDown)
+        press("Check for updates", Key.DirectionCenter)
+        show(available.copy(phase = UpdatePhase.CHECKING))
         node("Automatic updates").assertIsFocused()
+        show(available)
+        node("Check for updates").assertIsFocused()
+        assertEquals(listOf(UpdateAction.INSTALL, UpdateAction.CHECK), acted)
+    }
+
+    @Test fun focusGoesToTheCheckWhenTheOfferIsGoneButStaysOnAToggleTheUserChose() {
+        compose.setContent { UpdatesScreen(state.value, frame, onAct = acted::add) }
+        press("Update to 0.3.0", Key.DirectionCenter)
+        show(available.copy(phase = UpdatePhase.DOWNLOADING))
+        show(available.copy(offer = null, result = "WITHDRAWN"))
+        node("Check for updates").assertIsFocused()
+        press("Check for updates", Key.DirectionCenter)
+        show(available.copy(phase = UpdatePhase.CHECKING))
+        press("Automatic updates", Key.DirectionDown)
+        show(available)
+        node("Test versions").assertIsFocused()
     }
 
     @Test fun aStoppedServiceKeepsTheOfferWithoutInstalling() {

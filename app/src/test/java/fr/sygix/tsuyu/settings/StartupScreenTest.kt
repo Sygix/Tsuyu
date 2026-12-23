@@ -85,7 +85,6 @@ class StartupScreenTest {
         compose.runOnIdle { state.value = StartupPresenter.expiry(ready.copy(expiry = 0), true) }
         node("Keep the current setting").assertIsFocused()
         compose.runOnIdle { state.value = StartupPresenter.expiry(ready.copy(expiry = null, error = true), true) }
-        node("Refresh").assertExists()
-        node("Keep the current setting").assertIsFocused()
+        node("Refresh").assertIsFocused()
     }
 }
