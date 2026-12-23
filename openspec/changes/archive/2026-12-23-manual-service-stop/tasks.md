@@ -17,7 +17,7 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run `./gradlew test` and the OpenSpec verify workflow. Build with `./gradlew assembleRelease` and validate on the reference TV: stop, demo process/UserService cleanup and binder death, reboot while paused, a standalone update completing after PackageInstaller commit and manual pause, compatible store replacement while paused, and explicit resume with new binder and durable access. `./gradlew test` and `assembleRelease` pass. Verified on the Android TV emulator, owner-approved substitute for the reference TV: stop, process/UserService cleanup and binder death, two reboots while paused, store and standalone replacement while paused, and explicit resume with a new binder and durable access pass. Still open: the in-app standalone update whose PackageInstaller commit precedes a manual pause needs a release signed with the installed key and the real TV (see `verification.md`).
+- [x] 4.1 Run `./gradlew test` and the OpenSpec verify workflow. Build with `./gradlew assembleRelease` and validate on the reference TV: stop, demo process/UserService cleanup and binder death, reboot while paused, a standalone update completing after PackageInstaller commit and manual pause, compatible store replacement while paused, and explicit resume with new binder and durable access. `./gradlew test` and `assembleRelease` pass. Verified on the Android TV emulator, owner-approved substitute for the reference TV: stop, process/UserService cleanup and binder death, two reboots while paused, store and standalone replacement while paused, and explicit resume with a new binder and durable access pass. The in-app standalone update whose PackageInstaller commit precedes a manual pause also passes (see `verification.md`).
 
 ## Workflow follow-up
 
