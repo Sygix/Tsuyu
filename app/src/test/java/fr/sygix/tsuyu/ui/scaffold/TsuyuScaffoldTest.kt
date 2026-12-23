@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -358,6 +359,25 @@ class TsuyuScaffoldTest {
         assertEquals(1, hints.map { it.height }.distinct().size)
         hints.zipWithNext { one, next -> assertTrue(one.right < next.left) }
         assertTrue(hints.last().right <= compose.activity.resources.displayMetrics.widthPixels - bounds("rail").left.value * 2)
+    }
+
+    @Test fun lazyRowsAreReachedOneByOneAndTheTitleComesBackAtTheTop() {
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview)
+        compose.setContent {
+            focus = rememberScreenFocus(frame, FocusKey("chip"))
+            val rows = ScreenRows(rememberLazyListState()) { items(30) { Control("row-$it") } }
+            TsuyuScaffold(frame, focus, "Titre", Hints(), rows = rows) { Control("chip") }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("chip").assertIsFocused()
+        compose.onNodeWithTag("row-29").assertDoesNotExist()
+        repeat(30) {
+            press(Key.DirectionDown)
+            compose.onNodeWithTag("row-$it").assertIsFocused().assertIsDisplayed()
+        }
+        repeat(32) { press(Key.DirectionUp) }
+        compose.onNodeWithTag("chip").assertIsFocused()
+        compose.onNodeWithTag("screen-title").assertIsDisplayed()
     }
 
     @Test fun aBlockTallerThanTheScreenIsScrolledThroughBeforeFocusLeavesIt() {

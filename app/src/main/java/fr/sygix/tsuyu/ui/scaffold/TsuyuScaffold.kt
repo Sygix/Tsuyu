@@ -9,14 +9,19 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -80,6 +85,8 @@ class ScreenFrame(
     val onBack: () -> Unit = {},
 )
 
+class ScreenRows(internal val state: LazyListState, internal val items: LazyListScope.() -> Unit)
+
 @Composable
 fun TsuyuScaffold(
     frame: ScreenFrame,
@@ -90,6 +97,7 @@ fun TsuyuScaffold(
     subtitle: String? = null,
     chrome: Chrome = Chrome.Full,
     compact: Boolean = false,
+    rows: ScreenRows? = null,
     onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -145,7 +153,7 @@ fun TsuyuScaffold(
         }) {
             val scrolling = @Composable {
                 CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides contentBack) {
-                    ScrollingContent(focus, scroll, chrome, title, subtitle, compact, content)
+                    ScrollingContent(focus, scroll, rows, chrome, title, subtitle, compact, content)
                 }
             }
             if (chrome == Chrome.None) {
@@ -190,6 +198,7 @@ private fun <T> unchanged(value: T) = remember(value) { value }
 private fun ScrollingContent(
     focus: ScreenFocus,
     scroll: ScrollState,
+    rows: ScreenRows?,
     chrome: Chrome,
     title: String?,
     subtitle: String?,
@@ -199,51 +208,49 @@ private fun ScrollingContent(
     val scope = rememberCoroutineScope()
     val manager = LocalFocusManager.current
     val chromed = chrome != Chrome.None
+    val scrollable: ScrollableState = rows?.state ?: scroll
 
     fun move(direction: FocusDirection): Boolean {
         val down = direction == FocusDirection.Down
         val hidden = focus.hidden(down)
         if (hidden <= 0f && manager.moveFocus(direction)) return true
-        if (if (down) !scroll.canScrollForward else !scroll.canScrollBackward) return false
-        val step = scroll.viewportSize / 2f
+        if (if (down) !scrollable.canScrollForward else !scrollable.canScrollBackward) return false
+        val step = (rows?.state?.layoutInfo?.viewportSize?.height ?: scroll.viewportSize) / 2f
         val distance = if (hidden > 0f) minOf(hidden, step) else step
-        scope.launch { scroll.animateScrollBy(if (down) distance else -distance) }
+        scope.launch { scrollable.animateScrollBy(if (down) distance else -distance) }
         return true
     }
 
-    Column(
-        Modifier.fillMaxSize().then(if (chromed) Modifier.padding(bottom = TsuyuSpacing.hintArea) else Modifier)
-            .onGloballyPositioned { focus.viewport = it }
-            .onKeyEvent {
-                when {
-                    it.type != KeyEventType.KeyDown -> false
-                    it.key == Key.DirectionDown -> move(FocusDirection.Down)
-                    it.key == Key.DirectionUp -> move(FocusDirection.Up)
-                    else -> false
+    val area = Modifier.fillMaxSize().then(if (chromed) Modifier.padding(bottom = TsuyuSpacing.hintArea) else Modifier)
+        .onGloballyPositioned { focus.viewport = it }
+        .onKeyEvent {
+            when {
+                it.type != KeyEventType.KeyDown -> false
+                it.key == Key.DirectionDown -> move(FocusDirection.Down)
+                it.key == Key.DirectionUp -> move(FocusDirection.Up)
+                else -> false
+            }
+        }
+        .focusProperties {
+            onEnter = {
+                if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange()
+            }
+            onExit = {
+                when (requestedFocusDirection) {
+                    FocusDirection.Up, FocusDirection.Down, FocusDirection.Right -> cancelFocusChange()
+                    FocusDirection.Left -> if (chrome != Chrome.Full) cancelFocusChange()
                 }
             }
-            .focusProperties {
-                onEnter = {
-                    if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange()
-                }
-                onExit = {
-                    when (requestedFocusDirection) {
-                        FocusDirection.Up, FocusDirection.Down, FocusDirection.Right -> cancelFocusChange()
-                        FocusDirection.Left -> if (chrome != Chrome.Full) cancelFocusChange()
-                    }
-                }
-            }
-            .focusGroup()
-            .testTag("screen-content")
-            .verticalScroll(scroll)
-            .padding(
-                start = if (chromed) TsuyuSpacing.contentStart else TsuyuSpacing.safeHorizontal,
-                end = TsuyuSpacing.safeHorizontal,
-                top = TsuyuSpacing.safeVertical,
-                bottom = if (chromed) TsuyuSpacing.l else TsuyuSpacing.safeVertical,
-            ),
-        verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.l),
-    ) {
+        }
+        .focusGroup()
+        .testTag("screen-content")
+    val padding = PaddingValues(
+        start = if (chromed) TsuyuSpacing.contentStart else TsuyuSpacing.safeHorizontal,
+        end = TsuyuSpacing.safeHorizontal,
+        top = TsuyuSpacing.safeVertical,
+        bottom = if (chromed) TsuyuSpacing.l else TsuyuSpacing.safeVertical,
+    )
+    val top: @Composable ColumnScope.() -> Unit = {
         if (title != null) {
             Column(
                 Modifier.heightIn(min = if (compact) TsuyuSpacing.headerCompact else TsuyuSpacing.header).padding(top = TsuyuSpacing.titleTop),
@@ -254,6 +261,14 @@ private fun ScrollingContent(
             }
         }
         content()
+    }
+    if (rows == null) {
+        Column(area.verticalScroll(scroll).padding(padding), Arrangement.spacedBy(TsuyuSpacing.l), content = top)
+    } else {
+        LazyColumn(area, rows.state, padding, verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.m)) {
+            item("screen-top") { Column(Modifier.padding(bottom = TsuyuSpacing.xs), Arrangement.spacedBy(TsuyuSpacing.l), content = top) }
+            rows.items(this)
+        }
     }
 }
 
