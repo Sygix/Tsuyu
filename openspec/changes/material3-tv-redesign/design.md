@@ -27,7 +27,7 @@ The mockup « Tsuyu · Material 3 TV » defines tokens on page 00 (colour famili
 
 **Non-Goals:**
 - One host activity carries every section through an in-app back stack; only consent keeps its own activity, because it must open over the requesting app.
-- No change to domain operations, deadlines, the server, AIDL or storage, except where the language choice is kept (§10) and one marker per lost setting (§11).
+- No change to domain operations, deadlines, the server, AIDL or storage, except one marker per lost setting (§11).
 - No dynamic colour, light theme or font download.
 
 ## Decisions
@@ -139,13 +139,9 @@ Alternatives considered: a permanent idle loop (rejected: it redraws continuousl
 
 ### 10. Language
 
-`AppCompatDelegate.setApplicationLocales` with `autoStoreLocales` replaces the language gateway, its store, its write barrier and `LocalizedActivity`. The locale is applied before the first frame, so screens no longer wait for an asynchronous read. AppCompat uses the platform's per-app languages from Android 13 and its own storage on Android 9–12. It requires the activities to extend `AppCompatActivity` with an AppCompat theme.
+The current code stays: the language gateway, its store, its write barrier and `LocalizedActivity`. Every activity that shows Tsuyu's screens extends `LocalizedActivity`, including the new host. Storage, deadlines and the reporting of a failed or late save do not change; only the « Langue » screen is redesigned.
 
-**Condition:** measured first (task 2.1), it may add at most 0.5 MB to each release APK, about 12 % of today's 4 MB. Above that, the current code stays, and so does the current text of the scenario « Language persistence fails or times out ».
-
-**Migration:** the old store is read once, with a bounded wait. On Android 9–12 its choice is applied before the activity is created. From Android 13 it is applied after creation, and only if it was never handed to the platform and the platform has no choice. The old store is deleted once the choice reads back as applied, or as soon as the user picks a language; until then the next launch tries again.
-
-Alternative considered: keeping the current code. It reports a failed or late save, which AppCompat cannot, but at the price of about 460 production lines and an asynchronous gate on every screen.
+Alternative rejected: AppCompat per-app languages with `autoStoreLocales`. It would have removed about 460 production lines and the asynchronous read before the first screen, but only if it added at most 0.5 MB to each release APK. Measured with AppCompat 1.8.0, its theme, its storage service and one `setApplicationLocales` call, it adds 555,520 bytes to both variants: standalone from 4,246,826 to 4,802,346 bytes, store from 4,050,530 to 4,606,050 bytes.
 
 ### 11. Problem messages
 
@@ -166,18 +162,17 @@ Alternatives considered: keeping the notice until the user opens the matching se
 - [Back-stack regressions] → the `TsuyuBackStack` rules (open, back with focus restore, rail reset, exit from Home) are covered by a pure `TsuyuBackStackTest`, and `FocusPolicy.neighbour` by its own unit test.
 - [Default focus on « Toujours autoriser » makes granting faster than before] → Sygix decided it explicitly; the verified identity, shared-group note and access explanation stay visible before any choice, Back still refuses, and an early key press cannot grant.
 - [Text raised to 16 sp takes more room than on the boards] → blocks grow and scroll as the specs require; sizes are judged on the reference TV from the first migrated screens.
-- [AppCompat reports no failure and reads its store on the main thread, without a deadline] → accepted for a few bytes of local data; « Langue » marks the language actually in use, so a lost choice is visible and can be made again.
 - [Mockup still changing] → the specs bind behavior; boards are refreshed before implementation (open question 1).
 
 ## Migration Plan
 
-The only data migration is the language choice (§10).
+No data migration is needed.
 
 1. The `code-refactor` change (PR #60), `damaged-storage` and `damaged-adb-key` are merged first.
-2. This change adds tokens and components, then the language change, the scaffold, host and back stack, then sections, first launch, the Home hub and consent. Each step keeps not-yet-migrated screens working through the host, as tasks.md states.
+2. This change adds tokens and components, then the scaffold, host and back stack, then sections, first launch, the Home hub and consent. Each step keeps not-yet-migrated screens working through the host, as tasks.md states.
 3. The final task removes the five section activities (persistence, diagnostics, discovery, language, update) with their manifest entries, the old presentation types, unused strings and the old layout tests. It also updates `scripts/check-artifacts.sh` to detect the standalone updater from its dex marker instead of the update activity's manifest entry.
 
-Rollback restores the previous UI only; consent and persistence storage are untouched. A version from before this change no longer finds the migrated language and follows the system on Android 9–12.
+Rollback restores the previous UI only; consent and persistence storage are untouched.
 
 Archive order: `multi-store-distribution`, `manual-service-stop`, `temporary-client-access` and `client-connection-diagnostics`, `damaged-storage` and `damaged-adb-key` in any order, then this change.
 

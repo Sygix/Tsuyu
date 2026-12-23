@@ -221,12 +221,8 @@ Tsuyu SHALL offer system language plus English, French, German, Spanish and Ital
 - **THEN** the same language choices and persistence are provided without loading or calling that unavailable facility
 
 #### Scenario: Language persistence fails or times out
-- **WHEN** a selection is not applied, or a stored choice is missing or cannot be read after a restart
-- **THEN** screens use the last stored choice, otherwise the system language; « Langue » marks the language choice actually in use, never one that was only requested, and selecting again retries
-
-#### Scenario: Choice made in an earlier Tsuyu version
-- **WHEN** Tsuyu is updated from a version that kept the language in its own store
-- **THEN** the first interactive screen uses that choice without asking again, unless a newer choice exists in Tsuyu or in Android settings, and the old store is removed only once the choice is confirmed as applied
+- **WHEN** storing or applying a selection fails or exceeds its bounded deadline
+- **THEN** Tsuyu exposes an actionable error with retry/Back, keeps the last confirmed choice and does not claim the requested choice was saved
 
 #### Scenario: Choice survives reboot
 - **WHEN** the app starts after process death or a TV reboot

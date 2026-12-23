@@ -19,7 +19,6 @@ The Penpot file « Tsuyu · Material 3 TV » now holds a reviewed redesign: a Ma
 - **Action grid:** three or more choices of the same kind show as equal compact tiles, never one choice at a lower level than the others.
 - **Visual rules:** design-system colour roles (including the Night and Error families), Figtree typography roles, Expressive shapes and an outline focus that changes neither size nor colour. The error role marks only the failing line, icon or badge, never a whole card or hero, and text on an error container uses the on-error-container role. Red means a failed action or a Tsuyu that cannot work until it is fixed, yellow something unconfirmed, in progress or worth attention, and a state keeps its colour on every screen. Text that must be read is at least 16 sp. Destructive actions that run without confirmation never hold the default focus.
 - **Motion:** short transitions on focus (outline and glow), state and screen changes, a home mascot that reacts to pause, resume and start and makes an occasional gesture at rest, and no motion at all when Android animations are disabled. This replaces the rule that idle screens never animate, for the home mascot only.
-- **Language choice through Android's per-app languages** (AppCompat) instead of Tsuyu's own store, if the added APK size stays within the limit in design.md §10. Choices already made are kept. A language that could not be applied is no longer reported as an error: « Langue » shows the language actually in use.
 - **Clearer problems, in simple words:**
   - « Mises à jour » says why the last attempt failed while the version stays offered.
   - When Android asks for the authorization again, the waiting screen says so, and « Dépannage » explains it.
@@ -84,8 +83,8 @@ Sygix decided that the redesign ships in one release. The task groups are merged
 
 - **Code:** every screen in `ui/`, `access/`, `persistence/`, `diagnostics/`, `discovery/` and `language/`, plus `ui/theme`. One host activity carries every section with a Navigation 3 back stack; the consent activity stays separate. Five section activities and their manifest entries go away.
 - **Resources:** new and shortened strings in `values`, `values-fr`, `values-de`, `values-es` and `values-it`; the Figtree font, bundled under the SIL Open Font License 1.1 (designer Erik Kennedy) with its licence text in `NOTICE`; Material Symbols Rounded icons (Apache-2.0) as vector drawables.
-- **Dependencies:** AndroidX Navigation 3 with its ViewModel add-on and AndroidX AppCompat (all Apache-2.0), and the kotlinx.serialization compiler plugin.
+- **Dependencies:** AndroidX Navigation 3 with its ViewModel add-on (Apache-2.0), and the kotlinx.serialization compiler plugin.
 - **Build checks:** `scripts/check-artifacts.sh` stops relying on the update activity's manifest entry.
 - **Docs:** `DESIGN.md` (screens, navigation, visual language) and `README.md`.
-- **No change** to the server, AIDL, adb protocol or the Shizuku API. The authorization, startup and catalog stores only gain the marker of design.md §11. The language choice moves to Android's per-app storage.
+- **No change** to the server, AIDL, adb protocol or the Shizuku API. The authorization, startup and catalog stores only gain the marker of design.md §11. The language choice stays where it is kept today.
 - **Reference:** Penpot file « Tsuyu · Material 3 TV », pages 00 Design System, 01 Components, 02 Accueil, 03 Premier lancement, 04 Consentement, 05 Applications, 06 Découvrir, 07 Paramètres and 08 Aide. The written specs take precedence over static boards.

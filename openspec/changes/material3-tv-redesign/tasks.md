@@ -34,12 +34,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 2. Language
 
-- [ ] 2.1 Measure AppCompat before adopting it: build both release variants before and after adding the dependency, its theme on the activities, its storage service and one `setApplicationLocales` call. Done when the four APK sizes are in the PR and neither variant grows by more than 0.5 MB. Otherwise skip 2.2 and keep the current language code; in the same PR, restore the current text of the scenario « Language persistence fails or times out », drop the scenario on earlier versions and update proposal.md and design.md.
-- [ ] 2.2 Replace the language gateway, store, write barrier and `LocalizedActivity` with AppCompat per-app languages, and migrate the old store as design.md §10 states. Done when:
-  - tests cover the migration on API 28 and API 34: a choice carried over, no choice, a choice already handed to the platform, a newer platform choice, an unreadable or late old store, and the old store kept until the choice reads back as applied;
-  - on an API 28 and a recent emulator, a language chosen in v0.8.0 is still used after the update and after a reboot;
-  - no screen shows a loading state for the language;
-  - `grep` finds none of the replaced classes nor the strings `language_uncertain` and `language_error`.
+- [x] 2.1 Measure AppCompat before adopting it: build both release variants before and after adding the dependency, its theme on the activities, its storage service and one `setApplicationLocales` call, with a limit of 0.5 MB per variant. Both grow by 555,520 bytes, so the current language code stays (design.md §10).
 
 ## 3. Scaffold, host and back stack
 
