@@ -78,6 +78,15 @@ class HostActivity : ComponentActivity() {
                     Button({}, Modifier.focusKey(focus, FocusKey("author-main")).testTag("author-main")) { Text("author") }
                 }
             }
+            for (section in listOf(SettingsOverview, HelpOverview)) {
+                val id = "${section.section.name.lowercase()}-main"
+                entry(section) {
+                    val focus = rememberScreenFocus(host.frame(section), FocusKey(id))
+                    TsuyuScaffold(host.frame(section), focus, id, Hints()) {
+                        Button({}, Modifier.focusKey(focus, FocusKey(id)).testTag(id)) { Text(id) }
+                    }
+                }
+            }
         }
         setContent { host.Display() }
     }
@@ -169,6 +178,50 @@ class TsuyuHostTest : HostTest(EmptyCoroutineContext) {
         assertFalse(finishing)
         back()
         assertTrue(finishing)
+    }
+
+    @Test fun backClosesTheRailBeforeLeavingTheScreen() {
+        launch()
+        press(Key.DirectionCenter)
+        press(Key.DirectionLeft)
+        back()
+        assertFocused("details-main")
+        assertEquals(listOf(Home, SettingsDetails), stack.path.toList())
+        back()
+        assertFocused("home-main")
+    }
+
+    @Test fun choosingAnotherSectionInTheRailResetsThePathUnderHome() {
+        launch()
+        press(Key.DirectionCenter)
+        press(Key.DirectionLeft)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        assertEquals(listOf(Home, HelpOverview), stack.path.toList())
+        assertFocused("help-main")
+        back()
+        assertEquals(listOf(Home), stack.path.toList())
+        assertFocused("home-main")
+    }
+
+    @Test fun choosingHomeInTheRailShowsHomeOnItsMainAction() {
+        launch()
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        press(Key.DirectionLeft)
+        repeat(3) { press(Key.DirectionUp) }
+        press(Key.DirectionCenter)
+        assertEquals(listOf(Home), stack.path.toList())
+        assertFocused("home-main")
+    }
+
+    @Test fun choosingTheSameSectionFromASubPageOpensItsTopScreen() {
+        launch()
+        press(Key.DirectionCenter)
+        press(Key.DirectionLeft)
+        press(Key.DirectionCenter)
+        assertEquals(listOf(Home, SettingsOverview), stack.path.toList())
+        assertFocused("settings-main")
     }
 
     @Test fun aReopenedScreenGetsANewViewModelWithItsOwnIoAndRecreationKeepsIt() {

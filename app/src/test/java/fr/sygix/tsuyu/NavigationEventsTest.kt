@@ -6,6 +6,7 @@
 package fr.sygix.tsuyu
 
 import android.app.Activity
+import android.content.Intent
 import android.app.Application
 import android.os.Looper
 import android.provider.Settings
@@ -110,6 +111,19 @@ class NavigationEventsTest {
         assertEquals(MainActivity::class.java.name, intent.component?.className)
         assertEquals(MainActivity.SHOW_START, intent.action)
         assertTrue(persistence.get().isFinishing)
+    }
+
+    @Test fun theStartRequestBringsAnOpenHomeBackToItsMainAction() {
+        val home = build<MainActivity>().setup()
+        idle()
+        val model = home.model<HomeViewModel>()
+        model.returned("action-help")
+        idle()
+        assertEquals("action-help", model.ui.value.focus)
+        home.newIntent(Intent(application, MainActivity::class.java).setAction(MainActivity.SHOW_START))
+        idle()
+        assertEquals("action-main", model.ui.value.focus)
+        assertFalse(home.get().isFinishing)
     }
 
     @Test fun diagnosticsOpensAccessInRecoveryAndReturnsTheStartResult() {

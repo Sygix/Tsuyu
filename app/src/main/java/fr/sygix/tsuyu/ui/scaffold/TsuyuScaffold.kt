@@ -15,16 +15,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -35,11 +41,13 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.Text
 import androidx.tv.material3.rememberDrawerState
@@ -53,7 +61,11 @@ import fr.sygix.tsuyu.ui.theme.TsuyuColors
 import fr.sygix.tsuyu.ui.theme.TsuyuSpacing
 import fr.sygix.tsuyu.ui.theme.TsuyuTheme
 import fr.sygix.tsuyu.ui.theme.TsuyuType
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+
+private const val FRAMES_BEFORE_RAIL = 3
+private val confirmKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 enum class Chrome { None, Full, Dimmed }
 
@@ -77,61 +89,90 @@ fun TsuyuScaffold(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     chrome: Chrome = Chrome.Full,
+    compact: Boolean = false,
+    onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
-    val railOpen = chrome == Chrome.Full && drawer.currentValue == DrawerValue.Open
+    val railOpen by remember(chrome) { derivedStateOf { chrome == Chrome.Full && drawer.currentValue == DrawerValue.Open } }
     val scroll = rememberScrollState()
     val screen = remember { FocusRequester() }
     val opener = remember { frame.opener }
     val onTop = frame.onTop()
-    val open = rememberUpdatedState(railOpen)
+    var railEntry by remember { mutableStateOf<Section?>(null) }
+    val empty by remember(focus) { derivedStateOf { focus.target == null } }
+    val canBrowse by remember(focus) { derivedStateOf { focus.requesters.size > 1 || scroll.maxValue > 0 } }
+    val contentBack = remember { ContentBack() }
 
     LaunchedEffect(focus, onTop, chrome) {
         var waiting = true
-        if (onTop) snapshotFlow { focus.target to focus.requested }.collect { (target, requested) ->
+        if (onTop) snapshotFlow { focus.target to focus.requested }.collectLatest { (target, requested) ->
             when {
                 target == null -> {
                     waiting = true
-                    if (chrome == Chrome.Full) {
+                    focus.emptied()
+                    repeat(FRAMES_BEFORE_RAIL) { withFrameNanos { } }
+                    if (chrome == Chrome.Full && railEntry == null) {
                         drawer.setValue(DrawerValue.Open)
                         screen.requestFocus()
                     }
                 }
-                waiting || !open.value || requested != null -> {
+                chrome == Chrome.Full && railEntry != null && railEntry != frame.section -> waiting = false
+                waiting || railEntry == null || requested != null -> {
                     waiting = false
-                    focus.enter(target)
+                    focus.enter()
                 }
             }
         }
     }
-    BackHandler(railOpen && onTop && focus.target != null) { focus.target?.let(focus::enter) }
+    BackHandler(onTop && (railOpen && !empty || contentBack.handled || onBack != null)) {
+        when {
+            !frame.onTop() -> frame.onBack()
+            railOpen && !empty -> focus.enter()
+            contentBack.handled -> contentBack.press()
+            else -> onBack?.invoke()
+        }
+    }
 
     TsuyuTheme {
-        Box(modifier.fillMaxSize().background(TsuyuColors.background).focusRequester(screen).onKeyEvent {
+        Box(modifier.fillMaxSize().background(TsuyuColors.background).focusRequester(screen).onPreviewKeyEvent {
+            if (railEntry == null && it.type == KeyEventType.KeyDown && it.key in confirmKeys) focus.chosen()
+            false
+        }.onKeyEvent {
             val leaving = railOpen && it.type == KeyEventType.KeyDown && it.key == Key.DirectionRight
-            if (leaving) focus.target?.let(focus::enter)
+            if (leaving) focus.enter()
             leaving
         }) {
+            val scrolling = @Composable {
+                CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides contentBack) {
+                    ScrollingContent(focus, scroll, chrome, title, subtitle, compact, content)
+                }
+            }
             if (chrome == Chrome.None) {
-                ScrollingContent(focus, scroll, chrome, title, subtitle, content)
+                scrolling()
             } else {
                 Rail(
-                    entries = railEntries(),
+                    entries = unchanged(railEntries()),
                     selected = frame.section,
                     onSelect = { section ->
-                        focus.forget()
                         frame.onSection(section)
-                        if (frame.onTop()) focus.target?.let(focus::enter)
+                        if (section == frame.section && frame.onTop()) {
+                            focus.forget()
+                            focus.enter()
+                        }
                     },
                     state = drawer,
                     enabled = chrome == Chrome.Full,
-                ) { ScrollingContent(focus, scroll, chrome, title, subtitle, content) }
+                    onFocused = { railEntry = it },
+                    content = scrolling,
+                )
                 HintBar(
-                    when {
-                        railOpen -> railHints(if (focus.target == null) backLabel(opener) else stringResource(R.string.hint_close_menu))
-                        else -> contentHints(hints, chrome, focus.requesters.size > 1 || scroll.maxValue > 0, hints.back ?: backLabel(opener))
-                    },
+                    unchanged(
+                        when {
+                            railOpen -> railHints(if (empty) backLabel(opener) else stringResource(R.string.hint_close_menu))
+                            else -> contentHints(hints, chrome, canBrowse, hints.back ?: backLabel(opener))
+                        },
+                    ),
                     Modifier.align(Alignment.BottomStart).padding(
                         start = if (railOpen) TsuyuSpacing.railEnd else TsuyuSpacing.contentStart,
                         bottom = TsuyuSpacing.safeVertical,
@@ -143,12 +184,16 @@ fun TsuyuScaffold(
 }
 
 @Composable
+private fun <T> unchanged(value: T) = remember(value) { value }
+
+@Composable
 private fun ScrollingContent(
     focus: ScreenFocus,
     scroll: ScrollState,
     chrome: Chrome,
     title: String?,
     subtitle: String?,
+    compact: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -200,7 +245,10 @@ private fun ScrollingContent(
         verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.l),
     ) {
         if (title != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.xs)) {
+            Column(
+                Modifier.heightIn(min = if (compact) TsuyuSpacing.headerCompact else TsuyuSpacing.header).padding(top = TsuyuSpacing.titleTop),
+                Arrangement.spacedBy(TsuyuSpacing.titleGap),
+            ) {
                 Text(title, Modifier.testTag("screen-title"), color = TsuyuColors.text, style = TsuyuType.headline)
                 if (subtitle != null) Text(subtitle, color = TsuyuColors.muted, style = TsuyuType.labelL)
             }

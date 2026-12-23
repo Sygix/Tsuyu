@@ -6,15 +6,19 @@
 package fr.sygix.tsuyu.ui.scaffold
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
@@ -125,6 +129,189 @@ class TsuyuScaffoldTest {
         assertHints("Menu", "Parcourir", "Choisir", "Retour aux paramètres")
     }
 
+    @Test fun controlsThatComeBackGiveFocusToTheMainActionNotToTheFormerControl() {
+        show()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("second").assertIsFocused()
+        controls = emptyList()
+        compose.waitForIdle()
+        rail("Paramètres").assertIsFocused()
+        controls = listOf("first", "second")
+        compose.waitForIdle()
+        compose.onNodeWithTag("first").assertIsFocused()
+    }
+
+    @Test fun controlsThatAppearLeaveFocusOnAnotherRailEntryTheUserMovedTo() {
+        controls = emptyList()
+        show()
+        press(Key.DirectionDown)
+        rail("Aide").assertIsFocused()
+        controls = listOf("first", "second")
+        compose.waitForIdle()
+        rail("Aide").assertIsFocused()
+        assertHints("Changer de section", "Ouvrir", "Fermer le menu")
+        press(Key.DirectionRight)
+        compose.onNodeWithTag("first").assertIsFocused()
+    }
+
+    @Test fun aControlDisabledWhileFocusedGivesWayToTheMainAction() {
+        var enabled by mutableStateOf(true)
+        show {
+            Control("first")
+            Box(Modifier.focusKey(focus, FocusKey("busy"), enabled).focusable().size(100.dp).testTag("busy"))
+        }
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("busy").assertIsFocused()
+        enabled = false
+        compose.waitForIdle()
+        compose.onNodeWithTag("first").assertIsFocused()
+    }
+
+    @Test fun contentStartsAtTheSameHeightWithOrWithoutASubtitle() {
+        var subtitle by mutableStateOf<String?>("Sous-titre")
+        var compact by mutableStateOf(false)
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview)
+        compose.setContent {
+            focus = rememberScreenFocus(frame, null)
+            TsuyuScaffold(frame, focus, "Titre", Hints(), subtitle = subtitle, compact = compact) {
+                Box(Modifier.size(100.dp).testTag("block"))
+            }
+        }
+        compose.onNodeWithTag("block").assertTopPositionInRootIsEqualTo(115.dp)
+        subtitle = null
+        compose.onNodeWithTag("block").assertTopPositionInRootIsEqualTo(115.dp)
+        subtitle = "Sous-titre"
+        compact = true
+        compose.onNodeWithTag("block").assertTopPositionInRootIsEqualTo(105.dp)
+    }
+
+    @Test fun backClosesTheRailBeforeAnyHandlerOfTheScreenEvenOneThatAppearsLater() {
+        var late by mutableStateOf(false)
+        var handled = 0
+        show {
+            Control("first")
+            if (late) BackHandler { handled++ }
+        }
+        press(Key.DirectionLeft)
+        late = true
+        compose.waitForIdle()
+        back()
+        compose.onNodeWithTag("first").assertIsFocused()
+        assertEquals(0, handled)
+        back()
+        assertEquals(1, handled)
+    }
+
+    @Test fun backGoesToTheRailThenToTheScreenThenToTheHostOnceItIsLeaving() {
+        val calls = mutableListOf<String>()
+        var top = true
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview, onTop = { top }, onBack = { calls += "host" })
+        compose.setContent {
+            focus = rememberScreenFocus(frame, FocusKey("first"))
+            TsuyuScaffold(frame, focus, "Titre", Hints(), onBack = { calls += "screen" }) { Control("first") }
+        }
+        compose.waitForIdle()
+        press(Key.DirectionLeft)
+        back()
+        assertEquals(emptyList<String>(), calls)
+        back()
+        top = false
+        back()
+        assertEquals(listOf("screen", "host"), calls)
+    }
+
+    @Test fun theFirstRemainingControlTakesFocusWhenTheMainActionIsUnknown() {
+        main = "gone"
+        show(Chrome.Dimmed)
+        compose.onNodeWithTag("first").assertIsFocused()
+        controls = listOf("third", "second")
+        compose.waitForIdle()
+        compose.onNodeWithTag("third").assertIsFocused()
+    }
+
+    @Test fun aTargetThatRefusesFocusGivesWayToTheNextOne() {
+        main = "dead"
+        show {
+            Box(Modifier.focusKey(focus, FocusKey("dead")).size(50.dp))
+            Control("first")
+        }
+        for (close in listOf({ press(Key.DirectionRight) }, { back() })) {
+            press(Key.DirectionLeft)
+            rail("Paramètres").assertIsFocused()
+            close()
+            compose.onNodeWithTag("first").assertIsFocused()
+        }
+    }
+
+    @Test fun aScreenThatGetsItsControlsAfterItsFirstFrameNeverOpensTheRail() {
+        controls = emptyList()
+        compose.mainClock.autoAdvance = false
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview)
+        compose.setContent {
+            focus = rememberScreenFocus(frame, FocusKey("first"))
+            LaunchedEffect(Unit) { withFrameNanos { }; controls = listOf("first") }
+            TsuyuScaffold(frame, focus, "Titre", Hints()) { controls.forEach { Control(it) } }
+        }
+        val widths = List(10) {
+            compose.mainClock.advanceTimeByFrame()
+            bounds("rail").run { right - left }
+        }
+        assertEquals(1, widths.distinct().size)
+        compose.onNodeWithTag("first").assertIsFocused()
+    }
+
+    @Test fun aRestoredRowThatRegistersLateStillTakesFocusAndKeepsItsPlaceMeanwhile() {
+        controls = listOf("chip", "main")
+        val recorded = showRestored("row")
+        compose.onNodeWithTag("main").assertIsFocused()
+        assertEquals(emptyList<String>(), recorded)
+        controls = listOf("chip", "main", "row")
+        compose.waitForIdle()
+        compose.onNodeWithTag("row").assertIsFocused()
+    }
+
+    @Test fun aRestoredRowThatRegistersLateLeavesFocusWhereTheUserMovedOrPressed() {
+        controls = listOf("chip", "main")
+        val recorded = showRestored("row")
+        press(Key.DirectionUp)
+        controls = listOf("chip", "main", "row")
+        compose.waitForIdle()
+        compose.onNodeWithTag("chip").assertIsFocused()
+        assertEquals(listOf("chip"), recorded)
+    }
+
+    @Test fun pressingAControlTheScaffoldFocusedMakesItTheUsersChoice() {
+        controls = listOf("chip", "main")
+        val recorded = showRestored("row")
+        press(Key.DirectionCenter)
+        controls = listOf("chip", "main", "row")
+        compose.waitForIdle()
+        compose.onNodeWithTag("main").assertIsFocused()
+        assertEquals(listOf("main"), recorded)
+    }
+
+    @Test fun aRequestWaitsForItsControl() {
+        show()
+        compose.runOnIdle { focus.request(FocusKey("late")) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("first").assertIsFocused()
+        controls = listOf("first", "second", "late")
+        compose.waitForIdle()
+        compose.onNodeWithTag("late").assertIsFocused()
+    }
+
+    @Test fun aSectionThatCannotOpenLeavesFocusOnItsRailEntry() {
+        show()
+        press(Key.DirectionDown)
+        press(Key.DirectionLeft)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        assertEquals(listOf(Section.HELP), sections)
+        rail("Aide").assertIsFocused()
+        press(Key.DirectionRight)
+        compose.onNodeWithTag("second").assertIsFocused()
+    }
+
     @Test fun aRequestedFocusIsGivenEachTimeItIsAsked() {
         show()
         repeat(2) {
@@ -200,6 +387,17 @@ class TsuyuScaffoldTest {
             TsuyuScaffold(frame, focus, "Titre", hints, chrome = chrome, content = content)
         }
         compose.waitForIdle()
+    }
+
+    private fun showRestored(key: String): List<String> {
+        val recorded = mutableListOf<String>()
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview, FocusKey(key), onFocused = { recorded += it.id })
+        compose.setContent {
+            focus = rememberScreenFocus(frame, FocusKey("main"))
+            TsuyuScaffold(frame, focus, "Titre", Hints()) { controls.forEach { Control(it) } }
+        }
+        compose.waitForIdle()
+        return recorded
     }
 
     @Composable

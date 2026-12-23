@@ -37,7 +37,7 @@ Every Tsuyu screen SHALL give initial focus to its main action, never to a destr
 
 #### Scenario: Nothing focusable in the content
 - **WHEN** a screen with a usable rail shows only a loading or empty state with no focusable control
-- **THEN** focus rests on the active rail entry with the rail expanded; when content controls appear, focus moves to the screen's main action and the rail collapses
+- **THEN** focus rests on the active rail entry with the rail expanded; when content controls appear while focus is still on that entry, focus moves to the screen's main action and the rail collapses; if the user has moved to another rail entry, focus stays there and the rail stays open
 
 #### Scenario: Home exit
 - **WHEN** the user presses Back on Home, including when Home was reached through a rail entry or a caller launch

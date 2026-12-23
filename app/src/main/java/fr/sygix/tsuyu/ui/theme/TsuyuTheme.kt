@@ -81,6 +81,10 @@ object TsuyuSpacing {
     val railStart = 20.dp
     val railEnd = 240.dp
     val hintArea = 53.dp
+    val titleTop = 3.dp
+    val titleGap = 6.dp
+    val header = 72.dp
+    val headerCompact = 62.dp
     val xs = 4.dp
     val s = 8.dp
     val m = 12.dp

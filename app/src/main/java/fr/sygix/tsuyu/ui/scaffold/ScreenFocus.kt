@@ -19,8 +19,10 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 
 @JvmInline
 value class FocusKey(val id: String)
@@ -32,27 +34,50 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
     internal var fallback by mutableStateOf<(FocusKey) -> FocusKey?>({ null })
     internal var viewport: LayoutCoordinates? = null
     private val blocks = mutableMapOf<FocusKey, LayoutCoordinates>()
+    private val order = mutableMapOf<FocusKey, Int>()
+    private var registered = 0
+    private var placing = false
     private var restored by mutableStateOf(frame.restored)
     var current by mutableStateOf<FocusKey?>(null)
         private set
     internal var requested by mutableStateOf<Request?>(null)
         private set
 
-    internal val target: FocusKey?
-        get() = known(requested?.key) ?: (current ?: restored)?.let { known(it) ?: known(fallback(it)) } ?: known(main)
+    internal val target: FocusKey? get() = candidates().firstOrNull()
 
     fun request(key: FocusKey) {
         requested = Request(key)
     }
 
     internal fun focused(key: FocusKey) {
+        if (!placing) choose(key)
+    }
+
+    internal fun chosen() {
+        current?.let(::choose)
+    }
+
+    internal fun enter() {
+        val entered = candidates().toList().firstOrNull(::place) ?: return
+        current = entered
+        if (entered == requested?.key) requested = null
+        if (entered == restored) restored = null
+    }
+
+    private fun place(key: FocusKey): Boolean {
+        placing = true
+        try { return requesters[key]?.requestFocus(FocusDirection.Enter) == true } finally { placing = false }
+    }
+
+    private fun choose(key: FocusKey) {
         requested = null
+        restored = null
         current = key
         if (frame.onTop()) frame.onFocused(key)
     }
 
-    internal fun enter(key: FocusKey) {
-        requesters[key]?.requestFocus(FocusDirection.Enter)
+    internal fun emptied() {
+        current = null
     }
 
     internal fun forget() {
@@ -70,12 +95,14 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
 
     internal fun register(key: FocusKey, requester: FocusRequester) {
         requesters[key] = requester
+        order[key] = registered++
     }
 
     internal fun forget(key: FocusKey, requester: FocusRequester) {
         if (requesters[key] === requester) {
             requesters.remove(key)
             blocks.remove(key)
+            order.remove(key)
         }
     }
 
@@ -83,7 +110,17 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
         blocks[key] = coordinates
     }
 
-    private fun known(key: FocusKey?) = key?.takeIf { it in requesters }
+    private fun candidates() = sequence {
+        yield(requested?.key)
+        for (key in listOfNotNull(restored, current)) {
+            yield(key)
+            yield(fallback(key))
+        }
+        yield(main)
+        yieldAll(requesters.keys.sortedWith(compareBy({ position(it).y }, { position(it).x }, { order[it] })))
+    }.filterNotNull().filter { it in requesters }.distinct()
+
+    private fun position(key: FocusKey) = blocks[key]?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Infinite
 
     internal class Request(val key: FocusKey)
 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
@@ -60,6 +61,7 @@ fun <T> Rail(
     modifier: Modifier = Modifier,
     state: DrawerState = rememberDrawerState(DrawerValue.Closed),
     enabled: Boolean = true,
+    onFocused: (T?) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val active = remember { FocusRequester() }
@@ -71,6 +73,7 @@ fun <T> Rail(
                 Modifier.padding(start = TsuyuSpacing.railStart, top = TsuyuSpacing.safeVertical, bottom = TsuyuSpacing.safeVertical, end = 12.dp)
                     .testTag("rail").width(if (expanded) 200.dp else 60.dp).fillMaxHeight()
                     .background(if (expanded) TsuyuGradients.panel else SolidColor(TsuyuColors.surface), TsuyuShapes.rail)
+                    .onFocusChanged { if (!it.hasFocus) onFocused(null) }
                     .focusProperties {
                         onEnter = { if (enabled) active.requestFocus() }
                         onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() }
@@ -90,7 +93,9 @@ fun <T> Rail(
                 entries.forEach { entry ->
                     RailItem(
                         entry.label, entry.icon, entry.key == selected, expanded, { onSelect(entry.key) },
-                        if (entry.key == selected) Modifier.focusRequester(active) else Modifier, enabled,
+                        (if (entry.key == selected) Modifier.focusRequester(active) else Modifier)
+                            .onFocusChanged { if (it.isFocused) onFocused(entry.key) },
+                        enabled,
                     )
                 }
             }
