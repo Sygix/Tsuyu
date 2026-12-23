@@ -6,35 +6,113 @@
 package fr.sygix.tsuyu.ui.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
+import fr.sygix.tsuyu.R
 
 object TsuyuColors {
     val background = Color(0xFF10161E)
-    val surface = Color(0xFF1E2936)
-    val raised = Color(0xFF293645)
+    val surface = Color(0xFF1A2430)
+    val surfaceHigh = Color(0xFF243140)
+    val surfaceHighest = Color(0xFF2E3D4F)
+    val scrim = Color(0x990A0F15)
+    val text = Color(0xFFE6EDF5)
+    val muted = Color(0xFFAEBBCB)
+    val focus = Color(0xFFFFFFFF)
+
     val primary = Color(0xFFA8D5FF)
     val onPrimary = Color(0xFF003353)
-    val text = Color(0xFFE6EDF5)
-    val secondary = Color(0xFFC6D1DF)
+    val primaryContainer = Color(0xFF16507E)
+    val onPrimaryContainer = Color(0xFFD3E8FF)
+
+    val lilac = Color(0xFFCDB8FF)
+    val onLilac = Color(0xFF2E1F63)
+    val lilacContainer = Color(0xFF4A3A7E)
+    val onLilacContainer = Color(0xFFEADDFF)
+
+    val mint = Color(0xFF7EE0C3)
+    val onMint = Color(0xFF00382E)
+    val mintContainer = Color(0xFF0F5245)
+    val onMintContainer = Color(0xFFA6F5DC)
+
+    val peach = Color(0xFFFFB68F)
+    val onPeach = Color(0xFF4F1F05)
+    val peachContainer = Color(0xFF6B3419)
+    val onPeachContainer = Color(0xFFFFDCC9)
+
+    val sun = Color(0xFFF2D06B)
+    val onSun = Color(0xFF3A2E00)
+    val sunContainer = Color(0xFF564400)
+    val onSunContainer = Color(0xFFFFE9A3)
+
+    val night = Color(0xFF9A9EE0)
+    val onNight = Color(0xFF14183A)
+    val nightContainer = Color(0xFF1B1F3B)
+    val onNightContainer = Color(0xFFC9CBF2)
+
+    val error = Color(0xFFFF6B6B)
+    val onError = Color(0xFF410002)
+    val errorContainer = Color(0xFF8C1D18)
+    val onErrorContainer = Color(0xFFFFDAD6)
+
+    val raised = surfaceHigh
+    val secondary = muted
     val outline = Color(0xFF667585)
-    val error = Color(0xFFFFB4AB)
-    val errorContainer = Color(0xFF493133)
 }
 
 object TsuyuSpacing {
-    val horizontal = 48.dp
-    val vertical = 27.dp
+    val safeHorizontal = 48.dp
+    val safeVertical = 27.dp
+    val contentStart = 112.dp
+    val railStart = 20.dp
+    val xs = 4.dp
+    val s = 8.dp
+    val m = 12.dp
+    val l = 16.dp
+    val xl = 20.dp
+    val xxl = 28.dp
+
+    val horizontal = safeHorizontal
+    val vertical = safeVertical
     val gutter = 48.dp
     val gap = 16.dp
     val actionGap = 12.dp
     val panelRadius = 12.dp
 }
 
+@OptIn(ExperimentalTextApi::class)
+private fun figtree(weight: FontWeight) =
+    Font(R.font.figtree, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+
+private val Figtree = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map(::figtree))
+
+private fun role(size: TextUnit, weight: FontWeight, line: TextUnit = 1.2.em) =
+    TextStyle(fontFamily = Figtree, fontSize = size, fontWeight = weight, lineHeight = line)
+
 object TsuyuType {
+    val display = role(32.sp, FontWeight.Bold)
+    val headline = role(28.sp, FontWeight.SemiBold)
+    val titleL = role(22.sp, FontWeight.SemiBold)
+    val titleM = role(18.sp, FontWeight.SemiBold)
+    val bodyL = role(16.sp, FontWeight.Medium, 1.25.em)
+    val bodyM = role(16.sp, FontWeight.Medium, 1.25.em)
+    val labelL = role(16.sp, FontWeight.Medium)
+    val labelM = role(16.sp, FontWeight.Normal)
+    val supportingAid = role(12.sp, FontWeight.Normal, 1.25.em)
+
     val title = 36.sp
     val titleLine = 44.sp
     val body = 20.sp
@@ -47,20 +125,35 @@ object TsuyuType {
 @Composable
 fun TsuyuTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = TsuyuColors.primary,
-            onPrimary = TsuyuColors.onPrimary,
-            background = TsuyuColors.background,
-            onBackground = TsuyuColors.text,
-            surface = TsuyuColors.surface,
-            onSurface = TsuyuColors.text,
-            surfaceVariant = TsuyuColors.raised,
-            onSurfaceVariant = TsuyuColors.secondary,
-            border = TsuyuColors.outline,
-            error = TsuyuColors.error,
-            errorContainer = TsuyuColors.errorContainer,
-            onErrorContainer = TsuyuColors.error,
-        ),
+        colorScheme = remember {
+            darkColorScheme(
+                primary = TsuyuColors.primary,
+                onPrimary = TsuyuColors.onPrimary,
+                primaryContainer = TsuyuColors.primaryContainer,
+                onPrimaryContainer = TsuyuColors.onPrimaryContainer,
+                background = TsuyuColors.background,
+                onBackground = TsuyuColors.text,
+                surface = TsuyuColors.surface,
+                onSurface = TsuyuColors.text,
+                surfaceVariant = TsuyuColors.surfaceHigh,
+                onSurfaceVariant = TsuyuColors.muted,
+                border = TsuyuColors.outline,
+                error = TsuyuColors.error,
+                onError = TsuyuColors.onError,
+                errorContainer = TsuyuColors.errorContainer,
+                onErrorContainer = TsuyuColors.onErrorContainer,
+                scrim = TsuyuColors.scrim,
+            )
+        },
+        typography = remember {
+            Typography(
+                displayLarge = TsuyuType.display, displayMedium = TsuyuType.display, displaySmall = TsuyuType.display,
+                headlineLarge = TsuyuType.headline, headlineMedium = TsuyuType.headline, headlineSmall = TsuyuType.headline,
+                titleLarge = TsuyuType.titleL, titleMedium = TsuyuType.titleM, titleSmall = TsuyuType.titleM,
+                bodyLarge = TsuyuType.bodyL, bodyMedium = TsuyuType.bodyM, bodySmall = TsuyuType.bodyM,
+                labelLarge = TsuyuType.labelL, labelMedium = TsuyuType.labelM, labelSmall = TsuyuType.labelM,
+            )
+        },
         content = content,
     )
 }

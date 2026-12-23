@@ -41,4 +41,16 @@ class FocusPolicyTest {
         assertNull(FocusPolicy.neighbour(1, listOf(1), emptyList<Int?>()) { null })
         assertEquals("b", FocusPolicy.neighbour("a", listOf("a", "b"), listOf("b")) { error("Fallback must stay unused") })
     }
+
+    @Test fun aStaticListNeedsOnlyItsCurrentItems() {
+        assertEquals("b", FocusPolicy.neighbour("b", after = listOf("a", "b")) { "fallback" })
+        assertEquals("fallback", FocusPolicy.neighbour("x", after = listOf("a", "b")) { "fallback" })
+    }
+
+    @Test fun theFallbackKnowsWhetherTheWantedKeyWasListed() {
+        fun fallback(wanted: String?) = FocusPolicy.neighbour(wanted, listOf("a", "b"), listOf("c")) { known -> if (known) "chip" else "first" }
+        assertEquals("chip", fallback("a"))
+        assertEquals("first", fallback("x"))
+        assertEquals("first", fallback(null))
+    }
 }

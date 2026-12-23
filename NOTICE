@@ -34,3 +34,16 @@ Shevery
   https://github.com/HmnDev-Tech/shevery
   Copyright (C) HmnDev-Tech and contributors
   Licensed under the Apache License, Version 2.0 (LICENSES/Apache-2.0.txt)
+
+Figtree
+  https://github.com/erikdkennedy/figtree
+  Copyright 2022 The Figtree Project Authors
+  Licensed under the SIL Open Font License, Version 1.1 (LICENSES/OFL-1.1-Figtree.txt)
+  app/src/main/res/font/figtree.ttf is the unmodified upright variable font.
+
+Material Symbols
+  https://github.com/google/material-design-icons
+  Copyright Google LLC
+  Licensed under the Apache License, Version 2.0 (LICENSES/Apache-2.0.txt)
+  The ic_* vector drawables in app/src/main/res/drawable are Material Symbols
+  Rounded icons (weight 400) without their default tint attribute.
