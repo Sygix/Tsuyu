@@ -10,14 +10,10 @@ import android.os.Bundle
 import fr.sygix.tsuyu.language.LocalizedActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation3.runtime.NavBackStack
-import androidx.navigation3.runtime.serialization.NavBackStackSerializer
-import androidx.savedstate.serialization.saved
 import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
-import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.Home
+import fr.sygix.tsuyu.host.SavedPath
 import fr.sygix.tsuyu.host.Section
-import fr.sygix.tsuyu.host.TsuyuBackStack
 import fr.sygix.tsuyu.host.TsuyuHost
 import fr.sygix.tsuyu.host.sectionEntries
 import fr.sygix.tsuyu.ui.*
@@ -29,8 +25,7 @@ import kotlinx.coroutines.launch
 class MainActivity : LocalizedActivity() {
     private lateinit var model: HomeViewModel
     private lateinit var host: TsuyuHost
-    private val path by saved(NavBackStackSerializer(Destination.serializer()), key = "path") { NavBackStack<Destination>(Home) }
-    private val focused by saved<MutableMap<String, String>>(key = "focused") { mutableMapOf() }
+    private val path = SavedPath(this)
     private var observer: AutoCloseable? = null
     private val diagnostics = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == DiagnosticsActivity.START_RECOVERY) model.diagnosticsRecovery()
@@ -43,7 +38,7 @@ class MainActivity : LocalizedActivity() {
             HomeViewModel(it.coordinator, it.compatibility, it.persistenceController.state, it.distribution.notice,
                 it.distribution.updateBlocked, it.persistenceController::startRoute, it.persistenceController::recovered, it.distribution.offersUpdates, it.manualService)
         }
-        host = TsuyuHost(this, TsuyuBackStack(path, focused, model::leave)) { host ->
+        host = TsuyuHost(this, path.stack(model::leave)) { host ->
             entry<Home> { HomeBridge(host, model, ::refresh) }
             sectionEntries(host)
         }
