@@ -129,10 +129,10 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 8. Consent
 
-- [ ] 8.1 Replace the consent screen and its duration step with the four-choice grid on `Chrome.Dimmed`. Done when:
+- [x] 8.1 Replace the consent screen and its duration step with the four-choice grid on `Chrome.Dimmed`. Done when:
   - `ConsentScreenTest` covers « Toujours autoriser » initial focus, focus staying in the four tiles, Back refusing, expired and unverifiable requests with « Fermer » focused, and a center key-down before display granting nothing;
   - a presenter test maps each tile to the existing consent transport value.
-- [ ] 8.2 Add the consent strings in five languages. Done when the resource test passes.
+- [x] 8.2 Add the consent strings in five languages. Done when the resource test passes.
 
 ## 9. Cleanup and integration
 

@@ -28,13 +28,11 @@ import fr.sygix.tsuyu.ui.theme.*
 @Composable
 fun AccessScreen(
     ui: AccessUi,
-    confirm: (ConsentChoice) -> Unit,
     revoke: (AccessRow) -> Unit,
     retry: () -> Unit,
     back: () -> Unit,
     reset: (AccessRow) -> Unit = {},
     focused: (Int?) -> Unit = {},
-    chooseDuration: () -> Unit = {},
 ) {
     val presentation = ui.presentation
     val ids = presentation.controls.map { it.id }
@@ -43,21 +41,19 @@ fun AccessScreen(
         val row = control.row
         TvAction(stringResource(control.label, control.name), {
             when (control.action) {
-                AccessAction.CONFIRM -> confirm(requireNotNull(control.choice))
-                AccessAction.CHOOSE_DURATION -> chooseDuration()
                 AccessAction.RETRY -> retry()
                 AccessAction.BACK -> back()
                 AccessAction.REVOKE -> revoke(requireNotNull(row))
                 AccessAction.RESET -> reset(requireNotNull(row))
             }
         }, modifier.testTag(control.id).onFocusChanged {
-            if (it.isFocused && !ui.permission && (row != null || control.action == AccessAction.BACK)) focused(row?.uid)
+            if (it.isFocused && (row != null || control.action == AccessAction.BACK)) focused(row?.uid)
         }
             .focusRequester(requesters.getValue(control.id)).focusProperties {
             up = requesters[control.up] ?: FocusRequester.Cancel
             down = requesters[control.down] ?: FocusRequester.Cancel
-            left = requesters[control.left] ?: FocusRequester.Cancel
-            right = requesters[control.right] ?: FocusRequester.Cancel
+            left = FocusRequester.Cancel
+            right = FocusRequester.Cancel
         })
     }
     TsuyuTheme {
@@ -67,66 +63,42 @@ fun AccessScreen(
             verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.gap),
         ) {
             BrandHeader(home = false)
-            if (ui.permission) {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Column(
-                        Modifier.widthIn(max = 704.dp).clip(RoundedCornerShape(TsuyuSpacing.panelRadius)).background(TsuyuColors.surface)
-                            .verticalScroll(rememberScrollState()).padding(32.dp).testTag("access-request-surface"),
-                        verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.gap),
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.gap)) {
+                Text(stringResource(presentation.title), fontSize = TsuyuType.title, lineHeight = TsuyuType.titleLine, color = TsuyuColors.text, modifier = Modifier.testTag("access-title"))
+                Text(stringResource(presentation.body), fontSize = TsuyuType.body, color = TsuyuColors.secondary, modifier = Modifier.testTag("access-body"))
+                if (ui.loading) OperationProgress(Modifier.widthIn(max = 480.dp))
+                DeliveryFailures(ui)
+                if (ui.unverifiedConnections.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.access_connection_lost, ui.unverifiedConnections.joinToString()),
+                        fontSize = TsuyuType.supporting,
+                        color = TsuyuColors.error,
+                        modifier = Modifier.testTag("access-connection-lost"),
+                    )
+                }
+                presentation.controls.forEach { control -> key(control.id) {
+                    val row = control.row
+                    if (row == null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        action(control, Modifier.padding(end = 16.dp).width(360.dp))
+                    }
+                    else Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(TsuyuSpacing.panelRadius)).background(TsuyuColors.surface).padding(16.dp).testTag("group-${control.id}"),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TsuyuSpacing.gap),
                     ) {
-                        Text(stringResource(presentation.title), fontSize = TsuyuType.title, lineHeight = TsuyuType.titleLine, color = TsuyuColors.text, modifier = Modifier.testTag("access-title"))
-                        if (!ui.error) ui.rows.forEach { row -> key(row.uid) { AppNames(row) } }
-                        Text(stringResource(presentation.body), fontSize = TsuyuType.body, color = TsuyuColors.secondary, modifier = Modifier.testTag("access-body"))
-                        DeliveryFailures(ui)
-                        if (!ui.error && ui.step == RequestStep.DURATION) {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                presentation.controls.forEach { control -> key(control.id) { action(control, Modifier.fillMaxWidth()) } }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AppNames(row)
+                            val (status, color) = when {
+                                row.refused -> R.string.access_status_refused to TsuyuColors.error
+                                row.cleanupPending -> R.string.access_status_cleanup to TsuyuColors.error
+                                row.duration == ConsentChoice.CONNECTION -> R.string.access_status_connection to TsuyuColors.secondary
+                                row.duration == ConsentChoice.UNTIL_STOP -> R.string.access_status_until_stop to TsuyuColors.secondary
+                                else -> R.string.access_status_allowed to TsuyuColors.secondary
                             }
-                        } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                presentation.controls.forEach { control -> key(control.id) { action(control, Modifier.weight(1f)) } }
-                            }
+                            Text(stringResource(status), fontSize = TsuyuType.supporting, color = color, modifier = Modifier.testTag("status-${control.id}"))
                         }
+                        action(control, Modifier.width(360.dp))
                     }
-                }
-            } else {
-                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.gap)) {
-                    Text(stringResource(presentation.title), fontSize = TsuyuType.title, lineHeight = TsuyuType.titleLine, color = TsuyuColors.text, modifier = Modifier.testTag("access-title"))
-                    Text(stringResource(presentation.body), fontSize = TsuyuType.body, color = TsuyuColors.secondary, modifier = Modifier.testTag("access-body"))
-                    if (ui.loading) OperationProgress(Modifier.widthIn(max = 480.dp))
-                    DeliveryFailures(ui)
-                    if (ui.unverifiedConnections.isNotEmpty()) {
-                        Text(
-                            stringResource(R.string.access_connection_lost, ui.unverifiedConnections.joinToString()),
-                            fontSize = TsuyuType.supporting,
-                            color = TsuyuColors.error,
-                            modifier = Modifier.testTag("access-connection-lost"),
-                        )
-                    }
-                    presentation.controls.forEach { control -> key(control.id) {
-                        val row = control.row
-                        if (row == null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                            action(control, Modifier.padding(end = 16.dp).width(360.dp))
-                        }
-                        else Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(TsuyuSpacing.panelRadius)).background(TsuyuColors.surface).padding(16.dp).testTag("group-${control.id}"),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TsuyuSpacing.gap),
-                        ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AppNames(row)
-                                val (status, color) = when {
-                                    row.refused -> R.string.access_status_refused to TsuyuColors.error
-                                    row.cleanupPending -> R.string.access_status_cleanup to TsuyuColors.error
-                                    row.duration == ConsentChoice.CONNECTION -> R.string.access_status_connection to TsuyuColors.secondary
-                                    row.duration == ConsentChoice.UNTIL_STOP -> R.string.access_status_until_stop to TsuyuColors.secondary
-                                    else -> R.string.access_status_allowed to TsuyuColors.secondary
-                                }
-                                Text(stringResource(status), fontSize = TsuyuType.supporting, color = color, modifier = Modifier.testTag("status-${control.id}"))
-                            }
-                            action(control, Modifier.width(360.dp))
-                        }
-                    } }
-                }
+                } }
             }
         }
         LaunchedEffect(ids, presentation.focus) { requesters.getValue(presentation.focus).requestFocus(FocusDirection.Enter) }

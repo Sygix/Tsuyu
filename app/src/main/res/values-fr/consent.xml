@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="consent_title">Autoriser cet accès ?</string>
+    <string name="consent_body">Cette application pourra agir sur votre TV avec les mêmes droits que Tsuyu. N’autorisez que les applications de confiance.</string>
+    <string name="consent_group">Ces applications partagent un accès : autoriser ou retirer concerne tout le groupe.</string>
+    <string name="consent_always">Toujours autoriser</string>
+    <string name="consent_until_disconnect">Jusqu’à la déconnexion</string>
+    <string name="consent_until_stop">Jusqu’à l’arrêt de Tsuyu</string>
+    <string name="consent_refuse">Refuser</string>
+    <string name="consent_effect_permanent">Accès permanent</string>
+    <string name="consent_effect_temporary">Accès temporaire</string>
+    <string name="consent_effect_none">Aucun accès accordé</string>
+    <string name="consent_loading">Vérification de la demande…</string>
+    <string name="consent_close">Fermer</string>
+    <string name="consent_expired_title">Demande expirée</string>
+    <string name="consent_ask_again_body">Aucun accès n’a été accordé. Retournez dans l’application pour refaire la demande.</string>
+    <string name="consent_connection_title">Connexion impossible à vérifier</string>
+    <string name="consent_unverified_title">Application non vérifiée</string>
+    <string name="consent_unverified_body">Tsuyu n’a pas pu savoir quelle application fait la demande. Rien n’a été enregistré. Retournez dans l’application pour la refaire.</string>
+    <string name="consent_unavailable_title">Demande impossible à traiter</string>
+    <string name="consent_unavailable_body">Fermez cet écran, vérifiez que Tsuyu est actif, puis refaites la demande depuis l’application.</string>
+    <string name="consent_hint_back">Retour à l’application</string>
+</resources>

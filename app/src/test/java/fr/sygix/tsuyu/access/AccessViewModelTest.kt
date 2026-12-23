@@ -8,8 +8,6 @@ package fr.sygix.tsuyu.access
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.ipc.ConsentChoice
-import fr.sygix.tsuyu.ipc.ConsentEnd
-import fr.sygix.tsuyu.ipc.ConsentOutcome
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.TestServerStub
 import fr.sygix.tsuyu.start.direct
@@ -43,7 +41,7 @@ class AccessViewModelTest {
             }
         }
         try {
-            val model = AccessViewModel(context, { server }, null, direct, fromDiagnostics = true)
+            val model = AccessViewModel(context, { server }, direct, fromDiagnostics = true)
             store.put("recovery", model)
             advanceUntilIdle()
             assertTrue(model.ui.value.rows.single().refused)
@@ -76,7 +74,7 @@ class AccessViewModelTest {
             }
         }
         try {
-            val model = AccessViewModel(context, { server }, null, direct)
+            val model = AccessViewModel(context, { server }, direct)
             store.put("access", model)
             advanceUntilIdle()
             assertEquals(listOf(10001, 10002), model.ui.value.rows.map { it.uid })
@@ -101,12 +99,11 @@ class AccessViewModelTest {
             assertNull(model.ui.value.resetFailed)
         } finally { store.clear(); Dispatchers.resetMain() }
     }
-    @Test fun returningToTheAccessListReloadsItButARequestIsNotReloaded() = runTest {
+    @Test fun returningToTheAccessListReloadsIt() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         var loads = 0
-        var requests = 0
         val server = object : TestServerStub() {
             var revokeFails = false
             var revokes = 0
@@ -116,7 +113,6 @@ class AccessViewModelTest {
                 putStringArrayList("10001", arrayListOf("first"))
                 putStringArrayList("10002", arrayListOf("second"))
             }.also { loads++ }
-            override fun getRequest(token: String) = android.os.Bundle().apply { putInt("uid", 10001); putStringArrayList("packages", arrayListOf("client")) }.also { requests++ }
             override fun revoke(uid: Int) { revokes++; check(!revokeFails) { "Revocation incomplete" } }
         }
         var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
@@ -124,7 +120,7 @@ class AccessViewModelTest {
             override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T { gate?.await(); return block() }
         }
         try {
-            val list = AccessViewModel(context, { server }, null, direct)
+            val list = AccessViewModel(context, { server }, direct)
             store.put("list", list)
             advanceUntilIdle()
             list.resumed(); advanceUntilIdle()
@@ -159,11 +155,6 @@ class AccessViewModelTest {
             list.resumed(); advanceUntilIdle()
             assertEquals(2, server.revokes)
             assertEquals(loadsBefore, loads)
-            val request = AccessViewModel(context, { server }, "token", direct)
-            store.put("request", request)
-            advanceUntilIdle()
-            request.resumed(); request.resumed(); advanceUntilIdle()
-            assertEquals(1, requests)
         } finally { store.clear(); Dispatchers.resetMain() }
     }
     @Test fun expiredDeadlinesEndLoadingWithAnActionableErrorOnEveryCall() = runTest {
@@ -176,16 +167,7 @@ class AccessViewModelTest {
                 kotlinx.coroutines.withTimeout(timeout) { kotlinx.coroutines.awaitCancellation() }
         }
         try {
-            val request = AccessViewModel(context, { server }, "token", expiring)
-            store.put("request", request)
-            advanceUntilIdle()
-            assertFalse(request.ui.value.loading)
-            assertTrue(request.ui.value.error)
-            request.confirm(ConsentChoice.REFUSE)
-            advanceUntilIdle()
-            assertTrue(request.ui.value.error)
-            assertFalse(request.ui.value.finished)
-            val list = AccessViewModel(context, { server }, null, expiring)
+            val list = AccessViewModel(context, { server }, expiring)
             store.put("list", list)
             advanceUntilIdle()
             list.revoke(AccessRow(10001, emptyList()))
@@ -217,7 +199,7 @@ class AccessViewModelTest {
             }
         }
         try {
-            val model = AccessViewModel(context, { server }, null, direct)
+            val model = AccessViewModel(context, { server }, direct)
             store.put("access", model)
             advanceUntilIdle()
             model.revoke(model.ui.value.rows.single())
@@ -230,155 +212,6 @@ class AccessViewModelTest {
             assertEquals(1, reads)
             assertTrue(model.ui.value.rows.isEmpty())
             assertFalse(model.ui.value.error)
-        } finally { store.clear(); Dispatchers.resetMain() }
-    }
-
-    @Test fun backCanLeaveAnUnavailablePermissionRequest() = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val store = ViewModelStore()
-        try {
-            val model = AccessViewModel(ApplicationProvider.getApplicationContext(), { null }, "pending", direct)
-            store.put("access", model)
-            advanceUntilIdle()
-            assertTrue(model.ui.value.error)
-            model.back()
-            advanceUntilIdle()
-            assertTrue(model.ui.value.finished)
-        } finally { store.clear(); Dispatchers.resetMain() }
-    }
-
-    @Test fun backLeavesARequestAtOnceAndDismissesItOnceUnlessItsScreenIsFinished() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-        class Case(
-            val name: String,
-            val dismissals: Int = 1,
-            val loading: Boolean = false,
-            val unreadable: Boolean = false,
-            val answer: (() -> ConsentOutcome)? = null,
-        )
-        val cases = listOf(
-            Case("loading", loading = true),
-            Case("undecided"),
-            Case("load failed", unreadable = true),
-            Case("answer failed", answer = { error("Connection lost") }),
-            Case("already refused", dismissals = 0, answer = { ConsentOutcome.ACCEPTED }),
-        )
-        val stores = mutableListOf<ViewModelStore>()
-        try {
-            for (case in cases) {
-                var dismissals = 0
-                val server = object : TestServerStub() {
-                    override fun getRequest(token: String) = android.os.Bundle().apply {
-                        check(!case.unreadable) { "Identity changed" }
-                        putInt("uid", 10001)
-                        putStringArrayList("packages", arrayListOf("client"))
-                    }
-                    override fun chooseAccess(token: String, choice: Int): Int {
-                        assertEquals(case.name, "pending", token)
-                        if (choice != ConsentChoice.DISMISS.wire) return requireNotNull(case.answer)().wire
-                        dismissals++
-                        error("Server error")
-                    }
-                }
-                var held = case.loading
-                val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
-                val io = object : BoundedIo() {
-                    override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T =
-                        kotlinx.coroutines.withTimeout(timeout) {
-                            if (held) gate.await()
-                            block()
-                        }
-                }
-                val store = ViewModelStore().also { stores += it }
-                val model = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "pending", io)
-                store.put("access", model)
-                runCurrent()
-                assertEquals(case.name, case.loading, model.ui.value.loading)
-                if (case.answer != null) model.confirm(ConsentChoice.REFUSE)
-                runCurrent()
-                val failure = model.ui.value.requestFailure
-                held = true
-                model.back()
-                assertTrue(case.name, model.ui.value.finished)
-                model.back()
-                store.clear()
-                gate.complete(Unit)
-                advanceUntilIdle()
-                assertEquals(case.name, case.dismissals, dismissals)
-                assertEquals(case.name, failure, model.ui.value.requestFailure)
-            }
-        } finally { stores.forEach { it.clear() }; Dispatchers.resetMain() }
-    }
-
-    @Test fun backWaitsForAnAnswerInFlightAndKeepsItsOutcome() = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val stores = mutableListOf<ViewModelStore>()
-        try {
-            for ((outcome, failure) in listOf(
-                ConsentOutcome.ACCEPTED to null,
-                ConsentOutcome.EXPIRED to RequestFailure.EXPIRED,
-            )) {
-                val sent = mutableListOf<ConsentChoice>()
-                val server = object : TestServerStub() {
-                    override fun getRequest(token: String) = android.os.Bundle().apply {
-                        putInt("uid", 10001)
-                        putStringArrayList("packages", arrayListOf("client"))
-                    }
-                    override fun chooseAccess(token: String, choice: Int): Int {
-                        sent += ConsentChoice.fromWire(choice)
-                        return outcome.wire
-                    }
-                }
-                val reply = kotlinx.coroutines.CompletableDeferred<Unit>()
-                val io = object : BoundedIo() {
-                    override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T =
-                        kotlinx.coroutines.withTimeout(timeout) { block().also { if (sent.isNotEmpty()) reply.await() } }
-                }
-                val model = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "pending", io)
-                stores += ViewModelStore().apply { put("access", model) }
-                runCurrent()
-                model.confirm(ConsentChoice.REFUSE)
-                runCurrent()
-                model.back()
-                runCurrent()
-                assertEquals("$outcome", false to listOf(ConsentChoice.REFUSE), model.ui.value.finished to sent)
-                reply.complete(Unit)
-                advanceUntilIdle()
-                assertEquals("$outcome", failure, model.ui.value.requestFailure)
-                assertEquals("$outcome", failure == null, model.ui.value.finished)
-                assertEquals("$outcome", listOf(ConsentChoice.REFUSE), sent)
-            }
-        } finally { stores.forEach { it.clear() }; Dispatchers.resetMain() }
-    }
-
-    @Test fun durationBackRestoresTheFirstScreenAndBackThereDismissesWithoutRefusal() = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val store = ViewModelStore()
-        val sent = mutableListOf<ConsentChoice>()
-        val server = object : TestServerStub() {
-            override fun getRequest(token: String) = android.os.Bundle().apply {
-                putInt("uid", 10001)
-                putStringArrayList("packages", arrayListOf("client"))
-            }
-            override fun chooseAccess(token: String, choice: Int): Int {
-                assertEquals("pending", token)
-                sent += ConsentChoice.fromWire(choice)
-                return ConsentOutcome.ACCEPTED.wire
-            }
-        }
-        try {
-            val model = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "pending", direct)
-            store.put("access", model)
-            advanceUntilIdle()
-            model.chooseDuration()
-            assertEquals(RequestStep.DURATION, model.ui.value.step)
-            model.back()
-            assertEquals("access-choose-duration", model.ui.value.presentation.focus)
-            assertTrue(sent.isEmpty())
-            model.back()
-            advanceUntilIdle()
-            assertEquals(listOf(ConsentChoice.DISMISS), sent)
-            assertTrue(model.ui.value.finished)
         } finally { store.clear(); Dispatchers.resetMain() }
     }
 
@@ -399,7 +232,7 @@ class AccessViewModelTest {
         }
         try {
             val model = AccessViewModel(
-                ApplicationProvider.getApplicationContext(), { server }, null, direct, accessRevisions = revision,
+                ApplicationProvider.getApplicationContext(), { server }, direct, accessRevisions = revision,
             )
             store.put("access", model)
             advanceUntilIdle()
@@ -420,71 +253,6 @@ class AccessViewModelTest {
             revision.value++
             advanceUntilIdle()
             assertEquals("access-back", model.ui.value.presentation.focus)
-        } finally { store.clear(); Dispatchers.resetMain() }
-    }
-
-    @Test fun expiryWhileChoosingRemovesEveryAuthorizingControl() = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val store = ViewModelStore()
-        val ended = kotlinx.coroutines.flow.MutableSharedFlow<ConsentEnd>()
-        val server = object : TestServerStub() {
-            override fun getRequest(token: String) = android.os.Bundle().apply {
-                putInt("uid", 10001)
-                putStringArrayList("packages", arrayListOf("client"))
-            }
-            override fun chooseAccess(token: String, choice: Int): Int = error("Expired request tried to consent")
-        }
-        try {
-            val model = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "pending", direct, ended)
-            store.put("access", model)
-            advanceUntilIdle()
-            model.chooseDuration()
-            ended.emit(ConsentEnd("other", ConsentOutcome.EXPIRED))
-            runCurrent()
-            assertEquals(RequestStep.DURATION, model.ui.value.step)
-            ended.emit(ConsentEnd("pending", ConsentOutcome.EXPIRED))
-            runCurrent()
-            model.confirm(ConsentChoice.PERMANENT)
-            advanceUntilIdle()
-            assertEquals(RequestFailure.EXPIRED, model.ui.value.requestFailure)
-            assertEquals(listOf("access-close"), model.ui.value.presentation.controls.map { it.id })
-        } finally { store.clear(); Dispatchers.resetMain() }
-    }
-
-    @Test fun verificationLossDuringConfirmationUsesRecoveryInsteadOfExpiry() = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val store = ViewModelStore()
-        val ended = kotlinx.coroutines.flow.MutableSharedFlow<ConsentEnd>()
-        val server = object : TestServerStub() {
-            override fun getRequest(token: String) = android.os.Bundle().apply {
-                if (token == "before-subscription") putInt("outcome", ConsentOutcome.OWNER_UNVERIFIED.wire)
-                else {
-                    putInt("uid", 10001)
-                    putStringArrayList("packages", arrayListOf("client"))
-                }
-            }
-            override fun chooseAccess(token: String, choice: Int) = ConsentOutcome.OWNER_UNVERIFIED.wire
-        }
-        try {
-            val choosing = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "confirmation", direct, ended)
-            val watching = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "observation", direct, ended)
-            val reopening = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "before-subscription", direct, ended)
-            store.put("choosing", choosing)
-            store.put("watching", watching)
-            store.put("reopening", reopening)
-            advanceUntilIdle()
-            assertEquals(RequestFailure.OWNER_UNVERIFIED, reopening.ui.value.requestFailure)
-            assertEquals("access-close", reopening.ui.value.presentation.focus)
-            choosing.chooseDuration()
-            choosing.confirm(ConsentChoice.CONNECTION)
-            advanceUntilIdle()
-            assertEquals(RequestFailure.CONNECTION_UNAVAILABLE, choosing.ui.value.requestFailure)
-            assertEquals("access-close", choosing.ui.value.presentation.focus)
-            assertNull(watching.ui.value.requestFailure)
-            ended.emit(ConsentEnd("observation", ConsentOutcome.OWNER_UNVERIFIED))
-            advanceUntilIdle()
-            assertEquals(RequestFailure.OWNER_UNVERIFIED, watching.ui.value.requestFailure)
-            assertEquals(listOf("access-close"), watching.ui.value.presentation.controls.map { it.id })
         } finally { store.clear(); Dispatchers.resetMain() }
     }
 }

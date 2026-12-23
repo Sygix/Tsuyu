@@ -24,9 +24,9 @@ class LocalizedRenderingTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun anErrorStateAndALabelQuotedInFrenchInTheSpecsRenderInGerman() {
-        val state = mutableStateOf(AccessUi(loading = false, permission = true))
-        compose.setContent { AccessScreen(state.value, {}, {}, {}, {}) }
-        compose.onNodeWithTag("access-deny").assertIsFocused().assertTextEquals("Ablehnen")
+        val state = mutableStateOf(AccessUi(loading = false))
+        compose.setContent { AccessScreen(state.value, {}, {}, {}) }
+        compose.onNodeWithTag("access-back").assertIsFocused().assertTextEquals("Zur Startseite")
         compose.runOnIdle { state.value = AccessUi(loading = false, error = true) }
         compose.onNodeWithTag("access-body").assertTextEquals("Die Anfrage ist abgelaufen oder der Dienst ist nicht verfügbar. Öffne Tsuyu, prüfe den Dienst und versuche es erneut. Ein unvollständiger Entzug muss wiederholt werden.")
         compose.onNodeWithTag("access-retry").assertTextEquals("Erneut versuchen")

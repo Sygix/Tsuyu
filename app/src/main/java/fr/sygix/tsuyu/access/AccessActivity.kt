@@ -16,8 +16,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.sygix.tsuyu.tsuyuViewModel
 
 class AccessActivity : LocalizedActivity() {
-    private lateinit var model: AccessViewModel
-    override fun onLanguageGateBack() { model.back() }
+    private var back: () -> Unit = ::finish
+    private var resumed: () -> Unit = {}
+    override fun onLanguageGateBack() = back()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -25,24 +26,43 @@ class AccessActivity : LocalizedActivity() {
             catch (denied: SecurityException) { android.util.Log.w("Tsuyu", "Overlay hiding unavailable on this firmware", denied) }
         }
         val token = intent.getStringExtra("request")
-        model = tsuyuViewModel { graph ->
+        if (token == null) showList() else showRequest(token)
+    }
+
+    private fun showRequest(token: String) {
+        val model = tsuyuViewModel { graph ->
+            ConsentViewModel(
+                applicationContext.packageManager, { graph.broker.server.value }, token, graph.screenIo(),
+                ended = graph.requestEnded, serverUpdates = graph.broker.server,
+            )
+        }
+        back = model::back
+        lifecycleScope.launch { model.ui.first { it == ConsentUi.Finished }; finish() }
+        setLocalizedContent {
+            ConsentScreen(model.ui.collectAsStateWithLifecycle().value, model::choose, model::back)
+        }
+    }
+
+    private fun showList() {
+        val model = tsuyuViewModel { graph ->
             AccessViewModel(
-                applicationContext, { graph.broker.server.value }, token, graph.screenIo(),
-                ended = graph.requestEnded, accessRevisions = graph.accessRevision, serverUpdates = graph.broker.server,
+                applicationContext, { graph.broker.server.value }, graph.screenIo(),
+                accessRevisions = graph.accessRevision, serverUpdates = graph.broker.server,
                 fromDiagnostics = intent.getBooleanExtra(FROM_DIAGNOSTICS, false),
             )
         }
+        back = model::back
+        resumed = model::resumed
         lifecycleScope.launch { model.ui.first { it.finished }; finish() }
         setLocalizedContent {
-            val ui = model.ui.collectAsStateWithLifecycle().value
-            val back = model::back
-            BackHandler { back() }
-            AccessScreen(ui, model::confirm, model::revoke, model::refresh, back, model::reset, model::focused, model::chooseDuration)
+            BackHandler(onBack = model::back)
+            AccessScreen(model.ui.collectAsStateWithLifecycle().value, model::revoke, model::refresh, model::back, model::reset, model::focused)
         }
     }
+
     override fun onResume() {
         super.onResume()
-        model.resumed()
+        resumed()
     }
 
     companion object { internal const val FROM_DIAGNOSTICS = "fromDiagnostics" }

@@ -6,30 +6,23 @@
 package fr.sygix.tsuyu.access
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.content.pm.PackageManager
 import android.util.Log
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.sygix.tsuyu.ipc.ConsentChoice
-import fr.sygix.tsuyu.ipc.ConsentEnd
-import fr.sygix.tsuyu.ipc.ConsentOutcome
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.tryCall
 import fr.sygix.tsuyu.ui.FocusPolicy
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-data class AccessApp(val name: String, val icon: Bitmap)
 data class AccessRow(
     val uid: Int,
     val apps: List<AccessApp>,
@@ -39,21 +32,15 @@ data class AccessRow(
     val actionToken: String = "",
 )
 
-enum class RequestStep { INITIAL, DURATION, RETURNED }
-enum class RequestFailure { UNAVAILABLE, EXPIRED, CONNECTION_UNAVAILABLE, OWNER_UNVERIFIED }
-
 data class AccessUi(
     val loading: Boolean = true,
     val rows: List<AccessRow> = emptyList(),
     val error: Boolean = false,
     val finished: Boolean = false,
     val focus: Int? = null,
-    val permission: Boolean = false,
     val retryRevoke: AccessRow? = null,
     val deliveryFailures: List<AccessApp> = emptyList(),
     val resetFailed: Int? = null,
-    val step: RequestStep = RequestStep.INITIAL,
-    val requestFailure: RequestFailure? = null,
     val returnFocused: Boolean = false,
     val unverifiedConnections: List<String> = emptyList(),
 ) {
@@ -63,9 +50,7 @@ data class AccessUi(
 class AccessViewModel(
     private val context: Context,
     private val server: () -> ITsuyuServer?,
-    private val token: String?,
     private val io: BoundedIo,
-    ended: Flow<ConsentEnd> = emptyFlow(),
     accessRevisions: Flow<Long> = emptyFlow(),
     serverUpdates: Flow<ITsuyuServer?> = emptyFlow(),
     private val fromDiagnostics: Boolean = false,
@@ -74,19 +59,17 @@ class AccessViewModel(
         val rows: List<AccessRow>,
         val deliveryFailures: List<AccessApp>,
         val unverifiedConnections: List<String>,
-        val requestFailure: RequestFailure? = null,
     )
 
-    private val mutable = MutableStateFlow(AccessUi(permission = token != null))
+    private val mutable = MutableStateFlow(AccessUi())
     private var revocation: Job? = null
-    private var confirmation: Job? = null
     private var shown = false
     private var reloading: Job? = null
     private var reloadPending = false
     val ui = mutable.asStateFlow()
     fun resumed() {
         val current = mutable.value
-        if (token == null && shown && !current.loading && !current.error) reload()
+        if (shown && !current.loading && !current.error) reload()
         shown = true
     }
     fun focused(uid: Int?) {
@@ -116,44 +99,13 @@ class AccessViewModel(
         }
     }
 
-    fun chooseDuration() {
-        val current = mutable.value
-        if (token != null && !current.loading && !current.error && !current.finished && confirmation?.isActive != true) {
-            mutable.value = current.copy(step = RequestStep.DURATION)
-        }
-    }
-
     fun back() {
-        val current = mutable.value
-        if (current.finished) return
-        when {
-            token == null -> mutable.value = current.copy(finished = true)
-            !current.error && current.step == RequestStep.DURATION -> mutable.value = current.copy(step = RequestStep.RETURNED)
-            current.error || confirmation?.isActive != true -> dismiss(token)
-        }
-    }
-
-    private fun dismiss(token: String) {
-        viewModelScope.launch {
-            withContext(NonCancellable) {
-                bounded(CONFIRM_TIMEOUT_MS, "Dismissal failed") { server()?.chooseAccess(token, ConsentChoice.DISMISS.wire) }
-            }
-        }
         mutable.value = mutable.value.copy(finished = true)
     }
 
     init {
-        viewModelScope.launch {
-            ended.collect { if (it.token == token) failRequest(failureFor(it.outcome)) }
-        }
-        if (token == null) {
-            viewModelScope.launch { accessRevisions.drop(1).collect { reload() } }
-        }
-        viewModelScope.launch {
-            serverUpdates.drop(1).collect {
-                if (token == null) reload() else failRequest(RequestFailure.UNAVAILABLE)
-            }
-        }
+        viewModelScope.launch { accessRevisions.drop(1).collect { reload() } }
+        viewModelScope.launch { serverUpdates.drop(1).collect { reload() } }
         refresh()
     }
 
@@ -163,13 +115,9 @@ class AccessViewModel(
         reloading = viewModelScope.launch {
             mutable.value = mutable.value.copy(loading = true, error = false, resetFailed = null)
             bounded(LOOKUP_TIMEOUT_MS, "Access lookup failed") { load() }.onSuccess { snapshot ->
-                if (!mutable.value.finished && mutable.value.requestFailure == null) {
-                    val failure = snapshot.requestFailure
-                    if (failure != null) failRequest(failure) else applySnapshot(snapshot)
-                }
+                if (!mutable.value.finished) applySnapshot(snapshot)
             }.onFailure {
-                if (token != null) failRequest(RequestFailure.UNAVAILABLE)
-                else if (!mutable.value.finished) mutable.value = mutable.value.copy(loading = false, error = true)
+                if (!mutable.value.finished) mutable.value = mutable.value.copy(loading = false, error = true)
             }
             reloadIfPending()
         }
@@ -205,28 +153,20 @@ class AccessViewModel(
 
     private fun load(): Snapshot {
         val service = server() ?: error("Start Tsuyu first")
-        val bundle = when {
-            token != null -> service.getRequest(token)
-            fromDiagnostics -> service.accessForDiagnosticsRecovery
-            else -> service.access
-        }
-        if (token != null && bundle.containsKey("outcome")) {
-            return Snapshot(emptyList(), emptyList(), emptyList(), failureFor(ConsentOutcome.fromWire(bundle.getInt("outcome"))))
-        }
-        val uids = if (token == null) bundle.getIntArray("uids") ?: intArrayOf() else intArrayOf(bundle.getInt("uid"))
+        val bundle = if (fromDiagnostics) service.accessForDiagnosticsRecovery else service.access
+        val uids = bundle.getIntArray("uids") ?: intArrayOf()
         val pending = bundle.getIntArray("cleanupPending") ?: intArrayOf()
         val refused = bundle.getIntArray("refused") ?: intArrayOf()
         val rows = uids.map { uid ->
-            val key = if (token == null) uid.toString() else "packages"
-            val names = requireNotNull(bundle.getStringArrayList(key))
+            val names = requireNotNull(bundle.getStringArrayList(uid.toString()))
             AccessRow(
-                uid, names.map(::app), uid in pending, uid in refused && uid !in pending,
+                uid, names.map(context.packageManager::accessApp), uid in pending, uid in refused && uid !in pending,
                 ConsentChoice.fromWire(bundle.getInt("choice-$uid", ConsentChoice.PERMANENT.wire)),
                 bundle.getString("action-$uid").orEmpty(),
             )
         }.sortedWith(compareBy<AccessRow> { it.refused }.thenBy { row -> row.apps.joinToString { it.name }.lowercase() })
         return Snapshot(
-            rows, bundle.getStringArrayList("deliveryFailures").orEmpty().map(::app),
+            rows, bundle.getStringArrayList("deliveryFailures").orEmpty().map(context.packageManager::accessApp),
             bundle.getStringArrayList("unverifiedConnections").orEmpty().map {
                 context.packageManager.getApplicationLabelForAccess(it)
             },
@@ -237,50 +177,6 @@ class AccessViewModel(
         getApplicationLabel(getApplicationInfo(name, 0)).toString()
     } catch (missing: PackageManager.NameNotFoundException) {
         name
-    }
-
-    private fun app(name: String): AccessApp {
-        val manager = context.packageManager
-        return try {
-            val info = manager.getApplicationInfo(name, 0)
-            AccessApp(info.loadLabel(manager).toString(), info.loadIcon(manager).toBitmap(64, 64))
-        } catch (missing: PackageManager.NameNotFoundException) {
-            AccessApp(name, manager.defaultActivityIcon.toBitmap(64, 64))
-        }
-    }
-
-    fun confirm(choice: ConsentChoice) {
-        if (confirmation?.isActive == true) return
-        val current = mutable.value
-        if (token == null || current.finished || current.error ||
-            (choice.grantsAccess && current.step != RequestStep.DURATION)) return
-        confirmation = viewModelScope.launch {
-            bounded(CONFIRM_TIMEOUT_MS, "Confirmation failed") {
-                ConsentOutcome.fromWire(requireNotNull(server()).chooseAccess(token, choice.wire))
-            }.onSuccess { outcome ->
-                if (outcome == ConsentOutcome.ACCEPTED) {
-                    mutable.value = mutable.value.copy(finished = true)
-                } else {
-                    failRequest(failureFor(outcome, choice))
-                }
-            }.onFailure { failRequest(RequestFailure.UNAVAILABLE) }
-        }
-    }
-
-    private fun failureFor(outcome: ConsentOutcome, choice: ConsentChoice? = null): RequestFailure = when (outcome) {
-        ConsentOutcome.EXPIRED -> RequestFailure.EXPIRED
-        ConsentOutcome.OWNER_UNVERIFIED -> if (choice == ConsentChoice.CONNECTION) {
-            RequestFailure.CONNECTION_UNAVAILABLE
-        } else RequestFailure.OWNER_UNVERIFIED
-        else -> RequestFailure.UNAVAILABLE
-    }
-
-    private fun failRequest(failure: RequestFailure) {
-        val current = mutable.value
-        if (!current.finished && (current.requestFailure == null ||
-                current.requestFailure == RequestFailure.EXPIRED && failure == RequestFailure.OWNER_UNVERIFIED)) {
-            mutable.value = current.copy(loading = false, error = true, requestFailure = failure)
-        }
     }
 
     fun revoke(row: AccessRow) {
@@ -330,7 +226,6 @@ class AccessViewModel(
     companion object {
         private const val RESET_TIMEOUT_MS = 10_000L
         private const val LOOKUP_TIMEOUT_MS = 10_000L
-        private const val CONFIRM_TIMEOUT_MS = 5_000L
         private const val REVOKE_TIMEOUT_MS = 60_000L
     }
 }

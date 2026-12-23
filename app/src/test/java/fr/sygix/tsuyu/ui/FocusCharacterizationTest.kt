@@ -111,7 +111,7 @@ class FocusCharacterizationTest {
                     uids.forEach { putStringArrayList(it.toString(), arrayListOf("client.$it")) }
                 }
             }
-            val model = AccessViewModel(ApplicationProvider.getApplicationContext<Context>(), { server }, null, direct)
+            val model = AccessViewModel(ApplicationProvider.getApplicationContext<Context>(), { server }, direct)
             store.put("access", model)
             advanceUntilIdle()
             assertEquals(before, model.ui.value.rows.map { it.uid })
