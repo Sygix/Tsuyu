@@ -60,6 +60,7 @@ Any other assumption about the device must be checked on the TV before it is spe
   - Actions, extras and permissions requested by clients are part of the API, so they are reused as is.
   - Tsuyu *declares* no `moe.shizuku.manager.permission.*` permission (see Licenses).
 - **Accepted limit:** an app that checks for the `moe.shizuku.privileged.api` package reports Shizuku as missing.
+- **Client side:** `docs/developers.md` tells app developers and their agents how to use Tsuyu. Update it with any change they can observe.
 
 ## Specification workflow (OpenSpec)
 - **Before any work:**
