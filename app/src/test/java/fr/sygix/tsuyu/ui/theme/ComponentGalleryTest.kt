@@ -12,16 +12,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.DrawerValue
+import androidx.tv.material3.rememberDrawerState
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.ui.capture
 import java.io.File
@@ -39,16 +47,21 @@ import org.robolectric.annotation.GraphicsMode
 class ComponentGalleryTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun show(name: String, focus: String, content: @Composable () -> Unit) {
-        compose.setContent { TsuyuTheme { Box(Modifier.fillMaxSize().background(TsuyuColors.background)) { content() } } }
+    private fun show(name: String, focus: String, fontScale: Float = 1f, content: @Composable () -> Unit) {
+        compose.setContent { CompositionLocalProvider(LocalDensity provides Density(2f, fontScale)) { TsuyuTheme { Box(Modifier.fillMaxSize().background(TsuyuColors.background)) { content() } } } }
         compose.onNodeWithText(focus).requestFocus()
         compose.waitForIdle()
         compose.capture(name)
         assertTrue(File("build/captures/$name.png").length() > 0)
     }
 
-    @Test fun home() = show("gallery-home", "Découvrir plus d’applications") {
-        Column(Modifier.padding(horizontal = 48.dp, vertical = 27.dp), Arrangement.spacedBy(12.dp)) {
+    @Test fun home() = show("gallery-home", "Découvrir plus d’applications") { Home() }
+
+    @Test fun homeWithLargeText() = show("gallery-home-130", "Au démarrage", 1.3f) { Home() }
+
+    @Composable
+    private fun Home() {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 48.dp, vertical = 27.dp), Arrangement.spacedBy(12.dp)) {
             StatusHero("Tsuyu veille sur votre TV", message = "Vos applications ont l’accès dont elles ont besoin.", large = true, art = { HomeMascot() })
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Column(Modifier.width(520.dp), Arrangement.spacedBy(12.dp)) {
@@ -56,15 +69,15 @@ class ComponentGalleryTest {
                         ActionButton("Tout voir", {}, variant = ActionVariant.Text, icon = R.drawable.ic_arrow_forward)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        AppCard("SygixOs", "Toujours autorisée", {}, Tone.Primary, Modifier.size(160.dp, 107.dp))
-                        AppCard("Remote+", "Refusée", {}, Tone.Peach, Modifier.size(160.dp, 107.dp), Severity.Attention)
-                        AppCard("Launcher", "Toujours autorisée", {}, Tone.Sun, Modifier.size(160.dp, 107.dp))
+                        AppCard("SygixOs", "Toujours autorisée", {}, Tone.Primary, Modifier.width(160.dp).heightIn(min = 107.dp))
+                        AppCard("Remote+", "Refusée", {}, Tone.Peach, Modifier.width(160.dp).heightIn(min = 107.dp), Severity.Attention)
+                        AppCard("Launcher", "Jusqu’à la déconnexion", {}, Tone.Sun, Modifier.width(160.dp).heightIn(min = 107.dp))
                     }
-                    DiscoverBanner("Découvrir plus d’applications", "8 applications compatibles avec Tsuyu", {}, Modifier.size(520.dp, 100.dp))
+                    DiscoverBanner("Découvrir plus d’applications", "8 applications compatibles avec Tsuyu", {}, Modifier.width(520.dp).heightIn(min = 107.dp))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Tile("Au démarrage", "Activé", {}, R.drawable.ic_restart_alt, Tone.Sun, Modifier.size(156.dp, 107.dp))
-                    Tile("Langue", "Français", {}, R.drawable.ic_translate, Tone.Mint, Modifier.size(156.dp, 107.dp))
+                    Tile("Au démarrage", "Activé", {}, R.drawable.ic_restart_alt, Tone.Sun, Modifier.width(156.dp).heightIn(min = 107.dp))
+                    Tile("Langue", "Français", {}, R.drawable.ic_translate, Tone.Mint, Modifier.width(156.dp).heightIn(min = 107.dp))
                 }
                 RoundIconButton(R.drawable.ic_help, "Aide", {})
             }
@@ -99,6 +112,17 @@ class ComponentGalleryTest {
                     }
                 }
                 HintBar(listOf(Hint(HintKey.Left, "Menu"), Hint(HintKey.Vertical, "Parcourir"), Hint(HintKey.Back, "Retour aux paramètres")))
+            }
+        }
+    }
+
+    @Test fun openRail() {
+        val rail = listOf(RailEntry(1, "Accueil", R.drawable.ic_home), RailEntry(2, "Applications", R.drawable.ic_apps))
+        show("gallery-rail", "Applications") {
+            Rail(rail, 2, {}, state = rememberDrawerState(DrawerValue.Open)) {
+                ScreenMessage("Aucune application n’a demandé l’accès.", Modifier.fillMaxSize().padding(start = 112.dp)) {
+                    ActionButton("Découvrir", {}, icon = R.drawable.ic_explore)
+                }
             }
         }
     }

@@ -13,8 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -22,6 +24,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -37,13 +40,13 @@ private val ShadowOffset = 8.dp
 private const val SHADOW_ALPHA = 0.45f
 
 @Composable
-fun Modifier.tsuyuFocus(interactionSource: InteractionSource, shape: Shape, shadowColor: Color = Color.Black): Modifier {
+fun Modifier.tsuyuFocus(interactionSource: InteractionSource, shape: Shape, shadowColor: Color = Color.Black, enabled: Boolean = true): Modifier {
     val focused by interactionSource.collectIsFocusedAsState()
     val visibility = animateFloatAsState(if (focused) 1f else 0f, TsuyuMotion.focus(), label = "focus")
-    return semantics { this[FocusOutline] = visibility.value }.drawWithCache {
+    return focusProperties { canFocus = enabled }.semantics { this[FocusOutline] = visibility.value }.drawWithCache {
         val width = OutlineWidth.toPx()
         val outline = shape.createOutline(size, layoutDirection, this)
-        val surface = Path().apply { addOutline(outline) }.asAndroidPath()
+        val surface = Path().apply { addOutline(outline) }
         val ring = Path().apply { addOutline(outline.grownBy(width / 2)) }
         val stroke = Stroke(width)
         val shadow = Paint().apply { color = Color.Transparent.toArgb() }
@@ -51,7 +54,9 @@ fun Modifier.tsuyuFocus(interactionSource: InteractionSource, shape: Shape, shad
             val alpha = visibility.value
             if (alpha > 0f) {
                 shadow.setShadowLayer(ShadowRadius.toPx(), 0f, ShadowOffset.toPx(), shadowColor.copy(alpha = SHADOW_ALPHA * alpha).toArgb())
-                drawIntoCanvas { it.nativeCanvas.drawPath(surface, shadow) }
+                clipPath(surface, ClipOp.Difference) {
+                    drawIntoCanvas { it.nativeCanvas.drawPath(surface.asAndroidPath(), shadow) }
+                }
             }
             drawContent()
             if (alpha > 0f) drawPath(ring, TsuyuColors.focus, alpha, stroke)

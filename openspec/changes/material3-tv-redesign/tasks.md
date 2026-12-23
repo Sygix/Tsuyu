@@ -13,21 +13,21 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 1. Theme tokens and components
 
-- [ ] 1.1 Put the tokens of design.md §1 in `ui/theme` and bundle Figtree with its OFL text in `NOTICE`. Done when:
+- [x] 1.1 Put the tokens of design.md §1 in `ui/theme` and bundle Figtree with its OFL text in `NOTICE`. Done when:
   - a `grep` in the PR shows no colour or text-size literal outside `ui/theme`;
   - unit tests assert role values against DS.1 and DS.3;
   - a test asserts that only the Supporting style is below 16 sp and that it is at least 12 sp, and a `grep` in the PR shows it only in secondary aids;
   - a pure test maps each state to its status colour;
   - existing screens still pass their tests.
-- [ ] 1.2 Implement `tsuyuFocus` and extend `FocusPolicy.neighbour` as design.md §2 states. Done when:
+- [x] 1.2 Implement `tsuyuFocus` and extend `FocusPolicy.neighbour` as design.md §2 states. Done when:
   - a component test shows that a focused element's bounds and colours equal its resting ones and that only one element carries the outline;
   - pure tests cover the next row → previous row → active chip → rail fallback, a static list without `before`, and an unknown key against a known key with no neighbour left.
-- [ ] 1.3 Implement the components of design.md §3 on the tv-material bases listed there, with Material Symbols vector drawables. Done when:
+- [x] 1.3 Implement the components of design.md §3 on the tv-material bases listed there, with Material Symbols vector drawables. Done when:
   - component tests cover resting, focused and unavailable states of each `ActionButton` variant and `ActionTile`, and the grid's spatial navigation without wrap;
   - tests show that `StatusHero` refuses the `Error` tone, that `StatusLine` colours only its line, and that `QrImage` encodes off the main thread;
   - `NOTICE` lists Material Symbols (Apache-2.0);
   - every new Kotlin file has the AGPL header.
-- [ ] 1.4 Add the motion tokens of design.md §9 and use them for the focus outline and the status transitions. Done when:
+- [x] 1.4 Add the motion tokens of design.md §9 and use them for the focus outline and the status transitions. Done when:
   - a `grep` in the PR shows no duration or easing literal outside `ui/theme`;
   - a component test shows that focus moves on the same key press while the outline is still fading;
   - a test with the animator scale at 0 shows the final state in the first frame.

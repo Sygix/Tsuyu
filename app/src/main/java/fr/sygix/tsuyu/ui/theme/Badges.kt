@@ -57,7 +57,7 @@ enum class MascotSize(val box: Dp) { Credit(38.dp), Rail(38.dp), Centre(150.dp),
 
 @Composable
 fun MascotBadge(modifier: Modifier = Modifier, size: MascotSize = MascotSize.Centre, dimmed: Boolean = false) {
-    val art = ImageBitmap.imageResource(R.drawable.mascot)
+    val art = ImageBitmap.imageResource(if (size.box <= MascotSize.Rail.box) R.drawable.mascot_small else R.drawable.mascot)
     Canvas(modifier.requiredSize(size.box).testTag("mascot")) {
         val side = this.size.width.roundToInt()
         drawImage(

@@ -10,13 +10,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -27,8 +27,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -70,7 +72,7 @@ fun ActionButton(
     val text = variant == ActionVariant.Text
     Button(
         onClick, modifier.testTag("action-button").heightIn(min = if (text) 36.dp else 56.dp)
-            .tsuyuFocus(source, TsuyuShapes.pill, if (variant == ActionVariant.Hero) TsuyuColors.primary else Color.Black),
+            .tsuyuFocus(source, TsuyuShapes.pill, if (variant == ActionVariant.Hero) TsuyuColors.primary else Color.Black, enabled),
         enabled = enabled,
         shape = ButtonDefaults.shape(TsuyuShapes.pill),
         colors = ButtonDefaults.colors(
@@ -79,7 +81,7 @@ fun ActionButton(
         scale = ButtonDefaults.scale(focusedScale = 1f, pressedScale = 1f),
         border = ButtonDefaults.border(Border.None, Border.None, Border.None, Border.None, Border.None),
         glow = ButtonDefaults.glow(Glow.None, Glow.None, Glow.None),
-        contentPadding = if (text) PaddingValues(horizontal = 12.dp, vertical = 6.dp) else PaddingValues(13.5.dp, 9.5.dp, 14.dp, 9.5.dp),
+        contentPadding = if (text) PaddingValues(horizontal = 8.dp, vertical = 6.dp) else PaddingValues(13.5.dp, 9.5.dp, 14.dp, 9.5.dp),
         interactionSource = source,
     ) {
         if (icon != null) {
@@ -88,10 +90,9 @@ fun ActionButton(
             }
             Spacer(Modifier.width(10.dp))
         }
-        Text(
-            label, Modifier.weight(1f, fill = false),
-            style = TsuyuType.bodyL.copy(fontWeight = if (variant == ActionVariant.Hero) FontWeight.SemiBold else FontWeight.Medium),
-        )
+        Box(Modifier.weight(1f, fill = false).heightIn(min = if (text) 18.dp else BadgeSize.Action.box), Alignment.CenterStart) {
+            Text(label, style = TsuyuType.bodyL.copy(fontWeight = if (variant == ActionVariant.Hero) FontWeight.SemiBold else FontWeight.Medium))
+        }
     }
 }
 
@@ -101,7 +102,7 @@ fun RoundIconButton(@DrawableRes icon: Int, description: String, onClick: () -> 
     val container = TsuyuColors.surfaceHigh
     val content = TsuyuColors.primary
     IconButton(
-        onClick, modifier.testTag("icon-button").size(36.dp).tsuyuFocus(source, TsuyuShapes.pill),
+        onClick, modifier.testTag("icon-button").size(36.dp).tsuyuFocus(source, TsuyuShapes.pill, enabled = enabled),
         enabled = enabled,
         shape = IconButtonDefaults.shape(TsuyuShapes.pill),
         colors = IconButtonDefaults.colors(container, content, container, content, container, content, container, content),
@@ -123,9 +124,9 @@ fun ActionTile(
     enabled: Boolean = true,
 ) {
     val source = remember { MutableInteractionSource() }
-    PlainSurface(onClick, modifier.testTag("action-tile").tsuyuFocus(source, TsuyuShapes.card), enabled, TsuyuShapes.card, source) {
+    PlainSurface(onClick, modifier.testTag("action-tile"), enabled, TsuyuShapes.card, SolidColor(TsuyuColors.surfaceHigh), source) {
         Column(
-            Modifier.fillMaxSize().background(TsuyuColors.surfaceHigh).padding(16.dp),
+            Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             IconBadge(icon, tone, shape = TsuyuShapes.cookie9)
@@ -164,16 +165,18 @@ internal fun PlainSurface(
     modifier: Modifier,
     enabled: Boolean,
     shape: Shape,
+    fill: Brush,
     source: MutableInteractionSource,
-    content: @Composable () -> Unit,
+    content: @Composable BoxScope.() -> Unit,
 ) {
     val clear = Color.Transparent
     val text = TsuyuColors.text
     Surface(
-        onClick, modifier, enabled = enabled,
+        onClick, modifier.tsuyuFocus(source, shape, enabled = enabled).background(fill, shape, if (enabled) 1f else 0.6f), enabled = enabled,
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(clear, text, clear, text, clear, text, clear, text),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f),
         interactionSource = source,
-    ) { content() }
+        content = content,
+    )
 }

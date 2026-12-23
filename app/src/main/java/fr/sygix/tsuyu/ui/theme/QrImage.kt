@@ -17,10 +17,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.sygix.tsuyu.ui.rememberQrBitmap
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 @Composable
-fun QrImage(content: String, description: String, modifier: Modifier = Modifier, size: Dp = 180.dp) {
-    val bitmap = rememberQrBitmap(content, with(LocalDensity.current) { size.roundToPx() })
+fun QrImage(
+    content: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 180.dp,
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+) {
+    val bitmap = rememberQrBitmap(content, with(LocalDensity.current) { size.roundToPx() }, dispatcher)
     val frame = modifier.size(size).clip(TsuyuShapes.card)
     if (bitmap == null) Box(frame.background(TsuyuColors.surfaceHighest).testTag("qr-placeholder"))
     else Image(bitmap, description, frame.testTag("qr-image"))

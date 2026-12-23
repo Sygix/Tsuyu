@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -51,21 +50,24 @@ fun Tile(
     enabled: Boolean = true,
 ) {
     val source = remember { MutableInteractionSource() }
-    PlainSurface(onClick, modifier.testTag("tile").tsuyuFocus(source, TsuyuShapes.tile), enabled, TsuyuShapes.tile, source) {
+    PlainSurface(onClick, modifier.testTag("tile"), enabled, TsuyuShapes.tile, TsuyuGradients.tile(tone), source) {
         Column(
-            Modifier.fillMaxSize().background(TsuyuGradients.tile(tone)).padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             IconBadge(icon, tone)
             Text(label, Modifier.padding(top = 2.dp), tone.onContainer, style = TsuyuType.bodyM)
-            StateText(state, severity, tone.onContainer.copy(alpha = 0.85f))
+            StateText(state, severity, tone.onContainer)
         }
     }
 }
 
 @Composable
 private fun StateText(state: String, severity: Severity, color: Color) {
-    Text(state, color = severity.tone?.accent ?: color, style = TsuyuType.labelM)
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        severity.tone?.let { Icon(painterResource(severity.icon), null, Modifier.size(16.dp), it.accent) }
+        Text(state, color = color, style = TsuyuType.labelM)
+    }
 }
 
 @Composable
@@ -81,7 +83,7 @@ fun AppCard(
     val clear = Color.Transparent
     val text = TsuyuColors.text
     Card(
-        onClick, modifier.testTag("app-card").tsuyuFocus(source, TsuyuShapes.card),
+        onClick, modifier.testTag("app-card").tsuyuFocus(source, TsuyuShapes.card).background(TsuyuGradients.card(tone), TsuyuShapes.card),
         shape = CardDefaults.shape(TsuyuShapes.card),
         colors = CardDefaults.colors(clear, text, clear, text, clear, text),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f),
@@ -90,11 +92,11 @@ fun AppCard(
         interactionSource = source,
     ) {
         Column(
-            Modifier.fillMaxSize().background(TsuyuGradients.card(tone)).padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
             verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             AppAvatar(name, tone)
-            Text(name, Modifier.padding(top = 4.dp), TsuyuColors.text, style = TsuyuType.bodyL)
+            Text(name, Modifier.padding(top = 3.dp), TsuyuColors.text, style = TsuyuType.bodyL)
             StateText(state, severity, TsuyuColors.muted)
         }
     }
@@ -175,9 +177,9 @@ private val Fan = listOf(
 @Composable
 fun DiscoverBanner(title: String, note: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
-    PlainSurface(onClick, modifier.testTag("discover-banner").tsuyuFocus(source, TsuyuShapes.banner), true, TsuyuShapes.banner, source) {
+    PlainSurface(onClick, modifier.testTag("discover-banner"), true, TsuyuShapes.banner, TsuyuGradients.banner(Tone.Peach), source) {
         Row(
-            Modifier.fillMaxSize().background(TsuyuGradients.banner(Tone.Peach)).padding(start = 19.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+            Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(start = 19.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
         ) {
             IconBadge(R.drawable.ic_explore, Tone.Peach, size = BadgeSize.Banner)

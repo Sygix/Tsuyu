@@ -65,7 +65,7 @@ fun StatusHero(
     val shape = if (large) TsuyuShapes.hero else TsuyuShapes.banner
     Surface(modifier.testTag("status-hero"), shape = shape, colors = SurfaceDefaults.colors(Color.Transparent, tone.onContainer)) {
         Row(
-            Modifier.fillMaxWidth().background(TsuyuGradients.hero(start, end)),
+            Modifier.fillMaxWidth().background(if (tone == Tone.Neutral) TsuyuGradients.panel else TsuyuGradients.hero(start, end)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
@@ -90,11 +90,7 @@ fun StatusLine(
     text: String,
     severity: Severity,
     modifier: Modifier = Modifier,
-    @DrawableRes icon: Int = when (severity) {
-        Severity.None -> R.drawable.ic_info
-        Severity.Attention -> R.drawable.ic_warning
-        Severity.Failure -> R.drawable.ic_error
-    },
+    @DrawableRes icon: Int = severity.icon,
 ) {
     val color by animateColorAsState(severity.tone?.accent ?: TsuyuColors.muted, TsuyuMotion.state(), label = "status")
     Row(modifier.testTag("status-line"), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -111,12 +107,11 @@ fun ConnectionStep(text: String, state: StepState, modifier: Modifier = Modifier
         StepState.Done -> Triple(Color(0xFF0A3D33), TsuyuColors.mint, TsuyuColors.onMintContainer)
         StepState.Failed -> Triple(TsuyuColors.errorContainer, TsuyuColors.onErrorContainer, TsuyuColors.onErrorContainer)
         StepState.Attention -> Triple(TsuyuColors.sunContainer, TsuyuColors.onSunContainer, TsuyuColors.onSunContainer)
-        StepState.Waiting, StepState.Seen -> Triple(TsuyuColors.surfaceHigh, TsuyuColors.muted, TsuyuColors.muted)
+        StepState.Waiting, StepState.Seen -> Triple(TsuyuColors.surfaceHighest, TsuyuColors.muted, TsuyuColors.text)
     }
     val icon = when (state) {
-        StepState.Done -> R.drawable.ic_check_circle
+        StepState.Done, StepState.Seen -> R.drawable.ic_check_circle
         StepState.Failed, StepState.Attention -> R.drawable.ic_error
-        StepState.Seen -> R.drawable.ic_check
         StepState.Waiting -> R.drawable.ic_radio_button_unchecked
     }
     Surface(modifier.testTag("connection-step").fillMaxWidth().heightIn(min = 44.dp), shape = TsuyuShapes.tile, colors = SurfaceDefaults.colors(container, content)) {

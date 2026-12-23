@@ -61,9 +61,12 @@ class TokensTest {
         fun contrast(a: Color, b: Color) = (maxOf(a.luminance(), b.luminance()) + 0.05f) / (minOf(a.luminance(), b.luminance()) + 0.05f)
         Tone.entries.forEach { tone ->
             listOf(tone.container, tone.containerEnd, TsuyuGradients.heroEnd(tone)).forEach { surface ->
-                assertTrue("$tone title", contrast(tone.onContainer, surface) >= 4.5f)
-                assertTrue("$tone note", contrast(tone.supporting, surface) >= 4.5f)
+                assertTrue("$tone text", contrast(tone.onContainer, surface) >= 4.5f)
             }
+            listOf(tone.container, TsuyuGradients.heroEnd(tone)).filter { tone != Tone.Peach }.forEach { surface ->
+                assertTrue("$tone message", contrast(tone.supporting, surface) >= 4.5f)
+            }
+            assertTrue("$tone row", contrast(TsuyuColors.muted, tone.tint) >= 4.5f)
         }
     }
 

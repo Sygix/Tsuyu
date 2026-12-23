@@ -16,6 +16,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 object TsuyuShapes {
+    val rail = RoundedCornerShape(30.dp)
     val hero = RoundedCornerShape(28.dp)
     val banner = RoundedCornerShape(24.dp)
     val tile = RoundedCornerShape(22.dp)

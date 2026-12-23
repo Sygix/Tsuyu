@@ -34,8 +34,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.DrawerState
 import androidx.tv.material3.DrawerValue
@@ -69,7 +67,7 @@ fun <T> Rail(
             Column(
                 Modifier.padding(start = TsuyuSpacing.railStart, top = TsuyuSpacing.safeVertical, bottom = TsuyuSpacing.safeVertical, end = 12.dp)
                     .testTag("rail").width(if (expanded) 200.dp else 60.dp).fillMaxHeight()
-                    .background(if (expanded) TsuyuGradients.panel else SolidColor(TsuyuColors.surface), TsuyuShapes.hero)
+                    .background(if (expanded) TsuyuGradients.panel else SolidColor(TsuyuColors.surface), TsuyuShapes.rail)
                     .focusProperties { onEnter = { if (enabled) active.requestFocus() } }.focusGroup()
                     .padding(start = 8.dp, end = 8.dp, top = 28.5.dp),
                 Arrangement.spacedBy(12.dp),
@@ -117,8 +115,8 @@ fun RailItem(
     val onChosen = TsuyuColors.onPrimary
     Surface(
         selected, onClick,
-        modifier.testTag("rail-item").semantics { contentDescription = label }.alpha(if (enabled) 1f else 0.45f)
-            .size(if (expanded) 184.dp else 44.dp, 44.dp).tsuyuFocus(source, TsuyuShapes.pill),
+        modifier.testTag("rail-item").alpha(if (enabled) 1f else 0.45f)
+            .size(if (expanded) 184.dp else 44.dp, 44.dp).tsuyuFocus(source, TsuyuShapes.pill, enabled = enabled),
         enabled = enabled,
         shape = SelectableSurfaceDefaults.shape(TsuyuShapes.pill),
         colors = SelectableSurfaceDefaults.colors(
@@ -132,7 +130,7 @@ fun RailItem(
         interactionSource = source,
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            Icon(painterResource(icon), null, Modifier.size(24.dp), if (selected) onChosen else TsuyuColors.muted)
+            Icon(painterResource(icon), if (expanded) null else label, Modifier.size(24.dp), if (selected) onChosen else TsuyuColors.muted)
             if (expanded) Text(label, style = TsuyuType.bodyM, maxLines = 1)
         }
     }

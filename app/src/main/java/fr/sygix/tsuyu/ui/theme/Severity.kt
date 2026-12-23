@@ -5,13 +5,18 @@
 
 package fr.sygix.tsuyu.ui.theme
 
+import androidx.annotation.DrawableRes
+import fr.sygix.tsuyu.R
+
 enum class AppState {
     Working, Paused, Unavailable,
     ActionFailed, ConnectionFailed, StopUnconfirmed, BootFailed, TvNotRecognised,
     InProgress, SavedListOnly, SettingsLost, AccessEnded, AccessRefused, UpdateBlocked, StartUnconfirmed,
 }
 
-enum class Severity(val tone: Tone?) { None(null), Attention(Tone.Sun), Failure(Tone.Error) }
+enum class Severity(val tone: Tone?, @DrawableRes val icon: Int) {
+    None(null, R.drawable.ic_info), Attention(Tone.Sun, R.drawable.ic_warning), Failure(Tone.Error, R.drawable.ic_error)
+}
 
 fun severityOf(state: AppState): Severity = when (state) {
     AppState.Working, AppState.Paused, AppState.Unavailable -> Severity.None

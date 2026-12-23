@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -31,9 +32,9 @@ object QrCode {
 }
 
 @Composable
-fun rememberQrBitmap(content: String, size: Int): ImageBitmap? = key(content, size) {
+fun rememberQrBitmap(content: String, size: Int, dispatcher: CoroutineDispatcher = Dispatchers.Default): ImageBitmap? = key(content, size) {
     val bitmap by produceState<ImageBitmap?>(null) {
-        value = withContext(Dispatchers.Default) { QrCode.bitmap(content, size).asImageBitmap() }
+        value = withContext(dispatcher) { QrCode.bitmap(content, size).asImageBitmap() }
     }
     bitmap
 }

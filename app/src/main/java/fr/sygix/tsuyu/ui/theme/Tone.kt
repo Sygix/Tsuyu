@@ -59,9 +59,12 @@ enum class Tone(
 }
 
 private data class LineBrush(val start: Color, val end: Color, val from: Offset, val to: Offset) : ShaderBrush() {
-    override fun createShader(size: Size): Shader = LinearGradientShader(
-        Offset(from.x * size.width, from.y * size.height), Offset(to.x * size.width, to.y * size.height), listOf(start, end),
-    )
+    override fun createShader(size: Size): Shader {
+        val origin = Offset(from.x * size.width, from.y * size.height)
+        val line = to - from
+        val slope = Offset(line.x / size.width, line.y / size.height) / line.getDistanceSquared()
+        return LinearGradientShader(origin, origin + slope / slope.getDistanceSquared(), listOf(start, end))
+    }
 }
 
 object TsuyuGradients {
@@ -70,7 +73,7 @@ object TsuyuGradients {
     fun card(tone: Tone): Brush = diagonal(tone.tint, TsuyuColors.surface)
     fun row(tone: Tone): Brush = LineBrush(tone.tint, TsuyuColors.surface, Offset(0f, 0.5f), Offset(0.8f, 0.5f))
     fun hero(start: Color, end: Color): Brush = LineBrush(start, end, Offset(0f, 0.3f), Offset(1f, 0.7f))
-    fun header(tone: Tone): Brush = LineBrush(tone.container, TsuyuColors.background, Offset(0f, 0.5f), Offset(1f, 0.5f))
+    fun header(tone: Tone): Brush = LineBrush(headerStart(tone), TsuyuColors.background, Offset(0f, 0.5f), Offset(1f, 0.5f))
     fun heroEnd(tone: Tone): Color = when (tone) {
         Tone.Primary -> TsuyuColors.lilacContainer
         Tone.Mint -> Color(0xFF0B3A31)
@@ -78,6 +81,12 @@ object TsuyuGradients {
     }
 
     val panel: Brush = diagonal(TsuyuColors.surfaceHigh, TsuyuColors.surface)
+
+    private fun headerStart(tone: Tone): Color = when (tone) {
+        Tone.Sun -> Color(0xFF4A3D00)
+        Tone.Peach -> Color(0xFF5A2A14)
+        else -> tone.container
+    }
 
     private fun diagonal(start: Color, end: Color): Brush = LineBrush(start, end, Offset.Zero, Offset(1f, 1f))
 }
