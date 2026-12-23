@@ -9,13 +9,14 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
-import fr.sygix.tsuyu.emptyOnCorruption
+import fr.sygix.tsuyu.LossMarker
+import fr.sygix.tsuyu.lostOnCorruption
 import fr.sygix.tsuyu.transact
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONObject
 
-private val Context.persistenceData by preferencesDataStore("persistence", corruptionHandler = emptyOnCorruption)
+private val Context.persistenceData by preferencesDataStore("persistence", corruptionHandler = lostOnCorruption)
 
 data class StoredPersistence(
     val enabled: Boolean = false,
@@ -40,6 +41,7 @@ interface PersistenceStorage {
 
 class PersistenceStore(private val data: DataStore<Preferences>) : PersistenceStorage {
     constructor(context: Context) : this(context.persistenceData)
+    internal val loss = LossMarker(data)
     private val enabled = booleanPreferencesKey("enabled")
     private val current = stringPreferencesKey("event")
     private val ledger = stringPreferencesKey("ledger")

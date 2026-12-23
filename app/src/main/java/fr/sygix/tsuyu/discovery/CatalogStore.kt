@@ -13,7 +13,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.MutablePreferences
-import fr.sygix.tsuyu.emptyOnCorruption
+import fr.sygix.tsuyu.LossMarker
+import fr.sygix.tsuyu.lostOnCorruption
 import fr.sygix.tsuyu.transact
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +22,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
-private val Context.catalogData by preferencesDataStore("discovery", corruptionHandler = emptyOnCorruption)
+private val Context.catalogData by preferencesDataStore("discovery", corruptionHandler = lostOnCorruption)
 internal const val maxCommunitySources = 8
 
 internal data class CatalogSnapshot(val apps: List<CatalogApp>, val updatedAt: Long)
@@ -38,6 +39,7 @@ internal interface CatalogStorage {
 
 internal class CatalogStore(private val data: DataStore<Preferences>) : CatalogStorage {
     constructor(context: Context) : this(context.applicationContext.catalogData)
+    val loss = LossMarker(data)
     private val community = stringPreferencesKey("community")
     private val sequence = longPreferencesKey("refresh_sequence")
 

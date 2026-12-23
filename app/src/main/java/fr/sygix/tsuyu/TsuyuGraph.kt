@@ -78,6 +78,11 @@ class TsuyuGraph private constructor(private val context: Context) {
     internal val keyRefreshRunner = KeyRefreshRunner(persistence, settings, LocalAdbClient(context, workerIo)::refreshKey, workerIo, report = { Log.e("Tsuyu", "ADB key refresh failed", it) })
     internal val catalogStore by lazy { CatalogStore(context) }
     internal val catalogReader by lazy { GitHubCatalog() }
+    internal val lostSettings by lazy {
+        LostSettings(mapOf(
+            LostSetting.AUTHORIZATIONS to consent.loss, LostSetting.STARTUP to persistence.loss, LostSetting.SOURCES to catalogStore.loss,
+        )) { Log.e("Tsuyu", "Lost setting record unavailable", it) }
+    }
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default +
         CoroutineExceptionHandler { _, failure -> Log.e("Tsuyu", "Background operation failed", failure) })
     val manualService = ManualService(coordinator, activation, broker.server, shutdown, scope, io,
