@@ -61,7 +61,7 @@ Tsuyu SHALL discover and validate a local legacy TCP ADB endpoint and authentica
 - **THEN** Tsuyu reuses the existing private key and retained authorization without requiring revocation or reinstallation
 
 ### Requirement: Verified shell server lifecycle
-Tsuyu SHALL launch only its packaged server with shell rights through authenticated local ADB. Running state SHALL require an authenticated, live manager connection reporting shell uid. Duplicate starts SHALL converge on one server; server death SHALL invalidate running state.
+Tsuyu SHALL launch only its packaged server with shell rights through authenticated local ADB. Running state SHALL require an authenticated, live manager connection reporting shell uid. Duplicate starts SHALL converge on one server; server death SHALL invalidate running state. A second launch that fails during handover SHALL NOT stop a server that can still reach Tsuyu.
 
 #### Scenario: Launch succeeds
 - **WHEN** authentication succeeds and the packaged server starts and returns a valid live manager connection
@@ -86,6 +86,18 @@ Tsuyu SHALL launch only its packaged server with shell rights through authentica
 #### Scenario: Manual restart after reboot
 - **WHEN** a TV reboot terminates the server
 - **THEN** P1 exposes a manual start action; automatic reboot restart is owned by `boot-persistence` in P3
+
+#### Scenario: Second launch disconnects during handover
+- **WHEN** a second launch closes its connection, sends an unreadable request or stops waiting before the running server has answered
+- **THEN** the failure is logged, the running server and its connected apps continue, and the next launch can still be handed over to it
+
+#### Scenario: Slow handover
+- **WHEN** the running server is still publishing itself to Tsuyu within the deadlines of its own steps
+- **THEN** the second launch waits for the answer and startup succeeds
+
+#### Scenario: Handover cannot reach Tsuyu
+- **WHEN** a valid second launch is received but the running server cannot publish itself to Tsuyu
+- **THEN** the running server exits so that the next launch starts a new one
 
 ### Requirement: Detached server survival
 Tsuyu SHALL launch its server in a new session, with redirected standard streams and no hang-up dependency on the launch stream. It SHALL wait for deterministic server readiness before releasing the launch shell. Closing the ADB connection SHALL NOT terminate an already running server. Tsuyu SHALL tell users to keep debugging enabled during use because disabling it can terminate the server through the device's adbd cgroup policy.
@@ -128,3 +140,7 @@ The running server SHALL exit when Tsuyu is replaced or removed, releasing owned
 #### Scenario: Updated package after reboot
 - **WHEN** Tsuyu starts after an update and TV reboot
 - **THEN** startup resolves the current installed APK and reuses the surviving private key rather than retaining the old classpath
+
+#### Scenario: Slow package check while Tsuyu is reconnected
+- **WHEN** Tsuyu's process died because the package was replaced or removed, and the check made before reconnecting outlasts its deadline
+- **THEN** the server still finishes releasing the resources of its connected apps before it exits

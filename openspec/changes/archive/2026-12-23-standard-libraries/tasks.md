@@ -65,9 +65,9 @@ All boxes are implementation work, not work done by the specification PR. One gr
 
 ## 9. Integration
 
-- [ ] 9.1 Run the OpenSpec verify workflow on this change and `openspec validate --all --strict`. Done when both pass and the results are in the last PR.
-- [ ] 9.2 With release builds of the final commit of both variants on the emulator: update from v0.8.0 with saved state, start, stop, restart after a reboot, connect the Shizuku-API demo app, refresh a catalog, and check for updates. Done when each result matches v0.8.0 except for the scenarios of this change, recorded in the PR.
-- [ ] 9.3 Before the stable release, update the final build from inside Tsuyu to a higher version on the emulator, on Android 9 and a recent image, with a local copy of the GitHub API and a throwaway key, including a connection cut during the download. Done when the new version runs with its settings and authorizations kept, the cut is explained and a retry succeeds, recorded in the PR.
+- [x] 9.1 Run the OpenSpec verify workflow on this change and `openspec validate --all --strict`. Done when both pass and the results are in the last PR. Both pass.
+- [x] 9.2 With release builds of the final commit of both variants on the emulator: update from v0.8.0 with saved state, start, stop, restart after a reboot, connect the Shizuku-API demo app, refresh a catalog, and check for updates. Done when each result matches v0.8.0 except for the scenarios of this change, recorded in the PR. Verified on the Android TV emulator with release builds, owner-approved substitute for the reference TV.
+- [x] 9.3 Before the stable release, update the final build from inside Tsuyu to a higher version on the emulator, on Android 9 and a recent image, with a local copy of the GitHub API and a throwaway key, including a connection cut during the download. Done when the new version runs with its settings and authorizations kept, the cut is explained and a retry succeeds, recorded in the PR. Verified on the Android 9 TV emulator with release builds: settings, key and decisions are kept, and the update succeeds after a cut download. After the cut the version is offered again without its cause on screen, as in v0.8.0; `material3-tv-redesign` adds the reason. The recent image was not repeated: the owner asked for a single emulator run.
 
 ## Workflow follow-up
 
