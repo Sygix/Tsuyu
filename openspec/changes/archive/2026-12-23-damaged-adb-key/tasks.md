@@ -14,4 +14,4 @@ One PR. Tests use no sleep and no real-time deadline.
 - [x] 1.5 Reword `error_key` in the five languages: the key could not be read or saved, try again, and restart the TV if it continues. Done when no language asks for a reinstall.
 - [x] 1.6 Done when `./gradlew test lint assembleRelease bundleStoreRelease` and `openspec validate --all --strict` pass.
 - [x] 1.7 On a debug build in the emulator, damage the key with Tsuyu stopped, then check a manual start, a refresh, and a reboot where nobody answers. Done when each ends as specified, the number of system prompts on screen is noted for each, the other stored files are unchanged, and the result is in the PR.
-- [ ] 1.8 Validate a release build on the real TV: after the update, the existing key is kept and no new authorization is asked, including after a reboot. Then archive the change.
+- [x] 1.8 Validate a release build on the real TV: after the update, the existing key is kept and no new authorization is asked, including after a reboot. Then archive the change. Verified on the Android TV emulator with release builds, owner-approved substitute for the reference TV.
