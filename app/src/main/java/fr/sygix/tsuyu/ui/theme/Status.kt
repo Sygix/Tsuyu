@@ -24,13 +24,19 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
@@ -47,6 +53,8 @@ fun HomeMascot(modifier: Modifier = Modifier, tone: Tone = Tone.Primary) {
     }
 }
 
+private val LocalHeroTone = staticCompositionLocalOf<Tone?> { null }
+
 @Composable
 fun StatusHero(
     title: String,
@@ -59,13 +67,16 @@ fun StatusHero(
     actions: (@Composable RowScope.() -> Unit)? = null,
     details: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    require(tone != Tone.Error) { "A hero never takes the error tone" }
-    val start by animateColorAsState(tone.container, TsuyuMotion.state(), label = "hero start")
-    val end by animateColorAsState(TsuyuGradients.heroEnd(tone), TsuyuMotion.state(), label = "hero end")
+    val surface = if (tone == Tone.Error) Tone.Neutral else tone
+    val start = animateColorAsState(surface.container, TsuyuMotion.state(), label = "hero start")
+    val end = animateColorAsState(TsuyuGradients.heroEnd(surface), TsuyuMotion.state(), label = "hero end")
     val shape = if (large) TsuyuShapes.hero else TsuyuShapes.banner
-    Surface(modifier.testTag("status-hero"), shape = shape, colors = SurfaceDefaults.colors(Color.Transparent, tone.onContainer)) {
+    Surface(modifier.testTag("status-hero"), shape = shape, colors = SurfaceDefaults.colors(Color.Transparent, surface.onContainer)) {
         Row(
-            Modifier.fillMaxWidth().background(if (tone == Tone.Neutral) TsuyuGradients.panel else TsuyuGradients.hero(start, end)),
+            Modifier.fillMaxWidth().drawWithCache {
+                val fill = if (surface == Tone.Neutral) TsuyuGradients.panel else TsuyuGradients.hero(start.value, end.value)
+                onDrawBehind { drawRect(fill) }
+            },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
@@ -74,10 +85,10 @@ fun StatusHero(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     badge?.invoke()
-                    Text(title, Modifier.weight(1f, fill = false), tone.onContainer, style = if (large) TsuyuType.display else TsuyuType.titleL)
+                    Text(title, Modifier.weight(1f, fill = false), surface.onContainer, style = if (large) TsuyuType.display else TsuyuType.titleL)
                 }
-                if (message != null) Text(message, color = tone.supporting, style = TsuyuType.bodyM.copy(fontWeight = FontWeight.Normal))
-                details?.invoke(this)
+                if (message != null) Text(message, color = surface.supporting, style = TsuyuType.bodyM.copy(fontWeight = FontWeight.Normal))
+                if (details != null) CompositionLocalProvider(LocalHeroTone provides surface.takeIf { it != Tone.Neutral }) { details() }
                 if (actions != null) Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(TsuyuSpacing.m), content = actions)
             }
             if (art != null) Box(Modifier.padding(end = 28.dp), Alignment.Center) { art() }
@@ -92,7 +103,7 @@ fun StatusLine(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int = severity.icon,
 ) {
-    val color by animateColorAsState(severity.tone?.accent ?: TsuyuColors.muted, TsuyuMotion.state(), label = "status")
+    val color by animateColorAsState(severity.lineColor(LocalHeroTone.current), TsuyuMotion.state(), label = "status")
     Row(modifier.testTag("status-line"), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(20.dp), color)
         Text(text, Modifier.weight(1f, fill = false), color, style = TsuyuType.bodyM)
@@ -114,7 +125,19 @@ fun ConnectionStep(text: String, state: StepState, modifier: Modifier = Modifier
         StepState.Failed, StepState.Attention -> R.drawable.ic_error
         StepState.Waiting -> R.drawable.ic_radio_button_unchecked
     }
-    Surface(modifier.testTag("connection-step").fillMaxWidth().heightIn(min = 44.dp), shape = TsuyuShapes.tile, colors = SurfaceDefaults.colors(container, content)) {
+    val result = stringResource(
+        when (state) {
+            StepState.Done -> R.string.components_step_done
+            StepState.Failed -> R.string.components_step_failed
+            StepState.Attention -> R.string.components_step_attention
+            StepState.Waiting -> R.string.components_step_waiting
+            StepState.Seen -> R.string.components_step_seen
+        },
+    )
+    Surface(
+        modifier.testTag("connection-step").fillMaxWidth().heightIn(min = 44.dp).semantics(mergeDescendants = true) { stateDescription = result },
+        shape = TsuyuShapes.tile, colors = SurfaceDefaults.colors(container, content),
+    ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Icon(painterResource(icon), null, Modifier.size(22.dp), accent)
             Text(text, style = TsuyuType.bodyM.copy(fontWeight = if (state == StepState.Failed) FontWeight.Medium else FontWeight.Normal))

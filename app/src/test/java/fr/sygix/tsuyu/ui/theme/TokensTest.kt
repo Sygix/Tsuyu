@@ -57,13 +57,30 @@ class TokensTest {
         assertTrue(roles.values.all { it.fontSize.value >= 12 })
     }
 
+    private fun contrast(a: Color, b: Color) = (maxOf(a.luminance(), b.luminance()) + 0.05f) / (minOf(a.luminance(), b.luminance()) + 0.05f)
+
+    @Test fun statusColoursAreReadableOnEverySurfaceTheyUse() {
+        val neutral = with(TsuyuColors) { listOf(background, surface, surfaceHigh, surfaceHighest) }
+        val tones = Tone.entries - Tone.Error - Tone.Neutral
+        Severity.entries.forEach { severity ->
+            neutral.forEach { assertTrue("$severity line", contrast(severity.lineColor(null), it) >= 4.5f) }
+            tones.forEach { tone ->
+                listOf(tone.container, TsuyuGradients.heroEnd(tone)).forEach {
+                    assertTrue("$severity line on $tone", contrast(severity.lineColor(tone), it) >= 4.5f)
+                }
+                listOf(tone.container, tone.containerEnd, tone.tint).forEach {
+                    assertTrue("$severity icon on $tone", contrast(severity.iconColor, it) >= 3f)
+                }
+            }
+        }
+    }
+
     @Test fun toneTextIsReadableOnItsWholeContainer() {
-        fun contrast(a: Color, b: Color) = (maxOf(a.luminance(), b.luminance()) + 0.05f) / (minOf(a.luminance(), b.luminance()) + 0.05f)
         Tone.entries.forEach { tone ->
             listOf(tone.container, tone.containerEnd, TsuyuGradients.heroEnd(tone)).forEach { surface ->
                 assertTrue("$tone text", contrast(tone.onContainer, surface) >= 4.5f)
             }
-            listOf(tone.container, TsuyuGradients.heroEnd(tone)).filter { tone != Tone.Peach }.forEach { surface ->
+            listOf(tone.container, tone.containerEnd, TsuyuGradients.heroEnd(tone)).forEach { surface ->
                 assertTrue("$tone message", contrast(tone.supporting, surface) >= 4.5f)
             }
             assertTrue("$tone row", contrast(TsuyuColors.muted, tone.tint) >= 4.5f)

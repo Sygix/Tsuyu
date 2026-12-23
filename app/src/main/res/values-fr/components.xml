@@ -1,0 +1,7 @@
+<resources>
+    <string name="components_step_done">Terminé</string>
+    <string name="components_step_failed">Échec</string>
+    <string name="components_step_attention">À vérifier</string>
+    <string name="components_step_waiting">En attente</string>
+    <string name="components_step_seen">Constaté</string>
+</resources>

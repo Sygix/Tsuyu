@@ -25,14 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
-import androidx.tv.material3.ListItem
-import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.SelectableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -65,7 +66,7 @@ fun Tile(
 @Composable
 private fun StateText(state: String, severity: Severity, color: Color) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        severity.tone?.let { Icon(painterResource(severity.icon), null, Modifier.size(16.dp), it.accent) }
+        if (severity != Severity.None) Icon(painterResource(severity.icon), null, Modifier.size(16.dp), severity.iconColor)
         Text(state, color = color, style = TsuyuType.labelM)
     }
 }
@@ -83,7 +84,7 @@ fun AppCard(
     val clear = Color.Transparent
     val text = TsuyuColors.text
     Card(
-        onClick, modifier.testTag("app-card").tsuyuFocus(source, TsuyuShapes.card).background(TsuyuGradients.card(tone), TsuyuShapes.card),
+        onClick, modifier.testTag("app-card").semantics { role = Role.Button }.tsuyuFocus(source, TsuyuShapes.card).background(TsuyuGradients.card(tone), TsuyuShapes.card),
         shape = CardDefaults.shape(TsuyuShapes.card),
         colors = CardDefaults.colors(clear, text, clear, text, clear, text),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f),
@@ -113,26 +114,21 @@ fun AppRow(
     leading: @Composable () -> Unit = { AppAvatar(name, tone) },
 ) {
     val source = remember { MutableInteractionSource() }
-    val clear = Color.Transparent
-    val text = TsuyuColors.text
-    ListItem(
-        selected = false,
-        onClick = onClick,
-        headlineContent = { Text(name, style = TsuyuType.titleM) },
-        modifier = modifier.testTag("app-row").fillMaxWidth().heightIn(min = 64.dp)
-            .tsuyuFocus(source, TsuyuShapes.pill).background(TsuyuGradients.row(tone), TsuyuShapes.pill),
-        supportingContent = { StateText(state, severity, TsuyuColors.muted) },
-        leadingContent = { leading() },
-        trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(24.dp), TsuyuColors.muted) },
-        shape = ListItemDefaults.shape(TsuyuShapes.pill),
-        colors = ListItemDefaults.colors(
-            containerColor = clear, contentColor = text, focusedContainerColor = clear, focusedContentColor = text,
-            pressedContainerColor = clear, pressedContentColor = text,
-        ),
-        scale = ListItemDefaults.scale(focusedScale = 1f, pressedScale = 1f),
-        border = ListItemDefaults.border(focusedBorder = Border.None),
-        interactionSource = source,
-    )
+    PlainSurface(
+        onClick, modifier.testTag("app-row").fillMaxWidth().heightIn(min = 64.dp), true, TsuyuShapes.pill, TsuyuGradients.row(tone), source,
+    ) {
+        Row(
+            Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+        ) {
+            leading()
+            Column(Modifier.weight(1f)) {
+                Text(name, style = TsuyuType.titleM)
+                StateText(state, severity, TsuyuColors.muted)
+            }
+            Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(24.dp), TsuyuColors.muted)
+        }
+    }
 }
 
 @Composable

@@ -67,6 +67,7 @@ object TsuyuColors {
     val onError = Color(0xFF410002)
     val errorContainer = Color(0xFF8C1D18)
     val onErrorContainer = Color(0xFFFFDAD6)
+    val errorLine = Color(0xFFFF9C9C)
 
     val raised = surfaceHigh
     val secondary = muted

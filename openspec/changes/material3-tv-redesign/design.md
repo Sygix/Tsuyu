@@ -35,7 +35,7 @@ The mockup « Tsuyu · Material 3 TV » defines tokens on page 00 (colour famili
 ### 1. Tokens as code, named after the mockup
 
 - `ui/theme` holds every colour, gradient, shape, radius, spacing and type value; literals are allowed nowhere else.
-- `TsuyuColors` has one entry per DS.1 role: `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, and the same four for lilac, mint, peach, sun, night and error, plus `background`, `surface`, `surfaceHigh`, `surfaceHighest`, `scrim`, `text`, `muted` and `focus`. Today's mockup values: error `#FF6B6B`, error container `#8C1D18`, on-error-container `#FFDAD6`; night `#9A9EE0`, night container `#1B1F3B`, on-night-container `#C9CBF2`; focus `#FFFFFF`; scrim `#0A0F15` at 60 %. DS.2 gradients become `TsuyuGradients` built from those roles.
+- `TsuyuColors` has one entry per DS.1 role: `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, and the same four for lilac, mint, peach, sun, night and error, plus `background`, `surface`, `surfaceHigh`, `surfaceHighest`, `scrim`, `text`, `muted` and `focus`. Today's mockup values: error `#FF6B6B`, error container `#8C1D18`, on-error-container `#FFDAD6`; error line `#FF9C9C`, the lighter red of a failing line or small icon, because the error accent misses the contrast of the raised and tinted surfaces; night `#9A9EE0`, night container `#1B1F3B`, on-night-container `#C9CBF2`; focus `#FFFFFF`; scrim `#0A0F15` at 60 %. DS.2 gradients become `TsuyuGradients` built from those roles.
 - A `Tone` enum (`Sun`, `Primary`, `Mint`, `Lilac`, `Night`, `Neutral`, `Error`) selects the container, content and gradient. « Au démarrage » = `Sun`, « Mises à jour » = `Primary`, « Langue » = `Mint`, « Pause » = `Lilac`, paused state = `Night`, « Détails » = `Neutral`.
 - Status colours are separate from section tones: one pure function maps a state to `Failure` (error role), `Attention` (sun role) or none, and the list, the page, Home and « Dépannage » all call it.
 - `TsuyuType` defines the nine DS.3 roles with their weights. Pixel sizes convert at 1920 px = 960 dp (2 px = 1 sp). The canvas is 960 × 540 dp whatever the size of the TV, so proportions are the same everywhere. Body M (15 sp), Label L (14 sp) and Label M (13 sp) are raised to 16 sp, and weight and colour keep them apart. Supporting stays at 12 sp for secondary aids only, such as the hint bar; tile states and notes that the mockup draws with it use Label M. If a trial on a real TV finds the interface too large, every size is reduced here.
@@ -57,14 +57,15 @@ One composable per Penpot component, each with a stable `testTag`. Each is a thi
 | Component | Built on |
 |---|---|
 | `ActionButton`, `IconButton` | `Button`, `IconButton` |
-| `AppCard`, `AppRow` | `Card`, `ListItem` |
+| `AppCard` | `Card` |
+| `AppRow` | clickable `Surface`: `ListItem` always reports a selection state |
 | `ActionTile`, `Tile`, `DiscoverBanner` | clickable `Surface`: no tv-material component has their layout |
 | `FilterChip` | selectable `Surface`: tv-material's `FilterChip` is still experimental |
 | `Rail`, `RailItem` | `ModalNavigationDrawer`, `NavigationDrawerItem` |
 | `StatusHero`, `StatusLine`, `ConnectionStep`, `HintBar`, `MascotBadge`, `SectionTitle` | non-interactive `Surface` and `Text`: no equivalent |
 
 - `ActionButton(variant = Primary | Tonal | Danger | Text | Hero)`. `Hero` is the filled hero button; there is no separate hero button component.
-- `StatusHero`, which refuses the `Error` tone by API.
+- `StatusHero`, which never takes the `Error` tone: it shows the neutral surface instead, so a failure state cannot crash a screen.
 - `StatusLine`, which replaces the old status surface. It colours only its icon and line, never a whole card.
 - `Rail`: the drawer opens when it takes focus. Its scrim appears at once and it does not handle Back, so the scaffold passes an animated 60 % scrim and closes it on Back.
 - `QrImage`, which encodes its bitmap off the main thread and shows a placeholder until it is ready.

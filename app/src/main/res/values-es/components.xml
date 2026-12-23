@@ -1,0 +1,7 @@
+<resources>
+    <string name="components_step_done">Hecho</string>
+    <string name="components_step_failed">Error</string>
+    <string name="components_step_attention">Por revisar</string>
+    <string name="components_step_waiting">Pendiente</string>
+    <string name="components_step_seen">Detectado</string>
+</resources>

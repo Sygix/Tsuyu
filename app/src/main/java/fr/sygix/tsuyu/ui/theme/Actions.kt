@@ -12,18 +12,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,9 +27,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.Button
@@ -147,13 +149,22 @@ fun <T> ActionGrid(
     items: List<T>,
     modifier: Modifier = Modifier,
     columns: Int = actionGridColumns(items.size),
+    itemKey: (T) -> Any? = { it },
     tile: @Composable (item: T, modifier: Modifier) -> Unit,
 ) {
-    Column(modifier.testTag("action-grid"), verticalArrangement = Arrangement.spacedBy(TsuyuSpacing.m)) {
-        items.chunked(columns).forEach { row ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(TsuyuSpacing.m)) {
-                row.forEach { tile(it, Modifier.weight(1f).fillMaxHeight()) }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+    Layout({ items.forEach { key(itemKey(it)) { tile(it, Modifier) } } }, modifier.testTag("action-grid")) { tiles, constraints ->
+        val gap = TsuyuSpacing.m.roundToPx()
+        val cell = (constraints.maxWidth - gap * (columns - 1)) / columns
+        val rows = tiles.chunked(columns).map { row ->
+            val height = row.maxOf { it.maxIntrinsicHeight(cell) }
+            row.map { it.measure(Constraints.fixed(cell, height)) }
+        }
+        val height = rows.sumOf { it.first().height } + gap * (rows.size - 1).coerceAtLeast(0)
+        layout(constraints.maxWidth, constraints.constrainHeight(height)) {
+            var top = 0
+            rows.forEach { row ->
+                row.forEachIndexed { column, tile -> tile.placeRelative(column * (cell + gap), top) }
+                top += row.first().height + gap
             }
         }
     }
@@ -172,7 +183,7 @@ internal fun PlainSurface(
     val clear = Color.Transparent
     val text = TsuyuColors.text
     Surface(
-        onClick, modifier.tsuyuFocus(source, shape, enabled = enabled).background(fill, shape, if (enabled) 1f else 0.6f), enabled = enabled,
+        onClick, modifier.semantics { role = Role.Button }.tsuyuFocus(source, shape, enabled = enabled).background(fill, shape, if (enabled) 1f else 0.6f), enabled = enabled,
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(clear, text, clear, text, clear, text, clear, text),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f),

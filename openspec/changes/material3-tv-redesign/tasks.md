@@ -24,7 +24,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - pure tests cover the next row → previous row → active chip → rail fallback, a static list without `before`, and an unknown key against a known key with no neighbour left.
 - [x] 1.3 Implement the components of design.md §3 on the tv-material bases listed there, with Material Symbols vector drawables. Done when:
   - component tests cover resting, focused and unavailable states of each `ActionButton` variant and `ActionTile`, and the grid's spatial navigation without wrap;
-  - tests show that `StatusHero` refuses the `Error` tone, that `StatusLine` colours only its line, and that `QrImage` encodes off the main thread;
+  - tests show that `StatusHero` shows the neutral surface for the `Error` tone, that `StatusLine` colours only its line, and that `QrImage` encodes off the main thread;
   - `NOTICE` lists Material Symbols (Apache-2.0);
   - every new Kotlin file has the AGPL header.
 - [x] 1.4 Add the motion tokens of design.md §9 and use them for the focus outline and the status transitions. Done when:

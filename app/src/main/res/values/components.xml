@@ -1,0 +1,7 @@
+<resources>
+    <string name="components_step_done">Done</string>
+    <string name="components_step_failed">Failed</string>
+    <string name="components_step_attention">Needs attention</string>
+    <string name="components_step_waiting">Waiting</string>
+    <string name="components_step_seen">Seen</string>
+</resources>

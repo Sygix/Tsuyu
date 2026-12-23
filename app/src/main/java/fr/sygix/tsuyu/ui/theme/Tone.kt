@@ -30,7 +30,7 @@ enum class Tone(
     ),
     Primary(
         TsuyuColors.primary, TsuyuColors.onPrimary, TsuyuColors.primaryContainer, TsuyuColors.onPrimaryContainer,
-        Color(0xFF1E6398), Color(0xFFC9D9F2), Color(0xFF1F3F60), TsuyuShapes.cookie9,
+        Color(0xFF1E6398), Color(0xFFCEDDF5), Color(0xFF1F3F60), TsuyuShapes.cookie9,
     ),
     Mint(
         TsuyuColors.mint, TsuyuColors.onMint, TsuyuColors.mintContainer, TsuyuColors.onMintContainer,
@@ -42,7 +42,7 @@ enum class Tone(
     ),
     Peach(
         TsuyuColors.peach, TsuyuColors.onPeach, TsuyuColors.peachContainer, TsuyuColors.onPeachContainer,
-        Color(0xFF9A4A22), Color(0xFFF0C2A8), Color(0xFF4E2A1A), TsuyuShapes.clover4,
+        Color(0xFF9A4A22), Color(0xFFFFD3BC), Color(0xFF4E2A1A), TsuyuShapes.clover4,
     ),
     Night(
         TsuyuColors.night, TsuyuColors.onNight, TsuyuColors.nightContainer, TsuyuColors.onNightContainer,

@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -47,7 +48,7 @@ fun IconBadge(@DrawableRes icon: Int, tone: Tone, modifier: Modifier = Modifier,
 fun AppAvatar(name: String, tone: Tone, modifier: Modifier = Modifier, size: BadgeSize = BadgeSize.App) {
     Box(modifier.size(size.box).background(tone.accent, tone.shape), Alignment.Center) {
         Text(
-            name.trim().take(1).uppercase(), color = tone.onAccent,
+            name.trim().take(1).uppercase(), Modifier.clearAndSetSemantics {}, color = tone.onAccent,
             style = TsuyuType.titleM.copy(fontSize = if (size == BadgeSize.Header) 36.sp else 20.sp, fontWeight = FontWeight.SemiBold),
         )
     }

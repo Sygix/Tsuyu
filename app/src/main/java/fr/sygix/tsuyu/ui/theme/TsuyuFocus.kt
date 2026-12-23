@@ -28,11 +28,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.semantics.SemanticsPropertyKey
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-
-val FocusOutline = SemanticsPropertyKey<Float>("FocusOutline")
 
 private val OutlineWidth = 2.5.dp
 private val ShadowRadius = 20.dp
@@ -43,7 +39,7 @@ private const val SHADOW_ALPHA = 0.45f
 fun Modifier.tsuyuFocus(interactionSource: InteractionSource, shape: Shape, shadowColor: Color = Color.Black, enabled: Boolean = true): Modifier {
     val focused by interactionSource.collectIsFocusedAsState()
     val visibility = animateFloatAsState(if (focused) 1f else 0f, TsuyuMotion.focus(), label = "focus")
-    return focusProperties { canFocus = enabled }.semantics { this[FocusOutline] = visibility.value }.drawWithCache {
+    return focusProperties { canFocus = enabled || focused }.drawWithCache {
         val width = OutlineWidth.toPx()
         val outline = shape.createOutline(size, layoutDirection, this)
         val surface = Path().apply { addOutline(outline) }

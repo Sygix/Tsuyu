@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -68,7 +71,10 @@ fun <T> Rail(
                 Modifier.padding(start = TsuyuSpacing.railStart, top = TsuyuSpacing.safeVertical, bottom = TsuyuSpacing.safeVertical, end = 12.dp)
                     .testTag("rail").width(if (expanded) 200.dp else 60.dp).fillMaxHeight()
                     .background(if (expanded) TsuyuGradients.panel else SolidColor(TsuyuColors.surface), TsuyuShapes.rail)
-                    .focusProperties { onEnter = { if (enabled) active.requestFocus() } }.focusGroup()
+                    .focusProperties {
+                        onEnter = { if (enabled) active.requestFocus() }
+                        onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() }
+                    }.focusGroup()
                     .padding(start = 8.dp, end = 8.dp, top = 28.5.dp),
                 Arrangement.spacedBy(12.dp),
             ) {
@@ -94,7 +100,7 @@ fun <T> Rail(
         scrimBrush = SolidColor(Color.Transparent),
     ) {
         content()
-        if (scrim.value > 0f) Canvas(Modifier.fillMaxSize()) { drawRect(TsuyuColors.scrim, alpha = scrim.value) }
+        Canvas(Modifier.fillMaxSize()) { if (scrim.value > 0f) drawRect(TsuyuColors.scrim, alpha = scrim.value) }
     }
 }
 
@@ -116,7 +122,7 @@ fun RailItem(
     Surface(
         selected, onClick,
         modifier.testTag("rail-item").alpha(if (enabled) 1f else 0.45f)
-            .size(if (expanded) 184.dp else 44.dp, 44.dp).tsuyuFocus(source, TsuyuShapes.pill, enabled = enabled),
+            .width(if (expanded) 184.dp else 44.dp).heightIn(min = 44.dp).tsuyuFocus(source, TsuyuShapes.pill, enabled = enabled),
         enabled = enabled,
         shape = SelectableSurfaceDefaults.shape(TsuyuShapes.pill),
         colors = SelectableSurfaceDefaults.colors(
@@ -129,9 +135,9 @@ fun RailItem(
         scale = SelectableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f, focusedSelectedScale = 1f, pressedSelectedScale = 1f),
         interactionSource = source,
     ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 10.dp, end = if (expanded) 6.dp else 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Icon(painterResource(icon), if (expanded) null else label, Modifier.size(24.dp), if (selected) onChosen else TsuyuColors.muted)
-            if (expanded) Text(label, style = TsuyuType.bodyM, maxLines = 1)
+            if (expanded) Text(label, style = TsuyuType.bodyM)
         }
     }
 }
