@@ -30,7 +30,10 @@ fun androidJars(robolectric: Set<File>): Map<Int, String> {
 
 val robolectricRuntime = configurations.create("robolectricRuntime") {
     isCanBeConsumed = false
-    attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME)) }
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.ANDROID))
+    }
 }
 dependencies {
     robolectricRuntime(project.the<VersionCatalogsExtension>().named("libs").findLibrary("robolectric").get())
