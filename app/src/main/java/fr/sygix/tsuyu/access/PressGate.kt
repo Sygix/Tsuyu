@@ -39,7 +39,10 @@ internal class PressGate(private val now: () -> Long) {
 
     fun accepts(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
-            if (event.repeatCount == 0) accepted = readBefore(event.downTime)
+            if (event.repeatCount == 0) {
+                accepted = readBefore(event.downTime)
+                if (!accepted && readableSince != null) readableSince = now()
+            }
             return accepted
         }
         return (accepted && !event.isCanceled).also { accepted = false }

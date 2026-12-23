@@ -177,6 +177,7 @@ class ConsentScreenTest {
         time += 1
         send(KeyEvent.ACTION_UP, down = down)
         assertEquals(emptyList<ConsentChoice>(), chosen)
+        time += 601
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(listOf(ConsentChoice.PERMANENT), chosen)
     }

@@ -42,6 +42,10 @@ The request screen SHALL open over the requesting app, identify it with verified
 - **WHEN** the center key went down before the request screen was shown and is released while « Toujours autoriser » has focus
 - **THEN** nothing is granted or refused; only a press whose key-down happens while the choices are shown can activate one
 
+#### Scenario: Rapid presses while the screen appears
+- **WHEN** the user keeps pressing the center key as the request screen appears
+- **THEN** no choice is activated until the presses pause for the reading delay
+
 #### Scenario: Back and caller return
 - **WHEN** the user presses Back or completes a choice
 - **THEN** the requesting app reappears; Back refuses the pending request rather than approving it, and there is no intermediate duration screen

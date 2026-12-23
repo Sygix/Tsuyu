@@ -43,6 +43,17 @@ class PressGateTest {
         assertTrue(press())
     }
 
+    @Test fun aBurstOfPressesNeverPassesUntilItPauses() {
+        gate.onDrawn()
+        gate.onWindowFocus(true)
+        repeat(20) {
+            time += 300
+            assertFalse(press())
+        }
+        time += 601
+        assertTrue(press())
+    }
+
     @Test fun aCancelledReleaseIsRefused() {
         gate.onDrawn()
         gate.onWindowFocus(true)
