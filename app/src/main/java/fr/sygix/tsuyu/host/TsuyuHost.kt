@@ -14,11 +14,15 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
@@ -99,4 +103,10 @@ private fun Move?.transition(): ContentTransform {
 internal inline fun <reified VM : ViewModel> destinationViewModel(crossinline create: (TsuyuGraph) -> VM): VM {
     val context = LocalContext.current.applicationContext
     return viewModel { create(TsuyuGraph.get(context)) }
+}
+
+@Composable
+internal fun WhileShown(state: Lifecycle.State, block: suspend () -> Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, state) { lifecycle.repeatOnLifecycle(state) { block() } }
 }

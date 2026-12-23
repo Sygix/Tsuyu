@@ -14,15 +14,14 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import fr.sygix.tsuyu.TsuyuGraph
 import fr.sygix.tsuyu.host.ApplicationDetail
 import fr.sygix.tsuyu.host.ApplicationsList
 import fr.sygix.tsuyu.host.Home
 import fr.sygix.tsuyu.host.HomeExit
 import fr.sygix.tsuyu.host.TsuyuHost
+import fr.sygix.tsuyu.host.WhileShown
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -35,7 +34,6 @@ internal fun HomeDestination(host: TsuyuHost, model: HomeViewModel, refresh: () 
     val ui by model.ui.collectAsStateWithLifecycle()
     val onTop = host.stack.top == Home
     val activity = LocalActivity.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     HomeExit(host.stack)
     BackHandler(onTop && ui.canCancel, model::cancel)
     LifecycleResumeEffect(ui.notice) {
@@ -45,7 +43,7 @@ internal fun HomeDestination(host: TsuyuHost, model: HomeViewModel, refresh: () 
     LifecycleStartEffect(model) {
         onStopOrDispose { if (activity?.isChangingConfigurations != true) model.left() }
     }
-    LaunchedEffect(model, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch() } }
+    WhileShown(Lifecycle.State.STARTED, model::watch)
     LaunchedEffect(onTop) { if (onTop && host.stack.lastMove != null) refresh() }
     HomeScreen(
         ui, host.frame(Home),

@@ -7,6 +7,7 @@ package fr.sygix.tsuyu.distribution
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import fr.sygix.tsuyu.TsuyuGraph
@@ -14,9 +15,9 @@ import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.SettingsBoot
 import fr.sygix.tsuyu.host.SettingsUpdates
 import fr.sygix.tsuyu.host.TsuyuHost
+import fr.sygix.tsuyu.host.WhileShown
 import fr.sygix.tsuyu.host.destinationViewModel
 import fr.sygix.tsuyu.persistence.ManualPause
-import fr.sygix.tsuyu.settings.WhileShown
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.update.UpdateAction
 import fr.sygix.tsuyu.update.UpdateViewModel
@@ -28,7 +29,7 @@ fun EntryProviderScope<Destination>.updateEntries(host: TsuyuHost) {
     entry<SettingsUpdates> {
         val model = destinationViewModel(::updateModel)
         val ui by model.ui.collectAsStateWithLifecycle()
-        WhileShown(model::watch)
+        WhileShown(Lifecycle.State.RESUMED, model::watch)
         LaunchedEffect(model) { model.preparation.collect { host.open(SettingsBoot) } }
         UpdatesScreen(ui, host.frame(SettingsUpdates)) { if (it == UpdateAction.OPEN_STARTUP) host.open(SettingsBoot) else model.act(it) }
     }
