@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -313,6 +314,113 @@ class TsuyuScaffoldTest {
         compose.onNodeWithTag("second").assertIsFocused()
     }
 
+    @Test fun focusReturnsToAPressedActionThatDisappearedWhileBusy() {
+        controls = listOf("toggle", "install")
+        main = "install"
+        show()
+        press(Key.DirectionCenter)
+        controls = listOf("toggle")
+        main = "toggle"
+        compose.waitForIdle()
+        compose.onNodeWithTag("toggle").assertIsFocused()
+        controls = listOf("toggle", "install")
+        main = "install"
+        compose.waitForIdle()
+        compose.onNodeWithTag("install").assertIsFocused()
+    }
+
+    @Test fun focusGoesToTheNewMainActionThatReplacesAPressedOne() {
+        controls = listOf("stop", "qr")
+        main = "stop"
+        show()
+        press(Key.DirectionCenter)
+        controls = listOf("qr")
+        main = "qr"
+        compose.waitForIdle()
+        compose.onNodeWithTag("qr").assertIsFocused()
+        controls = listOf("start", "qr")
+        main = "start"
+        compose.waitForIdle()
+        compose.onNodeWithTag("start").assertIsFocused()
+    }
+
+    @Test fun aReplacementTheUserMovedToOrPressedKeepsFocus() {
+        for (act in listOf({ press(Key.DirectionCenter) }, { press(Key.DirectionDown); press(Key.DirectionUp) })) {
+            controls = listOf("toggle", "other", "install")
+            main = "install"
+            if (!::focus.isInitialized) show() else compose.runOnIdle { focus.request(FocusKey("install")) }
+            compose.waitForIdle()
+            compose.onNodeWithTag("install").assertIsFocused()
+            controls = listOf("toggle", "other")
+            main = "toggle"
+            compose.waitForIdle()
+            compose.onNodeWithTag("toggle").assertIsFocused()
+            act()
+            controls = listOf("toggle", "other", "install")
+            main = "install"
+            compose.waitForIdle()
+            compose.onNodeWithTag("toggle").assertIsFocused()
+        }
+    }
+
+    @Test fun aReplacementStaysFocusedWhileTheOkKeyIsHeldOnIt() {
+        controls = listOf("toggle", "install")
+        main = "install"
+        show()
+        controls = listOf("toggle")
+        main = "toggle"
+        compose.waitForIdle()
+        compose.onNodeWithTag("toggle").assertIsFocused().performKeyInput { keyDown(Key.DirectionCenter) }
+        controls = listOf("toggle", "install")
+        main = "install"
+        compose.waitForIdle()
+        compose.onNodeWithTag("toggle").assertIsFocused().performKeyInput { keyUp(Key.DirectionCenter) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("toggle").assertIsFocused()
+    }
+
+    @Test fun theNeighbourOfARemovedRowKeepsFocusWhenTheListChangesAgain() {
+        controls = listOf("chip", "row-1", "row-2", "row-3")
+        main = "row-1"
+        show()
+        press(Key.DirectionDown)
+        controls = listOf("chip", "row-1", "row-3")
+        main = "row-3"
+        compose.waitForIdle()
+        compose.onNodeWithTag("row-3").assertIsFocused()
+        controls = listOf("chip", "row-0", "row-1", "row-3", "row-4")
+        compose.waitForIdle()
+        compose.onNodeWithTag("row-3").assertIsFocused()
+    }
+
+    @Test fun aFocusedControlThatIsRecreatedKeepsFocus() {
+        show()
+        press(Key.DirectionDown)
+        controls = listOf("first", "between", "second")
+        compose.waitForIdle()
+        compose.onNodeWithTag("second").assertIsFocused()
+    }
+
+    @Test fun aFallbackNamedByTheScreenKeepsFocusWhenTheMainActionChanges() {
+        controls = listOf("delete", "safe", "main")
+        val frame = ScreenFrame(Section.SETTINGS, SettingsOverview)
+        compose.setContent {
+            focus = rememberScreenFocus(frame, main?.let(::FocusKey)) { FocusKey("safe") }
+            TsuyuScaffold(frame, focus, "Titre", Hints()) { controls.forEach { Control(it) } }
+        }
+        main = "delete"
+        compose.waitForIdle()
+        compose.onNodeWithTag("delete").assertIsFocused()
+        controls = listOf("safe", "main")
+        main = "main"
+        compose.waitForIdle()
+        compose.onNodeWithTag("safe").assertIsFocused()
+        controls = listOf("safe", "main", "other")
+        main = "other"
+        compose.waitForIdle()
+        compose.onNodeWithTag("safe").assertIsFocused()
+    }
+
     @Test fun aRequestedFocusIsGivenEachTimeItIsAsked() {
         show()
         repeat(2) {
@@ -421,7 +529,7 @@ class TsuyuScaffoldTest {
     }
 
     @Composable
-    private fun Control(id: String) = Button({}, Modifier.focusKey(focus, FocusKey(id)).testTag(id)) { Text(id) }
+    private fun Control(id: String) = key(id) { Button({}, Modifier.focusKey(focus, FocusKey(id)).testTag(id)) { Text(id) } }
 
     private fun press(key: Key) {
         compose.onNode(isFocused()).performKeyInput { pressKey(key) }

@@ -38,6 +38,7 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
     private var registered = 0
     private var placing = false
     private var restored by mutableStateOf(frame.restored)
+    private var place by mutableStateOf<FocusKey?>(null)
     var current by mutableStateOf<FocusKey?>(null)
         private set
     internal var requested by mutableStateOf<Request?>(null)
@@ -60,8 +61,14 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
     internal fun enter() {
         val entered = candidates().toList().firstOrNull(::place) ?: return
         current = entered
-        if (entered == requested?.key) requested = null
-        if (entered == restored) restored = null
+        val asked = entered == requested?.key
+        if (asked) requested = null
+        if (asked || entered == restored) {
+            restored = null
+            place = entered
+        } else if (restored == null && place == null) {
+            place = entered
+        }
     }
 
     private fun place(key: FocusKey): Boolean {
@@ -72,17 +79,20 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
     private fun choose(key: FocusKey) {
         requested = null
         restored = null
+        place = key
         current = key
         if (frame.onTop()) frame.onFocused(key)
     }
 
     internal fun emptied() {
+        place = null
         current = null
     }
 
     internal fun forget() {
         requested = null
         restored = null
+        place = null
         current = null
     }
 
@@ -112,11 +122,12 @@ class ScreenFocus internal constructor(private val frame: ScreenFrame) {
 
     private fun candidates() = sequence {
         yield(requested?.key)
-        for (key in listOfNotNull(restored, current)) {
-            yield(key)
-            yield(fallback(key))
+        (restored ?: place)?.let {
+            yield(it)
+            yield(fallback(it))
         }
         yield(main)
+        yield(current)
         yieldAll(requesters.keys.sortedWith(compareBy({ position(it).y }, { position(it).x }, { order[it] })))
     }.filterNotNull().filter { it in requesters }.distinct()
 

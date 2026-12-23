@@ -114,7 +114,7 @@ fun TsuyuScaffold(
 
     LaunchedEffect(focus, onTop, chrome) {
         var waiting = true
-        if (onTop) snapshotFlow { focus.target to focus.requested }.collectLatest { (target, requested) ->
+        if (onTop) snapshotFlow { Triple(focus.target, focus.requested, focus.target?.let(focus.requesters::get)) }.collectLatest { (target, requested) ->
             when {
                 target == null -> {
                     waiting = true
