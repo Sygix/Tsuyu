@@ -361,23 +361,23 @@ class HomeViewModelTest {
             assertTrue(events.isEmpty())
         } finally { store.clear(); Dispatchers.resetMain() }
     }
-    @Test fun twoStartsWhileTheRouteIsReadLaunchOnce() = runTest {
+    @Test fun twoStartsWhileTheRouteIsReadLaunchOnceAndBackStillCancelsIt() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()
         try {
             var launches = 0
             val read = CompletableDeferred<Unit>()
-            val started = CompletableDeferred<Unit>()
             val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED },
-                object : ServerAccess { override suspend fun alive() = started.isCompleted },
-                object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) { launches++; started.await() } }, direct)
+                object : ServerAccess { override suspend fun alive() = false },
+                object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) { launches++; awaitCancellation() } }, direct)
             val model = homeViewModel(coordinator, startRoute = { read.await(); StartRoute.START })
             store.put("home", model)
             model.act(Action.START); model.act(Action.START); runCurrent()
             assertEquals(0, launches)
             read.complete(Unit); runCurrent()
-            started.complete(Unit); runCurrent()
-            assertEquals(Phase.RUNNING, coordinator.state.value.phase)
+            assertEquals(Phase.CONNECTING, coordinator.state.value.phase)
+            model.back(); runCurrent()
+            assertEquals(Phase.STOPPED, coordinator.state.value.phase)
             assertEquals(1, launches)
         } finally { store.clear(); Dispatchers.resetMain() }
     }

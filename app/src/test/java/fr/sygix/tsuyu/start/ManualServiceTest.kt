@@ -108,6 +108,16 @@ class ManualServiceTest {
         assertTrue(fixture.store.read().paused)
     }
 
+    @Test fun aStartRequestedDuringAStopNeverRestartsTheService() = runTest {
+        val fixture = Fixture(backgroundScope)
+        fixture.manual.stop(fixture.service)
+        assertFalse(fixture.manual.start())
+        runCurrent()
+        assertEquals(1, fixture.service.exits)
+        assertEquals(0, fixture.launches)
+        assertTrue(fixture.store.read().paused)
+    }
+
     @Test fun staleConfirmationNeverStopsAReplacementAndDoesNotSaveAPause() = runTest {
         val fixture = Fixture(backgroundScope)
         fixture.service.die()
