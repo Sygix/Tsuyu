@@ -277,6 +277,116 @@ class AccessViewModelTest {
         } finally { store.clear(); Dispatchers.resetMain() }
     }
 
+    @Test fun backLeavesARequestAtOnceAndDismissesItOnceUnlessItsScreenIsFinished() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        class Case(
+            val name: String,
+            val dismissals: Int = 1,
+            val loading: Boolean = false,
+            val unreadable: Boolean = false,
+            val answer: (() -> ConsentOutcome)? = null,
+        )
+        val cases = listOf(
+            Case("loading", loading = true),
+            Case("undecided"),
+            Case("load failed", unreadable = true),
+            Case("answer failed", answer = { error("Connection lost") }),
+            Case("already refused", dismissals = 0, answer = { ConsentOutcome.ACCEPTED }),
+        )
+        val stores = mutableListOf<ViewModelStore>()
+        try {
+            for (case in cases) {
+                var dismissals = 0
+                val server = object : TestServerStub() {
+                    override fun getUid() = 2000
+                    override fun isReady() = true
+                    override fun exit() = Unit
+                    override fun getRequest(token: String) = android.os.Bundle().apply {
+                        check(!case.unreadable) { "Identity changed" }
+                        putInt("uid", 10001)
+                        putStringArrayList("packages", arrayListOf("client"))
+                    }
+                    override fun chooseAccess(token: String, choice: Int): Int {
+                        assertEquals(case.name, "pending", token)
+                        if (choice != ConsentChoice.DISMISS.wire) return requireNotNull(case.answer)().wire
+                        dismissals++
+                        error("Server error")
+                    }
+                }
+                var held = case.loading
+                val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+                val io = object : BoundedIo() {
+                    override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T =
+                        kotlinx.coroutines.withTimeout(timeout) {
+                            if (held) gate.await()
+                            block()
+                        }
+                }
+                val store = ViewModelStore().also { stores += it }
+                val model = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "pending", io)
+                store.put("access", model)
+                runCurrent()
+                assertEquals(case.name, case.loading, model.ui.value.loading)
+                if (case.answer != null) model.confirm(ConsentChoice.REFUSE)
+                runCurrent()
+                val failure = model.ui.value.requestFailure
+                held = true
+                model.back()
+                assertTrue(case.name, model.ui.value.finished)
+                model.back()
+                store.clear()
+                gate.complete(Unit)
+                advanceUntilIdle()
+                assertEquals(case.name, case.dismissals, dismissals)
+                assertEquals(case.name, failure, model.ui.value.requestFailure)
+            }
+        } finally { stores.forEach { it.clear() }; Dispatchers.resetMain() }
+    }
+
+    @Test fun backWaitsForAnAnswerInFlightAndKeepsItsOutcome() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val stores = mutableListOf<ViewModelStore>()
+        try {
+            for ((outcome, failure) in listOf(
+                ConsentOutcome.ACCEPTED to null,
+                ConsentOutcome.EXPIRED to RequestFailure.EXPIRED,
+            )) {
+                val sent = mutableListOf<ConsentChoice>()
+                val server = object : TestServerStub() {
+                    override fun getUid() = 2000
+                    override fun isReady() = true
+                    override fun exit() = Unit
+                    override fun getRequest(token: String) = android.os.Bundle().apply {
+                        putInt("uid", 10001)
+                        putStringArrayList("packages", arrayListOf("client"))
+                    }
+                    override fun chooseAccess(token: String, choice: Int): Int {
+                        sent += ConsentChoice.fromWire(choice)
+                        return outcome.wire
+                    }
+                }
+                val reply = kotlinx.coroutines.CompletableDeferred<Unit>()
+                val io = object : BoundedIo() {
+                    override suspend fun <T> call(timeout: Long, cancel: () -> Unit, block: () -> T): T =
+                        kotlinx.coroutines.withTimeout(timeout) { block().also { if (sent.isNotEmpty()) reply.await() } }
+                }
+                val model = AccessViewModel(ApplicationProvider.getApplicationContext(), { server }, "pending", io)
+                stores += ViewModelStore().apply { put("access", model) }
+                runCurrent()
+                model.confirm(ConsentChoice.REFUSE)
+                runCurrent()
+                model.back()
+                runCurrent()
+                assertEquals("$outcome", false to listOf(ConsentChoice.REFUSE), model.ui.value.finished to sent)
+                reply.complete(Unit)
+                advanceUntilIdle()
+                assertEquals("$outcome", failure, model.ui.value.requestFailure)
+                assertEquals("$outcome", failure == null, model.ui.value.finished)
+                assertEquals("$outcome", listOf(ConsentChoice.REFUSE), sent)
+            }
+        } finally { stores.forEach { it.clear() }; Dispatchers.resetMain() }
+    }
+
     @Test fun durationBackRestoresTheFirstScreenAndBackThereDismissesWithoutRefusal() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val store = ViewModelStore()

@@ -20,12 +20,14 @@ import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.tryCall
 import fr.sygix.tsuyu.ui.FocusPolicy
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class AccessApp(val name: String, val icon: Bitmap)
 data class AccessRow(
@@ -123,11 +125,21 @@ class AccessViewModel(
 
     fun back() {
         val current = mutable.value
+        if (current.finished) return
         when {
-            token == null || current.error -> mutable.value = current.copy(finished = true)
-            current.step == RequestStep.DURATION -> mutable.value = current.copy(step = RequestStep.RETURNED)
-            else -> confirm(ConsentChoice.DISMISS)
+            token == null -> mutable.value = current.copy(finished = true)
+            !current.error && current.step == RequestStep.DURATION -> mutable.value = current.copy(step = RequestStep.RETURNED)
+            current.error || confirmation?.isActive != true -> dismiss(token)
         }
+    }
+
+    private fun dismiss(token: String) {
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                bounded(CONFIRM_TIMEOUT_MS, "Dismissal failed") { server()?.chooseAccess(token, ConsentChoice.DISMISS.wire) }
+            }
+        }
+        mutable.value = mutable.value.copy(finished = true)
     }
 
     init {
@@ -246,7 +258,7 @@ class AccessViewModel(
             bounded(CONFIRM_TIMEOUT_MS, "Confirmation failed") {
                 ConsentOutcome.fromWire(requireNotNull(server()).chooseAccess(token, choice.wire))
             }.onSuccess { outcome ->
-                if (outcome == ConsentOutcome.ACCEPTED || choice == ConsentChoice.DISMISS) {
+                if (outcome == ConsentOutcome.ACCEPTED) {
                     mutable.value = mutable.value.copy(finished = true)
                 } else {
                     failRequest(failureFor(outcome, choice))
