@@ -3,11 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package fr.sygix.tsuyu.applications
+package fr.sygix.tsuyu.clients
 
-import android.content.pm.PackageManager
 import android.os.Bundle
-import fr.sygix.tsuyu.access.readableLabel
 import fr.sygix.tsuyu.ipc.ClientDiagnostic
 import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ipc.DiagnosticAttachment
@@ -15,15 +13,6 @@ import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import fr.sygix.tsuyu.ipc.DiagnosticDelivery
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.ManagerContract.ResultKey
-
-internal data class InstalledApp(val uid: Int, val label: String)
-
-internal fun PackageManager.installedApp(name: String): InstalledApp? = try {
-    val info = getApplicationInfo(name, 0)
-    InstalledApp(info.uid, readableLabel(info.loadLabel(this)) ?: name)
-} catch (missing: PackageManager.NameNotFoundException) {
-    null
-}
 
 internal class ClientSnapshotReader(private val installed: (String) -> InstalledApp?) {
     fun read(service: ITsuyuServer): List<ClientGroup> {

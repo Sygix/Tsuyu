@@ -21,6 +21,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import fr.sygix.tsuyu.clients.ClientGroup
+import fr.sygix.tsuyu.clients.ClientsState
 import fr.sygix.tsuyu.host.ApplicationsList
 import fr.sygix.tsuyu.host.Home
 import fr.sygix.tsuyu.host.Section

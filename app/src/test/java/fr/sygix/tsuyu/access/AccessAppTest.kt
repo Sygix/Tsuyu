@@ -9,7 +9,8 @@ import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import androidx.test.core.app.ApplicationProvider
-import fr.sygix.tsuyu.applications.installedApp
+import fr.sygix.tsuyu.clients.installedApp
+import fr.sygix.tsuyu.clients.readableLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

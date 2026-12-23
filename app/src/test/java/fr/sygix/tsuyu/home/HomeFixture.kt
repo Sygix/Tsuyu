@@ -12,10 +12,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
+import fr.sygix.tsuyu.clients.ClientFeed
+import fr.sygix.tsuyu.clients.ClientGroup
+import fr.sygix.tsuyu.clients.ClientsState
 import fr.sygix.tsuyu.LostSetting
-import fr.sygix.tsuyu.applications.ClientFeed
-import fr.sygix.tsuyu.applications.ClientGroup
-import fr.sygix.tsuyu.applications.ClientsState
 import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.Preparation

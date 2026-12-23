@@ -3,12 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package fr.sygix.tsuyu.setup
+package fr.sygix.tsuyu.persistence
 
-import fr.sygix.tsuyu.persistence.KeyRefreshOutcome
-import fr.sygix.tsuyu.persistence.RestartOutcome
-import fr.sygix.tsuyu.persistence.RestartRecord
-import fr.sygix.tsuyu.persistence.StoredPersistence
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

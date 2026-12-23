@@ -28,9 +28,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
+import fr.sygix.tsuyu.clients.ClientsState
 import fr.sygix.tsuyu.LostSetting
 import fr.sygix.tsuyu.R
-import fr.sygix.tsuyu.applications.ClientsState
 import fr.sygix.tsuyu.distribution.UpdateStatus
 import fr.sygix.tsuyu.host.Section
 import fr.sygix.tsuyu.persistence.KeyRefreshOutcome

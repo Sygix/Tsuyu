@@ -23,8 +23,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
+import fr.sygix.tsuyu.clients.ClientsState
 import fr.sygix.tsuyu.LostSetting
-import fr.sygix.tsuyu.applications.ClientsState
 import fr.sygix.tsuyu.host.ApplicationDetail
 import fr.sygix.tsuyu.host.ApplicationsList
 import fr.sygix.tsuyu.host.Destination

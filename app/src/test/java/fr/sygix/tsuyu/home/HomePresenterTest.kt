@@ -5,10 +5,10 @@
 
 package fr.sygix.tsuyu.home
 
+import fr.sygix.tsuyu.clients.ClientGroup
+import fr.sygix.tsuyu.clients.ClientsState
 import fr.sygix.tsuyu.LostSetting
 import fr.sygix.tsuyu.R
-import fr.sygix.tsuyu.applications.ClientGroup
-import fr.sygix.tsuyu.applications.ClientsState
 import fr.sygix.tsuyu.distribution.UpdateStatus
 import fr.sygix.tsuyu.ipc.DiagnosticConsent
 import fr.sygix.tsuyu.ipc.Preparation

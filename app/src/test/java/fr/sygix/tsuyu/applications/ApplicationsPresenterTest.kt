@@ -5,6 +5,8 @@
 
 package fr.sygix.tsuyu.applications
 
+import fr.sygix.tsuyu.clients.ClientGroup
+import fr.sygix.tsuyu.clients.ClientsState
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.applications.ApplicationsFilter.ALLOWED
 import fr.sygix.tsuyu.applications.ApplicationsFilter.OTHER

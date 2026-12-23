@@ -8,8 +8,8 @@ package fr.sygix.tsuyu.home
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.sygix.tsuyu.clients.ClientFeed
 import fr.sygix.tsuyu.LostSetting
-import fr.sygix.tsuyu.applications.ClientFeed
 import fr.sygix.tsuyu.language.AppLanguage
 import fr.sygix.tsuyu.persistence.ManualPause
 import fr.sygix.tsuyu.persistence.PersistenceUi

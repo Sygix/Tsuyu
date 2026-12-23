@@ -10,6 +10,12 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import fr.sygix.tsuyu.clients.ClientFeed
+import fr.sygix.tsuyu.clients.ClientSnapshotReader
+import fr.sygix.tsuyu.clients.ClientsServer
+import fr.sygix.tsuyu.clients.ClientsState
+import fr.sygix.tsuyu.clients.InstalledApp
+import fr.sygix.tsuyu.clients.packageChanges
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ipc.ITsuyuServer

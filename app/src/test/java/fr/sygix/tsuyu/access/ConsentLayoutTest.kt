@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import fr.sygix.tsuyu.clients.readableLabel
 import fr.sygix.tsuyu.R
 import fr.sygix.tsuyu.ui.LargeText
 import fr.sygix.tsuyu.ui.capture

@@ -3,9 +3,12 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package fr.sygix.tsuyu.applications
+package fr.sygix.tsuyu.clients
 
 import android.os.Bundle
+import fr.sygix.tsuyu.applications.ApplicationsFilter
+import fr.sygix.tsuyu.applications.ApplicationsPresenter
+import fr.sygix.tsuyu.applications.ApplicationsUi
 import fr.sygix.tsuyu.ipc.ConsentChoice
 import fr.sygix.tsuyu.ipc.DiagnosticAttachment
 import fr.sygix.tsuyu.ipc.DiagnosticConsent

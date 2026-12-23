@@ -10,11 +10,11 @@ import android.os.DeadObjectException
 import android.os.SystemClock
 import android.util.Log
 import fr.sygix.tsuyu.access.ConsentStorage
-import fr.sygix.tsuyu.applications.ClientFeed
-import fr.sygix.tsuyu.applications.ClientSnapshotReader
-import fr.sygix.tsuyu.applications.ClientsState
-import fr.sygix.tsuyu.applications.installedApp
-import fr.sygix.tsuyu.applications.packageChanges
+import fr.sygix.tsuyu.clients.ClientFeed
+import fr.sygix.tsuyu.clients.ClientSnapshotReader
+import fr.sygix.tsuyu.clients.ClientsState
+import fr.sygix.tsuyu.clients.installedApp
+import fr.sygix.tsuyu.clients.packageChanges
 import fr.sygix.tsuyu.discovery.CatalogStore
 import fr.sygix.tsuyu.discovery.Catalogs
 import fr.sygix.tsuyu.discovery.GitHubCatalog

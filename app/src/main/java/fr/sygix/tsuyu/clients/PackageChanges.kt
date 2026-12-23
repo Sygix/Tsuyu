@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package fr.sygix.tsuyu.applications
+package fr.sygix.tsuyu.clients
 
 import android.content.BroadcastReceiver
 import android.content.Context

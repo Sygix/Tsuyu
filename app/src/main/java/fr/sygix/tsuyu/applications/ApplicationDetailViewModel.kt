@@ -8,6 +8,8 @@ package fr.sygix.tsuyu.applications
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.sygix.tsuyu.clients.ClientFeed
+import fr.sygix.tsuyu.clients.ClientsState
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.tryCall

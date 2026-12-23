@@ -26,7 +26,11 @@ data class StoredPersistence(
     val paused: Boolean = false,
     val generation: Long = 0,
     val lostBefore: Boolean = false,
-)
+) {
+    val authorizedBefore
+        get() = enabled || keyRefresh == KeyRefreshOutcome.CURRENT ||
+            record.outcome == RestartOutcome.RUNNING || record.outcome == RestartOutcome.RECOVERED
+}
 
 interface PersistenceStorage {
     suspend fun read(): StoredPersistence
