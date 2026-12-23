@@ -9,11 +9,12 @@ import fr.sygix.tsuyu.ipc.ITsuyuServer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
+enum class UpdateStatus { UNCHECKED, CURRENT, AVAILABLE, BLOCKED }
+
 interface Distribution {
-    val offersUpdates: Boolean
     val notice: StateFlow<String?>
-    val updateBlocked: Flow<Boolean>
     val updateSummary: Flow<UpdateSummary?>
+    val updateStatus: Flow<UpdateStatus>?
     fun homeCreated()
     fun homeStopped()
     suspend fun settleUpdateBeforePause(target: ITsuyuServer) = Unit

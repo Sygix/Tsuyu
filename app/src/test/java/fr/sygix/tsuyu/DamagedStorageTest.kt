@@ -8,7 +8,6 @@ package fr.sygix.tsuyu
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.test.core.app.ApplicationProvider
@@ -42,7 +41,7 @@ class DamagedStorageTest {
         val consent = ConsentStorage(context)
         val persistence = PersistenceStore(context)
         val catalogs = CatalogStore(context)
-        context.assertRestartsFromEmpty("persistence", StoredPersistence()) { persistence.read() }
+        context.assertRestartsFromEmpty("persistence", StoredPersistence(lostBefore = true)) { persistence.read() }
         context.assertRestartsFromEmpty("discovery", listOf(CatalogRepository.official)) { catalogs.catalogs.first().map { it.repository } }
         context.assertRestartsFromEmpty("consent", "[]") { consent.read() }
         for ((setting, marker) in mapOf("persistence" to persistence.loss, "discovery" to catalogs.loss, "consent" to consent.loss)) {
@@ -50,8 +49,9 @@ class DamagedStorageTest {
             assertEquals("$setting on disk", preferencesOf(lostKey to true), onDisk(setting))
             marker.clear()
             assertFalse(setting, marker.lost.first())
-            assertEquals("$setting cleared on disk", emptyPreferences(), onDisk(setting))
+            assertEquals("$setting cleared on disk", preferencesOf(lostKey to false), onDisk(setting))
         }
+        assertEquals(StoredPersistence(lostBefore = true), persistence.read())
     }
 
     private suspend fun TestScope.onDisk(setting: String): Preferences {

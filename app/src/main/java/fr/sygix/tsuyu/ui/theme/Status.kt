@@ -46,10 +46,22 @@ import androidx.tv.material3.Text
 import fr.sygix.tsuyu.R
 
 @Composable
-fun HomeMascot(modifier: Modifier = Modifier, tone: Tone = Tone.Primary) {
+fun HomeMascot(modifier: Modifier = Modifier, tone: Tone = Tone.Primary, motion: Modifier = Modifier) {
+    val halo = if (tone == Tone.Neutral) TsuyuColors.primary else tone.accent
     Box(modifier.size(222.dp, 160.dp), Alignment.Center) {
-        Box(Modifier.requiredSize(222.dp).alpha(0.18f).background(tone.accent, TsuyuShapes.cookie12))
-        MascotBadge(size = MascotSize.Hero, dimmed = tone == Tone.Night)
+        Box(Modifier.requiredSize(222.dp).alpha(0.18f).background(halo, TsuyuShapes.cookie12))
+        MascotBadge(motion, MascotSize.Hero, dimmed = tone == Tone.Night || tone == Tone.Neutral)
+        if (tone == Tone.Night) NightSky(Modifier.matchParentSize())
+    }
+}
+
+@Composable
+private fun NightSky(modifier: Modifier) {
+    Box(modifier) {
+        Icon(painterResource(R.drawable.ic_bedtime), null, Modifier.offset((-14).dp, 30.dp).size(28.dp).alpha(0.9f), TsuyuColors.onNightContainer)
+        Icon(painterResource(R.drawable.ic_star), null, Modifier.offset((-24).dp, 85.dp).size(12.dp).alpha(0.6f), TsuyuColors.onNightContainer)
+        Icon(painterResource(R.drawable.ic_star), null, Modifier.offset(16.dp, 125.dp).size(9.dp).alpha(0.45f), TsuyuColors.onNightContainer)
+        Icon(painterResource(R.drawable.ic_star), null, Modifier.offset(236.dp, 40.dp).size(10.dp).alpha(0.5f), TsuyuColors.onNightContainer)
     }
 }
 
@@ -80,8 +92,8 @@ fun StatusHero(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
-                Modifier.weight(1f).padding(horizontal = if (large) 36.dp else 20.dp, vertical = 16.dp),
-                Arrangement.spacedBy(if (large) 8.dp else 12.dp),
+                Modifier.weight(1f).padding(horizontal = if (large) 36.dp else 20.dp, vertical = if (large) 14.dp else 16.dp),
+                Arrangement.spacedBy(if (large) 6.dp else 12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     badge?.invoke()

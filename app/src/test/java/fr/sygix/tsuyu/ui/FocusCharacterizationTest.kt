@@ -53,20 +53,6 @@ class FocusCharacterizationTest {
         Dispatchers.resetMain()
     }
 
-    @Test fun homeKeepsAPresentControlAndOtherwiseTakesTheFirstOne() {
-        fun focus(wanted: String, phase: Phase = Phase.STOPPED, caller: String? = null, updates: Boolean = true) =
-            HomeViewModel.present(StartState(phase), Screen.HOME, wanted, caller, updates).focus
-        assertEquals("action-main", focus("action-main"))
-        assertEquals("action-discovery", focus("action-discovery"))
-        assertEquals("action-language", focus("action-language"))
-        assertEquals("action-updates", focus("action-updates"))
-        assertEquals("action-main", focus("action-updates", updates = false))
-        assertEquals("action-main", focus("action-stop", Phase.RUNNING))
-        assertEquals("action-return", focus("action-stop", Phase.RUNNING, caller = "Client"))
-        assertEquals("action-cancel", focus("action-main", Phase.AUTHORIZING))
-        assertEquals("action-main", focus("unknown"))
-    }
-
     @Test fun diagnosticsTakesTheFirstRowForAnUnknownOneAndKeepsItsActions() {
         assertEquals("a", diagnostics("unknown", listOf("a", "b"), listOf("a", "b")))
         assertEquals("c", diagnostics("unknown", listOf("a"), listOf("c", "d")))

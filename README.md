@@ -37,13 +37,21 @@ With automatic startup enabled, Tsuyu periodically reconnects with its own ADB k
 
 « Désactiver » on the same screen stops the restart after reboots and the authorization refresh without stopping the running service.
 
-To disconnect connected apps, choose **Stop Tsuyu** on Home or in **Settings** and confirm. Tsuyu stays stopped across TV reboots and app updates, and background authorization refresh is paused. Your automatic-start preference, USB debugging settings and app access decisions are preserved. Choose **Start** when you want to use Tsuyu again; Android may ask you to authorize debugging again if the key expired.
+To disconnect connected apps, choose « Pause » on Home or in « Paramètres » and confirm with « Arrêter Tsuyu ». Tsuyu stays stopped across TV reboots and app updates, and background authorization refresh is paused. Your automatic-start preference, USB debugging settings and app access decisions are preserved. Choose « Reprendre » on Home when you want to use Tsuyu again; Android may ask you to authorize debugging again if the key expired.
 
-Home distinguishes configured automatic startup from an automatic startup that actually succeeded during the current TV boot. A successful manual recovery clears an earlier startup failure without claiming that automatic startup succeeded.
+## Home
+
+Home answers three questions at a glance:
+
+- **Is Tsuyu working?** The large panel states what Tsuyu is doing and offers the one useful action, such as « Démarrer », « Reprendre » or « Réparer ». It offers a second one only while the TV waits for your authorization. If automatic startup failed, it says so; a successful manual start clears that failure.
+- **Which apps have access?** Up to three allowed apps, each with the duration of its access. « Tout voir » opens the full list, and the banner below opens the compatible apps.
+- **How is it set up?** Tiles show automatic startup, updates (GitHub build only), language and pause as text. « Tous les paramètres » opens the rest.
+
+After a storage problem, a short message at the top says which settings were lost. It disappears once you have seen it and left Home.
 
 ## Language
 
-Tsuyu follows the TV's system languages by default, using the first supported language or English if none is supported. Open **Language** on Home or in **Settings** to choose **System language** or a specific language. Changes apply immediately to Tsuyu's screens, including app access requests, without changing the TV's language or the running service. On Android 9–12 Tsuyu saves the choice privately; on Android 13 and later it uses Android's app-language setting, migrating an older Tsuyu choice once without replacing a newer platform choice. The choice survives app restarts and updates. Selecting **System language** restores automatic language selection.
+Tsuyu follows the TV's system languages by default, using the first supported language or English if none is supported. Open « Langue » on Home or in « Paramètres » to choose **System language** or a specific language. Changes apply immediately to Tsuyu's screens, including app access requests, without changing the TV's language or the running service. On Android 9–12 Tsuyu saves the choice privately; on Android 13 and later it uses Android's app-language setting, migrating an older Tsuyu choice once without replacing a newer platform choice. The choice survives app restarts and updates. Selecting **System language** restores automatic language selection.
 
 ## Opening Tsuyu from another app
 
@@ -51,7 +59,7 @@ An app can open Tsuyu to help the user set it up. Launch `fr.sygix.tsuyu.MainAct
 
 ## Find compatible apps
 
-Open **Discover** from the menu or from Home, even if the Tsuyu service is stopped. The [official catalog](https://github.com/Sygix/Tsuyu-compatible-apps) lists apps verified with Tsuyu. Filter the list by category, or choose **Manage sources** to refresh each source and to add or remove community sources. An app’s page describes what it does and names its source and the site it opens. From there, open the official page or show its QR code. Tsuyu opens the page only once its source and site were shown on screen.
+Open « Découvrir plus d'applications » from Home, or « Découvrir » from the menu, even if the Tsuyu service is stopped. The [official catalog](https://github.com/Sygix/Tsuyu-compatible-apps) lists apps verified with Tsuyu. Filter the list by category, or choose **Manage sources** to refresh each source and to add or remove community sources. An app’s page describes what it does and names its source and the site it opens. From there, open the official page or show its QR code. Tsuyu opens the page only once its source and site were shown on screen.
 
 Tsuyu requests `apps.json` through GitHub's public API only for a new or uncached source, or when you refresh it. If GitHub asks to wait, reopening Discover within the hour sends no new request; **Try again** still does. The request names the repository and does not include installed apps or access decisions. Tsuyu keeps the last valid list and its date for each source so you can browse offline.
 

@@ -7,6 +7,7 @@ package fr.sygix.tsuyu.persistence
 
 import android.os.Bundle
 import androidx.lifecycle.ViewModelStore
+import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.settings.StartupAction
 import fr.sygix.tsuyu.settings.StartupCard
 import fr.sygix.tsuyu.settings.StartupPresenter
@@ -15,9 +16,9 @@ import fr.sygix.tsuyu.settings.StartupViewModel
 import fr.sygix.tsuyu.start.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.async
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -259,25 +260,6 @@ class PersistenceControllerTest {
         assertEquals(listOf(StartupAction.ENABLE), shown.actions)
         assertEquals(Phase.RUNNING, coordinator.state.value.phase)
     }
-    @Test fun routingWaitsForConfigurationAndReadFailureIsVisible() = runTest {
-        val store = Store()
-        store.saved = StoredPersistence(enabled = true)
-        val gate = CompletableDeferred<Unit>()
-        store.gate = gate
-        val coordinator = StartCoordinator(object : SystemSettings { override fun read() = true to Debugging.ENABLED }, object : ServerAccess { override suspend fun alive() = false }, object : ServerLauncher { override suspend fun launch(progress: (Phase) -> Unit) = Unit }, direct)
-        val controller = PersistenceController(store, coordinator, { null }, direct)
-        val route = async { controller.startRoute() }
-        runCurrent()
-        assertFalse(route.isCompleted)
-        assertFalse(controller.state.value.enabledKnown)
-        gate.complete(Unit)
-        assertEquals(StartRoute.START, route.await())
-        assertTrue(controller.state.value.enabledKnown)
-        store.failRead = true
-        assertEquals(StartRoute.ERROR, controller.startRoute())
-        assertTrue(controller.state.value.error)
-        assertFalse(controller.state.value.enabledKnown)
-    }
     @Test fun deniedFailedAndTimedOutPreparationExposeRepairInsteadOfDisclosure() = runTest {
         for (mode in listOf("DENIED", "FAILED", "TIMEOUT")) {
             val store = Store()
@@ -362,5 +344,61 @@ class PersistenceControllerTest {
         assertTrue(controller.state.value.error)
         assertFalse(controller.state.value.ready)
         assertNull(controller.state.value.expiry)
+    }
+    private class PendingStart {
+        val answer = CompletableDeferred<Unit>()
+        var launches = 0
+        val server = MutableStateFlow<ITsuyuServer?>(null)
+        val live = object : TestServerStub() {
+            override fun getPersistence() = Bundle().apply { putString("uid", "READY"); putString("package", "READY"); putBoolean("schedulable", true) }
+            override fun preparePersistence() = persistence
+        }
+        val coordinator = StartCoordinator(
+            object : SystemSettings { override fun read() = true to Debugging.ENABLED },
+            object : ServerAccess { override suspend fun alive() = server.value != null },
+            object : ServerLauncher {
+                override suspend fun launch(progress: (Phase) -> Unit) {
+                    launches++
+                    progress(Phase.AUTHORIZING)
+                    answer.await()
+                    server.value = live
+                }
+            }, direct,
+        )
+    }
+
+    @Test fun enablingDuringAStartWaitsForItAndLaunchesNothingElse() = runTest {
+        val store = Store()
+        val pending = PendingStart()
+        val controller = PersistenceController(store, pending.coordinator, { pending.server.value }, direct)
+        val start = launch { pending.coordinator.start() }
+        runCurrent()
+        val enable = launch { controller.enable() }
+        runCurrent()
+        assertFalse(enable.isCompleted)
+        assertFalse(controller.state.value.error)
+        pending.answer.complete(Unit)
+        runCurrent()
+        assertTrue(start.isCompleted && enable.isCompleted)
+        assertEquals(1, pending.launches)
+        assertTrue(store.saved.enabled)
+        assertFalse(controller.state.value.error)
+    }
+
+    @Test fun enablingDuringAStartThatIsCancelledEndsWithoutANewLaunch() = runTest {
+        val store = Store()
+        val pending = PendingStart()
+        val controller = PersistenceController(store, pending.coordinator, { pending.server.value }, direct)
+        launch { pending.coordinator.start() }
+        runCurrent()
+        val enable = launch { controller.enable() }
+        runCurrent()
+        pending.coordinator.cancel()
+        runCurrent()
+        assertTrue(enable.isCompleted)
+        assertEquals(1, pending.launches)
+        assertFalse(store.saved.enabled)
+        assertTrue(controller.state.value.error)
+        assertFalse(controller.state.value.loading)
     }
 }

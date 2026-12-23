@@ -19,7 +19,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import android.util.Log
 
-enum class StartRoute { START, DISCLOSURE, ERROR }
 data class PersistenceUi(
     val enabled: Boolean = false,
     val uid: Preparation = Preparation.UNKNOWN,
@@ -60,17 +59,6 @@ class PersistenceController(
     }
     private val mutex = Mutex()
     private var inspected: StoredPersistence? = null
-    suspend fun startRoute(): StartRoute = mutex.withLock {
-        attempt {
-            val saved = withTimeout(STORAGE_TIMEOUT_MS) { store.read() }
-            mutable.value = mutable.value.copy(enabled = saved.enabled, enabledKnown = true)
-            if (saved.enabled || saved.paused) StartRoute.START else StartRoute.DISCLOSURE
-        }.getOrElse { failure ->
-            if (failure !is TimeoutCancellationException) Log.e("Tsuyu", "Persistence configuration unavailable", failure)
-            mutable.value = mutable.value.copy(loading = false, error = true, enabledKnown = false)
-            StartRoute.ERROR
-        }
-    }
     fun settingsFailed() {
         mutable.value = mutable.value.copy(loading = false, error = true, settingsError = true)
     }
@@ -81,7 +69,7 @@ class PersistenceController(
         inspect()
     }
     suspend fun enable() = operation {
-        if (activation.activate { coordinator.start() } == null) {
+        if (activation.activate { coordinator.startOrJoin() } == null) {
             inspect()
             return@operation
         }

@@ -52,7 +52,7 @@ internal object ApplicationsPresenter {
         else -> access(group)
     })
 
-    private fun access(group: ClientGroup) = when (group.consent) {
+    fun access(group: ClientGroup) = when (group.consent) {
         DiagnosticConsent.ALLOWED -> StatusText(R.string.applications_status_allowed)
         DiagnosticConsent.CONNECTION -> StatusText(R.string.applications_status_connection)
         DiagnosticConsent.UNTIL_STOP -> StatusText(R.string.applications_status_until_stop)

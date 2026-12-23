@@ -14,16 +14,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 
 object StoreDistribution : Distribution {
-    override val offersUpdates = false
     override val notice = MutableStateFlow<String?>(null).asStateFlow()
-    override val updateBlocked = flowOf(false)
     override val updateSummary = flowOf<UpdateSummary?>(null)
+    override val updateStatus = null
     override fun homeCreated() = Unit
     override fun homeStopped() = Unit
 }

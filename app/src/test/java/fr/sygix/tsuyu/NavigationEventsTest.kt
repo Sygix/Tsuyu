@@ -17,9 +17,11 @@ import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.diagnostics.DiagnosticAction
 import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
 import fr.sygix.tsuyu.diagnostics.DiagnosticsViewModel
+import fr.sygix.tsuyu.home.HeroAction
+import fr.sygix.tsuyu.home.HomeViewModel
 import fr.sygix.tsuyu.start.forgetGraph
-import fr.sygix.tsuyu.ui.Action
-import fr.sygix.tsuyu.ui.HomeViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,63 +49,42 @@ class NavigationEventsTest {
     @Test fun anEventEmittedWhileStoppedIsPerformedOnceAfterRestartAndNotAfterRecreation() {
         val home = build<MainActivity>().setup()
         idle()
-        val model = home.model<HomeViewModel>()
         home.pause().stop()
-        model.act(Action.DIAGNOSTICS)
+        home.openSettings()
         idle()
-        assertEquals(emptyList<String>(), started())
+        assertEquals(0, settingsOpened())
         home.restart().start().resume()
         idle()
-        assertEquals(listOf(DiagnosticsActivity::class.java.name), started())
+        assertEquals(1, settingsOpened())
         val original = home.get()
         home.recreate()
         idle()
         assertNotSame(original, home.get())
         home.pause().stop().restart().start().resume()
         idle()
-        assertEquals(emptyList<String>(), started())
+        assertEquals(0, settingsOpened())
     }
 
     @Test fun anEventEmittedBeforeTheFirstCollectionOrAcrossRecreationIsPerformedOnce() {
         val home = build<MainActivity>().create()
-        home.model<HomeViewModel>().act(Action.DIAGNOSTICS)
+        home.openSettings()
         idle()
-        assertEquals(emptyList<String>(), started())
+        assertEquals(0, settingsOpened())
         home.start().postCreate(null).resume().visible()
         idle()
-        assertEquals(listOf(DiagnosticsActivity::class.java.name), started())
+        assertEquals(1, settingsOpened())
         home.pause().stop()
-        home.model<HomeViewModel>().act(Action.DIAGNOSTICS)
+        home.openSettings()
         home.recreate()
         home.restart().start().resume()
         idle()
-        assertEquals(listOf(DiagnosticsActivity::class.java.name), started())
+        assertEquals(1, settingsOpened())
     }
 
-    @Test fun pressesArePerformedAtOnceAndInOrderLikeDirectCalls() {
-        val home = build<MainActivity>().setup()
-        idle()
-        val model = home.model<HomeViewModel>()
-        model.act(Action.DIAGNOSTICS)
-        model.act(Action.DIAGNOSTICS)
-        assertEquals(List(2) { DiagnosticsActivity::class.java.name }, started())
-        model.act(Action.SETTINGS)
-        assertEquals(1, startedActions().count { it == Settings.ACTION_DEVICE_INFO_SETTINGS || it == Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS })
-        assertFalse(home.get().isFinishing)
-        model.act(Action.RETURN)
-        assertTrue(home.get().isFinishing)
-    }
-
-    @Test fun theStartRequestBringsAnOpenHomeBackToItsMainAction() {
-        val home = build<MainActivity>().setup()
-        idle()
-        val model = home.model<HomeViewModel>()
-        model.returned("action-help")
-        idle()
-        assertEquals("action-help", model.ui.value.focus)
+    @Test fun theStartRequestBringsAnOpenHomeBackToItsMainAction() = runTest {
+        val home = build<MainActivity>().create()
         home.newIntent(Intent(application, MainActivity::class.java).setAction(MainActivity.SHOW_START))
-        idle()
-        assertEquals("action-main", model.ui.value.focus)
+        home.model<HomeViewModel>().startRequests.first()
         assertFalse(home.get().isFinishing)
     }
 
@@ -120,7 +101,12 @@ class NavigationEventsTest {
     private inline fun <reified A : ComponentActivity> build() = Robolectric.buildActivity(A::class.java).also { opened += it }
     private inline fun <reified M : ViewModel> ActivityController<out ComponentActivity>.model(): M = ViewModelProvider(get())[M::class.java]
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
-    private fun started() = drain().map { it.component?.className ?: it.action.orEmpty() }
+    private fun ActivityController<MainActivity>.openSettings() = with(model<HomeViewModel>()) {
+        settingsFailed()
+        act(HeroAction.RETRY)
+    }
+    private fun settingsOpened() =
+        startedActions().count { it == Settings.ACTION_DEVICE_INFO_SETTINGS || it == Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS }
     private fun startedActions() = drain().map { it.action }
     private fun drain() = generateSequence { shadowOf(application).nextStartedActivity }.toList()
 }

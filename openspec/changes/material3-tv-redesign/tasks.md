@@ -109,7 +109,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
 
 ## 7. Home hub
 
-- [ ] 7.1 Replace the bridge Home with the hub (HOME.1–HOME.23). Done when presenter tests cover:
+- [x] 7.1 Replace the bridge Home with the hub (HOME.1–HOME.23). Done when presenter tests cover:
   - every hero state of the "Home hub" requirement and its single action, plus the two actions during the dialog wait;
   - the notices and their order in the header, one at a time and never focused;
   - « Android asks again » with and without an earlier authorization or start;
@@ -120,12 +120,12 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - caller return on Android 14+ and its absence on Android 9–13.
 
   `HomeScreenTest` covers spatial navigation without wrap, focus restoration per block, « Tout voir », « Tous les paramètres », the store build without « Mises à jour » and Back leaving the app.
-- [ ] 7.2 Animate the hero mascot per design.md §9. Done when tests with a controlled clock show one reaction per pause, resume and verified start, a gesture only after the idle delay, no frame requested between gestures, and no gesture while Home is not resumed, while Tsuyu is paused or when the animator scale is 0.
-- [ ] 7.3 Record a lost setting as design.md §11 states. Done when:
+- [x] 7.2 Animate the hero mascot per design.md §9. Done when tests with a controlled clock show one reaction per pause, resume and verified start, a gesture only after the idle delay, no frame requested between gestures, and no gesture while Home is not resumed, while Tsuyu is paused or when the animator scale is 0.
+- [x] 7.3 Record a lost setting as design.md §11 states. Done when:
   - a test per store writes an undecodable file and reads back an empty content with its marker, still granting nothing and starting nothing;
   - tests show the notice kept until Home was displayed, including after a restart, kept on activity recreation, and gone once Home was left;
   - a failed or late marker write blocks nothing.
-- [ ] 7.4 Add the Home strings in five languages. Done when the resource test passes and README describes the new Home.
+- [x] 7.4 Add the Home strings in five languages. Done when the resource test passes and README describes the new Home.
 
 ## 8. Consent
 

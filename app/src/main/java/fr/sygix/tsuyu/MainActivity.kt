@@ -8,9 +8,10 @@ package fr.sygix.tsuyu
 import android.content.Intent
 import android.os.Bundle
 import fr.sygix.tsuyu.language.LocalizedActivity
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
-import fr.sygix.tsuyu.diagnostics.DiagnosticsActivity
+import fr.sygix.tsuyu.home.HomeDestination
+import fr.sygix.tsuyu.home.HomeViewModel
+import fr.sygix.tsuyu.home.homeViewModel
 import fr.sygix.tsuyu.host.Home
 import fr.sygix.tsuyu.host.SavedPath
 import fr.sygix.tsuyu.host.Section
@@ -18,8 +19,6 @@ import fr.sygix.tsuyu.host.SettingsLanguage
 import fr.sygix.tsuyu.host.TsuyuHost
 import fr.sygix.tsuyu.host.sectionEntries
 import fr.sygix.tsuyu.setup.openingApplication
-import fr.sygix.tsuyu.ui.*
-import fr.sygix.tsuyu.ui.scaffold.FocusKey
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
@@ -30,25 +29,19 @@ class MainActivity : LocalizedActivity() {
     private val path = SavedPath(this)
     private var observer: AutoCloseable? = null
     override val gatesUncertainLanguage get() = host.stack.top != SettingsLanguage
-    private val diagnostics = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        when (result.resultCode) {
-            DiagnosticsActivity.START_RECOVERY -> model.diagnosticsRecovery()
-            DiagnosticsActivity.OPEN_APPLICATIONS -> host.section(Section.APPLICATIONS)
-        }
-    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val graph = TsuyuGraph.get(this)
         model = tsuyuViewModel {
             it.distribution.homeCreated()
-            HomeViewModel(it.coordinator, it.compatibility, it.persistenceController.state, it.distribution.notice,
-                it.distribution.updateBlocked, it.persistenceController::startRoute, it.persistenceController::recovered, it.distribution.offersUpdates, it.manualService)
+            it.homeViewModel()
         }
-        host = TsuyuHost(this, path.stack(model::leave)) { host ->
-            entry<Home> { HomeBridge(host, model, ::refresh) }
+        host = TsuyuHost(this, path.stack { model.cancelPending(); finish() }) { host ->
+            entry<Home> { HomeDestination(host, model, ::refresh) }
             sectionEntries(host)
         }
-        performEvents(model.events, ::perform)
+        performEvents(model.openSettings) { host.openSettings(it, model::settingsFailed) }
+        lifecycleScope.launch { languageModel.ui.collect { ui -> ui.language?.let { model.language(it.selected) } } }
         lifecycleScope.launch { graph.broker.server.withIndex().collect { (index, server) -> if (server == null) model.died() else if (index > 0) model.resume() } }
         lifecycleScope.launch {
             graph.persistence.state
@@ -61,18 +54,7 @@ class MainActivity : LocalizedActivity() {
         super.onNewIntent(intent)
         if (intent.action == SHOW_START) {
             host.section(Section.HOME)
-            model.focusStart()
-        }
-    }
-    private fun perform(event: HomeEvent) {
-        when (event) {
-            is HomeEvent.Open -> {
-                host.stack.focused(Home, FocusKey(event.from))
-                host.open(event.destination)
-            }
-            HomeEvent.Diagnostics -> diagnostics.launch(Intent(this, DiagnosticsActivity::class.java))
-            is HomeEvent.Settings -> host.openSettings(event.developer, model::settingsFailed)
-            HomeEvent.Close -> finish()
+            model.showStart()
         }
     }
     override fun onStart() {
@@ -86,7 +68,6 @@ class MainActivity : LocalizedActivity() {
         lifecycleScope.launch { TsuyuGraph.get(this@MainActivity).persistenceController.refresh() }
     }
     override fun onStop() {
-        TsuyuGraph.get(this).distribution.homeStopped()
         try { observer?.close() } catch (failure: Exception) { model.settingsFailed() }
         observer = null
         super.onStop()

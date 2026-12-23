@@ -31,10 +31,16 @@ class StandaloneDistribution(
     val host = AndroidUpdateHost(context, graph.coordinator, graph.activation, { graph.broker.server.value }, graph.broker::authenticateServer, tracker, storage, io = graph.io, commitIo = graph.updateCommitIo)
     private val agent = "Tsuyu/${host.installedVersion}"
     val updates = UpdateController(storage, releases(agent), AndroidUpdateFiles(context, agent), host, io = graph.updateIo)
-    override val offersUpdates = true
     override val notice = updates.notice
-    override val updateBlocked = updates.state.map { it.blocked }
     override val updateSummary = updates.state.map(UpdatesPresenter::summary)
+    override val updateStatus = updates.state.map {
+        when {
+            it.blocked -> UpdateStatus.BLOCKED
+            it.offer != null -> UpdateStatus.AVAILABLE
+            it.checkedAt == null -> UpdateStatus.UNCHECKED
+            else -> UpdateStatus.CURRENT
+        }
+    }
     init {
         graph.scope.launch {
             graph.broker.server.filterNotNull().collect { updates.serviceConnected() }

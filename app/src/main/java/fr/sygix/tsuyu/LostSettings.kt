@@ -20,7 +20,7 @@ internal enum class LostSetting { AUTHORIZATIONS, STARTUP, SOURCES }
 
 internal class LossMarker(private val data: DataStore<Preferences>) {
     val lost: Flow<Boolean> = data.data.map { it[lostKey] == true }
-    suspend fun clear() { data.edit { it.remove(lostKey) } }
+    suspend fun clear() { data.edit { it[lostKey] = false } }
 }
 
 internal class LostSettings(private val markers: Map<LostSetting, LossMarker>, private val report: (Throwable) -> Unit) {

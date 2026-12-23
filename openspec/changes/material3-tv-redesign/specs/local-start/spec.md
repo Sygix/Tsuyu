@@ -34,3 +34,50 @@ While the service is verified running, the home « Pause » tile, the « Paramè
 #### Scenario: Pause tile while paused or stopped
 - **WHEN** the service is paused or stopped and the user activates a « Pause » tile
 - **THEN** the tile shows « En pause » or « Arrêté » as text, opens « Paramètres » › « Détails » with « Démarrer Tsuyu » focused, and starts nothing by itself
+
+### Requirement: Verified shell server lifecycle
+Tsuyu SHALL launch only its packaged server with shell rights through authenticated local ADB. Running state SHALL require an authenticated, live manager connection reporting shell uid. Duplicate starts SHALL converge on one server; server death SHALL invalidate running state. A second launch that fails during handover SHALL NOT stop a server that can still reach Tsuyu.
+
+#### Scenario: Launch succeeds
+- **WHEN** authentication succeeds and the packaged server starts and returns a valid live manager connection
+- **THEN** home shows running only after shell uid is verified
+
+#### Scenario: User cancels startup
+- **WHEN** the user presses « Annuler », or leaves Tsuyu from Home with Back, before completion
+- **THEN** pending app-side startup work is cancelled and the next home observation reflects actual server state
+
+#### Scenario: Another screen opens during startup
+- **WHEN** the user opens « Aide », « Découvrir », « Applications » or « Paramètres » from Home while Tsuyu starts
+- **THEN** the start goes on, « Activer » in « Au démarrage » waits for it instead of failing, and Home shows its actual state when the user returns
+
+#### Scenario: Return from Android settings without debugging
+- **WHEN** « Démarrer » or « Reprendre » opened the Android settings and the user returns without enabling debugging
+- **THEN** Tsuyu forgets that request; enabling debugging later starts or resumes nothing until the user presses the action again
+
+#### Scenario: Launch facilities missing
+- **WHEN** the executable, packaged server or manager connection facility is unavailable
+- **THEN** Tsuyu shows a launch-specific error with retry instructions instead of running
+
+#### Scenario: Launch deadline exceeded
+- **WHEN** the server does not establish a valid manager connection within the launch deadline
+- **THEN** Tsuyu releases app-side resources and offers retry without starting duplicate live servers; it identifies a launch timeout rather than suggesting authorization failed after successful authentication
+
+#### Scenario: Concurrent requests and death
+- **WHEN** two starts overlap or the live server dies
+- **THEN** starts are serialized and a death notification changes running state to stopped with a start action
+
+#### Scenario: Manual restart after reboot
+- **WHEN** a TV reboot terminates the server
+- **THEN** P1 exposes a manual start action; automatic reboot restart is owned by `boot-persistence` in P3
+
+#### Scenario: Second launch disconnects during handover
+- **WHEN** a second launch closes its connection, sends an unreadable request or stops waiting before the running server has answered
+- **THEN** the failure is logged, the running server and its connected apps continue, and the next launch can still be handed over to it
+
+#### Scenario: Slow handover
+- **WHEN** the running server is still publishing itself to Tsuyu within the deadlines of its own steps
+- **THEN** the second launch waits for the answer and startup succeeds
+
+#### Scenario: Handover cannot reach Tsuyu
+- **WHEN** a valid second launch is received but the running server cannot publish itself to Tsuyu
+- **THEN** the running server exits so that the next launch starts a new one

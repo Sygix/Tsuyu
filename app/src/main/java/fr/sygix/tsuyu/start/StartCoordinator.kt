@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
@@ -25,7 +26,7 @@ import kotlinx.coroutines.sync.withLock
 
 class StartCoordinator(private val settings: SystemSettings, private val server: ServerAccess, private val launcher: ServerLauncher, private val io: BoundedIo, private val report: (Exception) -> Unit = {}) {
     private val mutex = Mutex()
-    private val starting = AtomicBoolean(false)
+    private val starting = MutableStateFlow(false)
     private val mutable = MutableStateFlow(StartState())
     val state = mutable.asStateFlow()
     @Volatile private var startJob: Job? = null
@@ -52,7 +53,13 @@ class StartCoordinator(private val settings: SystemSettings, private val server:
         return alive
     }
     suspend fun start() {
-        if (!starting.compareAndSet(false, true)) return
+        tryStart()
+    }
+    suspend fun startOrJoin() {
+        if (!tryStart()) starting.first { !it }
+    }
+    private suspend fun tryStart(): Boolean {
+        if (!starting.compareAndSet(false, true)) return false
         try {
             mutex.withLock {
                 supervisorScope {
@@ -63,7 +70,8 @@ class StartCoordinator(private val settings: SystemSettings, private val server:
                     finally { startJob = null }
                 }
             }
-        } finally { starting.set(false) }
+            return true
+        } finally { starting.value = false }
     }
     private suspend fun performStart() {
         val active = AtomicBoolean(true)

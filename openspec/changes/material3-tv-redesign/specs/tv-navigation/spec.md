@@ -327,7 +327,7 @@ Home SHALL show, without rail or hint bar: a status hero, a help button, an « A
 
 #### Scenario: Waiting for the Android dialog
 - **WHEN** a start from the hero waits for the Android debugging dialog
-- **THEN** the hero shows « Redemander l'autorisation » with focus and « Annuler » next to it, and Back cancels the wait as « Annuler » does
+- **THEN** the hero shows « Redemander l'autorisation » with focus and « Annuler » next to it, or after it when both do not fit; when the focus was on « Annuler » or on the action that started the wait, it is and stays on « Annuler », and Back cancels the wait as « Annuler » does
 
 #### Scenario: Android asks again
 - **WHEN** a start from the hero waits for that dialog although Tsuyu had already been authorized or started on this TV
@@ -355,7 +355,7 @@ Home SHALL show, without rail or hint bar: a status hero, a help button, an « A
 
 #### Scenario: Apps block contents
 - **WHEN** the service runs and the access list loads
-- **THEN** the block shows up to three authorized groups, each with its real status « Toujours autorisée », « Accès jusqu'à la déconnexion » or « Accès jusqu'à l'arrêt de Tsuyu », and never claims an app is connected
+- **THEN** the block shows up to three authorized groups, each with its real status « Toujours autorisée », « Jusqu'à la déconnexion » or « Jusqu'à l'arrêt de Tsuyu », and never claims an app is connected
 
 #### Scenario: Apps block without data
 - **WHEN** no group is authorized, the service is stopped or paused, or the list lookup times out

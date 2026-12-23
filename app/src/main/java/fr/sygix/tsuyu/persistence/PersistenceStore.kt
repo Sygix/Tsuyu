@@ -10,6 +10,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import fr.sygix.tsuyu.LossMarker
+import fr.sygix.tsuyu.lostKey
 import fr.sygix.tsuyu.lostOnCorruption
 import fr.sygix.tsuyu.transact
 import kotlinx.coroutines.flow.first
@@ -24,6 +25,7 @@ data class StoredPersistence(
     val keyRefresh: KeyRefreshOutcome = KeyRefreshOutcome.NONE,
     val paused: Boolean = false,
     val generation: Long = 0,
+    val lostBefore: Boolean = false,
 )
 
 interface PersistenceStorage {
@@ -76,6 +78,7 @@ class PersistenceStore(private val data: DataStore<Preferences>) : PersistenceSt
         KeyRefreshOutcome.entries.firstOrNull { it.name == value[keyRefresh] } ?: KeyRefreshOutcome.NONE,
         value[paused] ?: false,
         value[generation] ?: 0,
+        lostKey in value,
     )
 
     val state = data.data.map { decode(it) }
