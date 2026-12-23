@@ -76,7 +76,7 @@ All boxes are implementation work, not work done by the specification PR. Each g
   - presenter tests show filtering without refetch and counts per category;
   - both `DiscoveryIdentityTest` tests are ported to the new details page and pass, with a third one where the identity is taller than the visible area and « Ouvrir la page officielle » opens once it was scrolled through;
   - `DiscoveryScreenTest` covers chip navigation, an empty category, keeping the chip after details, « Toutes » on reopen, « Réessayer », QR and open-page focus, and Left into the rail.
-- [ ] 5.2 Build « Paramètres » with its overview, « Détails », « Au démarrage », expiry, « Mises à jour » (standalone only) and « Langue ». Done when presenter tests and `<Screen>ScreenTest`s cover:
+- [x] 5.2 Build « Paramètres » with its overview, « Détails », « Au démarrage », expiry, « Mises à jour » (standalone only) and « Langue ». Done when presenter tests and `<Screen>ScreenTest`s cover:
   - the initial focus of each screen, with « Au démarrage » focusing renewal, repair when unverified or failed, « Activer » or the expiry entry, and « Désactiver » never focused;
   - the QR code of the offered version and « Dernière vérification » present and not focusable;
   - the failure reason next to the offer for a cut connection and for GitHub asking to wait, cleared by a new attempt, with « Mettre à jour vers X » still focused;
