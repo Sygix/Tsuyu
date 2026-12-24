@@ -319,7 +319,7 @@ internal class ClientService(
         val pid = pid()
         lifecycle.withUid(uid) {
             shell {
-                val installation = identities.inspect(uid)
+                val installation = identities.refresh(uid)
                 val group = installation.access
                 val name = args.getString(ATTACH_APPLICATION_PACKAGE_NAME)
                 require(name in group.members) { "Package does not belong to caller" }

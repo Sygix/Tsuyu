@@ -72,6 +72,10 @@ internal class ClientIdentity(private val deadline: Deadline, private val lookup
         if (!observing) return inspect(uid).access
         return verified.getOrPut(uid) { inspect(uid).access }
     }
+    fun refresh(uid: Int): InstalledClientGroup {
+        synchronized(this) { verified.remove(uid) }
+        return inspect(uid)
+    }
     fun inspect(uid: Int): InstalledClientGroup = lookup?.invoke(uid)?.let { group ->
         InstalledClientGroup(group, group.members.keys.associateWith { ClientInstallation(it, uid, 0, 0, 0) })
     } ?: deadline.call(Deadline.Use.IDENTITY) {

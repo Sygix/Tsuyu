@@ -371,6 +371,19 @@ class ClientServiceTest {
         service.confirm(first.first, true)
         assertEquals(1, results.count { it == 1 to true })
     }
+    @Test fun aSecondAppOfAGroupAttachesEvenWhenAndroidDoesNotAnnounceItsInstallation() {
+        assertTrue(identities.packageObservation(0, {}) { _, _, _ -> }.invoke())
+        attach(); assertNotNull(service.diagnosticAttachments().singleOrNull()); access.decide(uid, true)
+        assertTrue(service.checkSelfPermission())
+        group = group.copy(members = mapOf("client" to "signer", "second" to "signer"))
+        pid = 124
+        attach("second")
+        assertFalse(service.checkSelfPermission())
+        service.requestPermission(5)
+        uid = 10002
+        val request = service.request(opened.single().first)
+        assertEquals(listOf("second", "client"), request.getStringArrayList("packages"))
+    }
     @Test fun signerChangeBetweenRequestAndConfirmationNeverPublishesSuccess() {
         attach(); service.requestPermission(23)
         val token = opened.single().first
