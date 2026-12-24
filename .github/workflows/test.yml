@@ -12,13 +12,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
-    name: test
+  scope:
+    name: scope
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       contents: read
-      checks: write
+    outputs:
+      parts: ${{ steps.scope.outputs.parts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -32,30 +33,49 @@ jobs:
         run: |
           scope=full
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then scope=$(bash scripts/check-scope.sh "$BASE"); fi
-          echo "scope=$scope" | tee -a "$GITHUB_OUTPUT"
-      - if: steps.scope.outputs.scope != 'docs'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+          case "$scope" in
+            docs) parts='[]' ;;
+            code) parts='["code"]' ;;
+            full) parts='["tests","packages"]' ;;
+            *) echo "Unknown scope: $scope" >&2; exit 1 ;;
+          esac
+          echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"
+  checks:
+    name: checks (${{ matrix.part }})
+    needs: scope
+    if: needs.scope.outputs.parts != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.scope.outputs.parts) }}
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: 21
-      - if: steps.scope.outputs.scope != 'docs'
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
         with:
           packages: 'platforms;android-37.1 build-tools;37.0.0'
-      - if: steps.scope.outputs.scope != 'docs'
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
         with:
           cache-cleanup: never
         env:
           SEGMENT_DOWNLOAD_TIMEOUT_MINS: 1
-      - if: steps.scope.outputs.scope != 'docs'
-        name: Run checks
+      - name: Run checks
         timeout-minutes: 10
         env:
-          SCOPE: ${{ steps.scope.outputs.scope }}
-        run: bash scripts/run-checks.sh "$SCOPE"
+          PART: ${{ matrix.part }}
+        run: bash scripts/run-checks.sh "$PART"
       - name: Publish test reports
-        if: failure()
+        if: failure() && matrix.part != 'packages'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: test-reports-${{ github.run_attempt }}
@@ -65,10 +85,27 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Test results in PR
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.scope.outputs.scope != 'docs' }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && matrix.part != 'packages' }}
         continue-on-error: true
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce
         with:
           report_paths: '*/build/test-results/test*UnitTest/TEST-*.xml'
           require_tests: true
           annotate_notice: false
+  test:
+    name: test
+    needs: [scope, checks]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require every check
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          PARTS: ${{ needs.scope.outputs.parts }}
+          CHECKS: ${{ needs.checks.result }}
+        run: |
+          echo "scope=$SCOPE parts=$PARTS checks=$CHECKS"
+          [ "$SCOPE" = success ]
+          if [ "$PARTS" = '[]' ]; then [ "$CHECKS" = skipped ]; else [ "$CHECKS" = success ]; fi
