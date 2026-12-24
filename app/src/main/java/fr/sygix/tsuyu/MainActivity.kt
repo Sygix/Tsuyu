@@ -40,7 +40,7 @@ class MainActivity : LocalizedActivity() {
         }
         performEvents(model.openSettings) { host.openSettings(it, model::settingsFailed) }
         lifecycleScope.launch { languageModel.ui.collect { ui -> ui.language?.let { model.language(it.selected) } } }
-        lifecycleScope.launch { graph.broker.server.withIndex().collect { (index, server) -> if (server == null) model.died() else if (index > 0) model.resume() } }
+        lifecycleScope.launch { graph.broker.server.withIndex().collect { (index, server) -> if (server == null) graph.coordinator.died() else if (index > 0) model.resume() } }
         lifecycleScope.launch {
             graph.persistence.state
                 .catch { failure -> android.util.Log.e("Tsuyu", "Persistence state unreadable", failure); graph.persistenceController.refresh() }

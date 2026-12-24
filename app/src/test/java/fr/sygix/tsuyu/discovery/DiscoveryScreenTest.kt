@@ -223,7 +223,7 @@ internal class DiscoveryScreenTest {
         var shown by mutableStateOf(true)
         var restored: FocusKey? = null
         compose.setContent {
-            if (shown) DiscoverScreen(model.ui.collectAsState().value, frame(Home, restored), model::focused, model::select, model::retry, { shown = false }, {})
+            if (shown) DiscoverScreen(model.ui.collectAsState().value, frame(Home, restored), model::focused, model::select, model.catalogs::retry, { shown = false }, {})
         }
         press(Key.DirectionUp)
         press(Key.DirectionRight)
@@ -403,7 +403,7 @@ internal class DiscoveryScreenTest {
 
     @Test fun removingASourceReturnsToTheRefreshOfTheOneLeft() {
         val model = model(SourcesViewModel(catalogs))
-        compose.setContent { SourcesScreen(model.ui.collectAsState().value, frame(DiscoverList), model::focused, model::retry, model::refresh, model::remove) {} }
+        compose.setContent { SourcesScreen(model.ui.collectAsState().value, frame(DiscoverList), model::focused, model.catalogs::retry, model.catalogs::refresh, model.catalogs::remove) {} }
         focused("Actualiser")
         compose.capture("DISC.11")
         press(Key.DirectionDown)
@@ -445,7 +445,7 @@ internal class DiscoveryScreenTest {
 
     private fun showList(restored: DiscoverFocus? = null, scale: Float = 1f) {
         val model = model(DiscoverViewModel(catalogs, restored))
-        show(scale) { DiscoverScreen(model.ui.collectAsState().value, frame(Home), model::focused, model::select, model::retry, {}, { sourcesOpened++ }) }
+        show(scale) { DiscoverScreen(model.ui.collectAsState().value, frame(Home), model::focused, model::select, model.catalogs::retry, {}, { sourcesOpened++ }) }
     }
 
     private fun showQr(id: String, scale: Float = 1f) {

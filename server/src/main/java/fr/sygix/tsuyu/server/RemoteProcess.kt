@@ -25,7 +25,6 @@ internal class RemoteProcess(
     val resources = Resources(process, released)
     private val process get() = resources.process
 
-    fun watch() = resources.watch()
     override fun getOutputStream(): ParcelFileDescriptor { authorize(); return resources.stdin[1] }
     override fun getInputStream(): ParcelFileDescriptor { authorize(); return ParcelFileDescriptor.dup(resources.stdout[0].fileDescriptor) }
     override fun getErrorStream(): ParcelFileDescriptor { authorize(); return ParcelFileDescriptor.dup(resources.stderr[0].fileDescriptor) }
@@ -37,7 +36,7 @@ internal class RemoteProcess(
         require(timeout >= 0)
         return process.waitFor(timeout, TimeUnit.valueOf(unit))
     }
-    override fun destroy() { authorize(); close() }
+    override fun destroy() { authorize(); resources.close() }
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
         try { return super.onTransact(code, data, reply, flags) }
         catch (failure: RemoteException) { throw failure }
@@ -45,7 +44,6 @@ internal class RemoteProcess(
         catch (failure: Exception) { throw IllegalStateException("Process operation failed", failure) }
     }
 
-    fun close() = resources.close()
     protected fun finalize() { resources.close() }
 
     class Resources(val process: Process, private val released: (Resources) -> Unit) {

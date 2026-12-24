@@ -51,7 +51,7 @@ internal class HomeSources(
 internal class HomeViewModel(
     private val coordinator: StartCoordinator,
     private val manual: ManualService,
-    private val feed: ClientFeed,
+    val feed: ClientFeed,
     private val sources: HomeSources,
 ) : ViewModel() {
     private data class Local(val caller: String? = null, val language: AppLanguage? = null)
@@ -99,10 +99,6 @@ internal class HomeViewModel(
         after.copy(cue = HomePresenter.reaction(before.hero, after.hero)?.let(::MascotCue) ?: before.cue)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomePresenter.present(HomeState()))
 
-    suspend fun watch() = feed.watch()
-
-    fun opened() = feed.keep()
-
     fun resume() {
         if (unreadable) {
             unreadable = false
@@ -120,8 +116,6 @@ internal class HomeViewModel(
     fun caller(label: String?) = local.update { it.copy(caller = label) }
 
     fun language(selected: AppLanguage?) = local.update { it.copy(language = selected) }
-
-    fun died() = coordinator.died()
 
     fun settingsFailed() {
         forgetReturn()

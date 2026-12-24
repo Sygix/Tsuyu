@@ -22,6 +22,7 @@ import fr.sygix.tsuyu.host.Home
 import fr.sygix.tsuyu.host.HomeExit
 import fr.sygix.tsuyu.host.TsuyuHost
 import fr.sygix.tsuyu.host.WhileShown
+import fr.sygix.tsuyu.start.BoundedIo
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -43,13 +44,13 @@ internal fun HomeDestination(host: TsuyuHost, model: HomeViewModel, refresh: () 
     LifecycleStartEffect(model) {
         onStopOrDispose { if (activity?.isChangingConfigurations != true) model.left() }
     }
-    WhileShown(Lifecycle.State.STARTED, model::watch)
+    WhileShown(Lifecycle.State.STARTED, model.feed::watch)
     LaunchedEffect(onTop) { if (onTop && host.stack.lastMove != null) refresh() }
     HomeScreen(
         ui, host.frame(Home),
         onAction = { if (it == HeroAction.RETURN) host.back() else model.act(it) },
         onOpen = { destination ->
-            if (destination is ApplicationDetail || destination == ApplicationsList) model.opened()
+            if (destination is ApplicationDetail || destination == ApplicationsList) model.feed.keep()
             host.open(destination)
         },
         onAskStop = model.stopping::ask, onKeep = model.stopping::keep, onStop = model.stopping::confirm,
@@ -57,7 +58,7 @@ internal fun HomeDestination(host: TsuyuHost, model: HomeViewModel, refresh: () 
 }
 
 internal fun TsuyuGraph.homeViewModel() = HomeViewModel(
-    coordinator, manualService, clientFeed(screenIo()),
+    coordinator, manualService, clientFeed(BoundedIo()),
     HomeSources(
         compatible = compatibility,
         persistence = persistenceController.state,

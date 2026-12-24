@@ -78,9 +78,9 @@ class StartupViewModelTest {
         } finally { models.clear(); Dispatchers.resetMain() }
     }
 
-    @Test fun aSecondPressBehindAPendingRefreshIsNotQueued() = screen(::StartupViewModel) { model ->
+    @Test fun aSecondPressBehindAPendingRefreshIsNotQueued() = screen({ StartupViewModel(it, coordinator) }) { model ->
         storage.reads = CompletableDeferred()
-        launch { model.watch() }
+        launch { model.controller.refresh() }
         runCurrent()
         repeat(2) { model.act(StartupAction.ENABLE) }
         runCurrent()
@@ -94,7 +94,7 @@ class StartupViewModelTest {
         assertEquals(StartupCard.OFF, model.ui.value.card)
     }
 
-    @Test fun askingAgainKeepsOneRequestAndCancelStopsTheLast() = screen(::StartupViewModel) { model ->
+    @Test fun askingAgainKeepsOneRequestAndCancelStopsTheLast() = screen({ StartupViewModel(it, coordinator) }) { model ->
         model.act(StartupAction.ENABLE)
         runCurrent()
         repeat(2) { model.act(StartupAction.ASK_AGAIN) }
@@ -114,7 +114,7 @@ class StartupViewModelTest {
     @Test fun aRenewalRunsOnceAndCancelKeepsItsWarning() {
         running = true
         storage.value = StoredPersistence(enabled = true, keyRefresh = KeyRefreshOutcome.AUTHORIZATION_REQUIRED)
-        screen(::StartupViewModel) { model ->
+        screen({ StartupViewModel(it, coordinator) }) { model ->
             repeat(2) { model.act(StartupAction.RENEW) }
             runCurrent()
             assertEquals(StartupCard.ASKING, model.ui.value.card)
@@ -126,9 +126,9 @@ class StartupViewModelTest {
         }
     }
 
-    @Test fun aFailedReadOffersARefreshThatNeverTurnsStartupOn() = screen(::StartupViewModel) { model ->
+    @Test fun aFailedReadOffersARefreshThatNeverTurnsStartupOn() = screen({ StartupViewModel(it, coordinator) }) { model ->
         storage.fails = true
-        model.watch()
+        model.controller.refresh()
         runCurrent()
         assertEquals(StartupCard.UNREAD, model.ui.value.card)
         assertEquals(StartupAction.REFRESH, model.ui.value.focus)
@@ -145,7 +145,7 @@ class StartupViewModelTest {
         screen(::ExpiryViewModel) { model ->
             assertEquals(ExpiryCard.CHOOSE, model.ui.value.card)
             storage.reads = CompletableDeferred()
-            launch { model.watch() }
+            launch { model.controller.refresh() }
             runCurrent()
             repeat(2) { model.act(ExpiryAction.REMOVE) }
             runCurrent()

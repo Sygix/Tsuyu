@@ -26,7 +26,7 @@ internal fun EntryProviderScope<Destination>.discoverEntries(host: TsuyuHost, ca
         val model = destinationViewModel { DiscoverViewModel(catalogs(it), restoredEntry(host.frame(DiscoverList).restored)) }
         val ui by model.ui.collectAsStateWithLifecycle()
         DiscoverScreen(
-            ui, host.frame(DiscoverList), onFocus = model::focused, onSelect = model::select, onRetry = model::retry,
+            ui, host.frame(DiscoverList), onFocus = model::focused, onSelect = model::select, onRetry = model.catalogs::retry,
             openEntry = { host.open(DiscoverDetail(it)) },
             openSources = {
                 model.openingSources()
@@ -53,7 +53,8 @@ internal fun EntryProviderScope<Destination>.discoverEntries(host: TsuyuHost, ca
         val model = destinationViewModel { SourcesViewModel(catalogs(it)) }
         val ui by model.ui.collectAsStateWithLifecycle()
         SourcesScreen(
-            ui, host.frame(DiscoverSources), onFocus = model::focused, onRetry = model::retry, onRefresh = model::refresh, onRemove = model::remove,
+            ui, host.frame(DiscoverSources), onFocus = model::focused,
+            onRetry = model.catalogs::retry, onRefresh = model.catalogs::refresh, onRemove = model.catalogs::remove,
             openAdd = { host.open(DiscoverAddSource) },
         )
     }

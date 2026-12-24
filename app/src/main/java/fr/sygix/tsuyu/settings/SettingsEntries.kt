@@ -48,13 +48,13 @@ fun EntryProviderScope<Destination>.settingsEntries(host: TsuyuHost) {
     }
     entry<SettingsAuthor> { AuthorScreen(installedVersion(), host.frame(SettingsAuthor)) }
     entry<SettingsBoot> {
-        val model = destinationViewModel { StartupViewModel(it.persistenceController) }
+        val model = destinationViewModel { StartupViewModel(it.persistenceController, it.coordinator) }
         val ui by model.ui.collectAsStateWithLifecycle()
-        WhileShown(Lifecycle.State.RESUMED, model::watch)
+        WhileShown(Lifecycle.State.RESUMED) { model.controller.refresh() }
         StartupScreen(ui, host.frame(SettingsBoot), { host.open(SettingsExpiry) }) { action ->
             when (action) {
                 StartupAction.GO_TO_START -> host.section(Section.HOME)
-                StartupAction.OPEN_ANDROID -> host.openSettings(model.developer, model::androidUnavailable)
+                StartupAction.OPEN_ANDROID -> host.openSettings(model.developer, model.controller::settingsFailed)
                 else -> model.act(action)
             }
         }
@@ -62,7 +62,7 @@ fun EntryProviderScope<Destination>.settingsEntries(host: TsuyuHost) {
     entry<SettingsExpiry> {
         val model = destinationViewModel { ExpiryViewModel(it.persistenceController) }
         val ui by model.ui.collectAsStateWithLifecycle()
-        WhileShown(Lifecycle.State.RESUMED, model::watch)
+        WhileShown(Lifecycle.State.RESUMED) { model.controller.refresh() }
         ExpiryScreen(ui, host.frame(SettingsExpiry)) { if (it == ExpiryAction.KEEP) host.back() else model.act(it) }
     }
     entry<SettingsLanguage> {

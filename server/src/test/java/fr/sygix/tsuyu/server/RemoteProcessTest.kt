@@ -35,7 +35,7 @@ class RemoteProcessTest {
         var authorized = true
         val remote = RemoteProcess(child, { released.countDown() }) { if (!authorized) throw SecurityException() }
         try {
-            remote.watch()
+            remote.resources.watch()
             assertTrue(remote.alive())
             assertFalse(remote.waitForTimeout(0, "SECONDS"))
             assertThrows(IllegalThreadStateException::class.java) { remote.exitValue() }
@@ -51,8 +51,8 @@ class RemoteProcessTest {
             assertEquals(7, remote.waitFor())
             assertEquals(7, remote.exitValue())
             assertFalse(remote.alive())
-            remote.close()
+            remote.resources.close()
             assertTrue(released.await(3, TimeUnit.SECONDS))
-        } finally { child.destroy(); remote.close() }
+        } finally { child.destroy(); remote.resources.close() }
     }
 }

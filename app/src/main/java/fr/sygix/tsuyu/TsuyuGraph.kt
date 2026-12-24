@@ -55,7 +55,6 @@ class TsuyuGraph private constructor(private val context: Context) {
     val broker = ServerBroker(context)
     val settings = AndroidSettings(context)
     internal val io = BoundedIo(threads = 4, queue = 4)
-    internal fun screenIo() = BoundedIo()
     internal fun clientFeed(io: BoundedIo) = ClientFeed(
         clients, broker.server, merge(packageChanges(context), accessRevision.drop(1).map { }),
         ClientSnapshotReader(context.packageManager::installedApp)::read, io,

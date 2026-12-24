@@ -63,7 +63,7 @@ class HostActivity : ComponentActivity() {
                 }
             }
             entry<SettingsDetails> {
-                val probe = destinationViewModel { graph -> Probe(graph.screenIo()) }
+                val probe = destinationViewModel { Probe(BoundedIo()) }
                 if (probe !in probes) probes += probe
                 val focus = rememberScreenFocus(host.frame(SettingsDetails), FocusKey("details-main"))
                 TsuyuScaffold(host.frame(SettingsDetails), focus, "Details", Hints()) {

@@ -182,14 +182,14 @@ class HomeViewModelTest {
 
     @Test fun comingBackFromAnAppDoesNotReadTheListAgain() = home { fixture, model ->
         fixture.server.value = fixture.live
-        backgroundScope.launch { model.watch() }.also { runCurrent() }.cancel()
+        backgroundScope.launch { model.feed.watch() }.also { runCurrent() }.cancel()
         runCurrent()
         assertEquals(1, fixture.reads)
-        model.opened()
-        backgroundScope.launch { model.watch() }.also { runCurrent() }.cancel()
+        model.feed.keep()
+        backgroundScope.launch { model.feed.watch() }.also { runCurrent() }.cancel()
         runCurrent()
         assertEquals(1, fixture.reads)
-        backgroundScope.launch { model.watch() }
+        backgroundScope.launch { model.feed.watch() }
         runCurrent()
         assertEquals(2, fixture.reads)
     }
@@ -212,7 +212,7 @@ class HomeViewModelTest {
         assertEquals(1, fixture.launches)
         assertEquals(HomeHero.RUNNING, model.ui.value.hero)
         fixture.server.value = null
-        model.died()
+        fixture.coordinator.died()
         runCurrent()
         assertEquals(HomeHero.STOPPED, model.ui.value.hero)
     }

@@ -51,8 +51,6 @@ class PersistenceController(
     private val mutable = MutableStateFlow(PersistenceUi())
     val state = mutable.asStateFlow()
     val pause = activation.state
-    val startState get() = coordinator.state
-    fun cancelStart() = coordinator.cancel()
     suspend fun retryAuthorization() {
         coordinator.cancelAndJoin()
         enable()

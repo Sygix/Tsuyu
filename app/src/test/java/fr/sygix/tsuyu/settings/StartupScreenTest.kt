@@ -119,7 +119,7 @@ class StartupScreenTest {
         val coordinator = startCoordinator()
         val controller = PersistenceController(storage, coordinator, { server }, direct)
         runBlocking { controller.refresh() }
-        val model = StartupViewModel(controller)
+        val model = StartupViewModel(controller, coordinator)
         models.put("model", model)
         compose.setContent { StartupScreen(model.ui.collectAsState().value, frame, {}, model::act) }
         node("Turn on").assertIsFocused()

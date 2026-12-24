@@ -18,6 +18,7 @@ import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.TsuyuGraph
 import fr.sygix.tsuyu.home.homeViewModel
 import fr.sygix.tsuyu.ipc.ITsuyuDiagnosticsObserver
+import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.start.ManualServiceStatus
 import fr.sygix.tsuyu.start.Phase
 import fr.sygix.tsuyu.start.TestServerStub
@@ -84,7 +85,7 @@ class ScreenIsolationTest {
     }
 
     private fun watchClients(graph: TsuyuGraph, reached: Semaphore) {
-        val watching = CoroutineScope(Dispatchers.Default).launch { graph.clientFeed(graph.screenIo()).watch() }
+        val watching = CoroutineScope(Dispatchers.Default).launch { graph.clientFeed(BoundedIo()).watch() }
         assertTrue("The client list never reached the server", reached.tryAcquire(5, TimeUnit.SECONDS))
         runBlocking { watching.cancelAndJoin() }
     }
@@ -111,7 +112,7 @@ class ScreenIsolationTest {
         graph.broker.connectReadyServer(server)
         val home = graph.homeViewModel()
         repeat(2) {
-            val watching = CoroutineScope(Dispatchers.Default).launch { home.watch() }
+            val watching = CoroutineScope(Dispatchers.Default).launch { home.feed.watch() }
             assertTrue("Home never reached the server", stuck.tryAcquire(5, TimeUnit.SECONDS))
             watching.cancel()
         }

@@ -15,29 +15,30 @@ import fr.sygix.tsuyu.host.Destination
 import fr.sygix.tsuyu.host.TsuyuHost
 import fr.sygix.tsuyu.host.WhileShown
 import fr.sygix.tsuyu.host.destinationViewModel
+import fr.sygix.tsuyu.start.BoundedIo
 import fr.sygix.tsuyu.ui.scaffold.Section
 
 fun EntryProviderScope<Destination>.applicationsEntries(host: TsuyuHost) {
     entry<ApplicationsList> { destination ->
-        val model = destinationViewModel { ApplicationsViewModel(it.clientFeed(it.screenIo())) }
+        val model = destinationViewModel { ApplicationsViewModel(it.clientFeed(BoundedIo())) }
         val ui by model.ui.collectAsStateWithLifecycle()
-        WhileShown(Lifecycle.State.STARTED, model::watch)
+        WhileShown(Lifecycle.State.STARTED, model.feed::watch)
         ApplicationsScreen(
             ui, host.frame(destination),
             onOpen = {
                 model.opened(it)
                 host.open(ApplicationDetail(it))
             },
-            onSelect = model::select, onFocus = model::focused, onRetry = model::refresh, onStart = { host.section(Section.HOME) },
+            onSelect = model::select, onFocus = model::focused, onRetry = model.feed::refresh, onStart = { host.section(Section.HOME) },
         )
     }
     entry<ApplicationDetail> { destination ->
         val model = destinationViewModel { graph ->
-            val io = graph.screenIo()
+            val io = BoundedIo()
             ApplicationDetailViewModel(destination.uid, graph.clientFeed(io), { graph.broker.server.value }, io)
         }
         val ui by model.ui.collectAsStateWithLifecycle()
-        WhileShown(Lifecycle.State.STARTED, model::watch)
+        WhileShown(Lifecycle.State.STARTED, model.feed::watch)
         ApplicationDetailScreen(
             ui, host.frame(destination),
             onAction = model::act, onFocus = model::focused, onRetry = model::refresh, onStart = { host.section(Section.HOME) },

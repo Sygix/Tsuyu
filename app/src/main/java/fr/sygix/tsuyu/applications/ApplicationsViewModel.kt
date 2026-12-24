@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-internal class ApplicationsViewModel(private val feed: ClientFeed) : ViewModel() {
+internal class ApplicationsViewModel(val feed: ClientFeed) : ViewModel() {
     private val mutable = MutableStateFlow(ApplicationsPresenter.list(feed.state.value))
     val ui = mutable.asStateFlow()
     private var chosen: ApplicationsFilter? = null
@@ -21,10 +21,6 @@ internal class ApplicationsViewModel(private val feed: ClientFeed) : ViewModel()
     init {
         viewModelScope.launch { feed.state.collect { clients -> mutable.update { ApplicationsPresenter.list(clients, it, chosen) } } }
     }
-
-    suspend fun watch() = feed.watch()
-
-    fun refresh() = feed.refresh()
 
     fun opened(uid: Int) {
         focused(ApplicationsFocus.Row(uid))

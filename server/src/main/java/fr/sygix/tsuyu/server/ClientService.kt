@@ -313,7 +313,6 @@ internal class ClientService(
             Binder.restoreCallingIdentity(token)
         }
     }
-    private fun context(): String = securityContext()
     override fun attachApplication(application: IShizukuApplication, args: Bundle) {
         val uid = uid()
         val pid = pid()
@@ -334,7 +333,7 @@ internal class ClientService(
                     val death = IBinder.DeathRecipient { detach(record) }
                     binder.linkToDeath(death, 0)
                     deaths[record] = death
-                    val context = context()
+                    val context = securityContext()
                     check(clientPresent(record)) { "Attaching process ended" }
                     val current = decision(uid)?.takeIf { it.group == group }
                     val result = Bundle().apply {
@@ -392,7 +391,7 @@ internal class ClientService(
     }
     override fun getSELinuxContext(): String {
         allowed()
-        return shell { context() }
+        return shell { securityContext() }
     }
     override fun checkPermission(permission: String): Int {
         allowed()

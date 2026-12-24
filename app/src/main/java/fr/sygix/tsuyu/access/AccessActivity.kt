@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.sygix.tsuyu.TsuyuGraph
+import fr.sygix.tsuyu.start.BoundedIo
 
 class AccessActivity : LocalizedActivity() {
     private var back: () -> Unit = ::finish
@@ -48,7 +49,7 @@ class AccessActivity : LocalizedActivity() {
         val model = ViewModelProvider(this, viewModelFactory {
             initializer {
                 ConsentViewModel(
-                    applicationContext.packageManager, { graph.broker.server.value }, token, graph.screenIo(),
+                    applicationContext.packageManager, { graph.broker.server.value }, token, BoundedIo(),
                     ended = graph.requestEnded, serverUpdates = graph.broker.server,
                 )
             }

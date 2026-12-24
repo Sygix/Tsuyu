@@ -29,7 +29,7 @@ internal class RemoteProcesses(
             throw failure
         }
         processes[remote.resources] = owner
-        remote.watch()
+        remote.resources.watch()
         return remote
     }
 

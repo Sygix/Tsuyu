@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 internal class ApplicationDetailViewModel(
     private val uid: Int,
-    private val feed: ClientFeed,
+    val feed: ClientFeed,
     private val server: () -> ITsuyuServer?,
     private val io: BoundedIo,
 ) : ViewModel() {
@@ -48,8 +48,6 @@ internal class ApplicationDetailViewModel(
     private fun present(clients: ClientsState, local: Local, refreshing: Boolean) =
         if (local.revoked) ApplicationDetailUi.Closed
         else ApplicationsPresenter.detail(local.during?.takeIf { clients is ClientsState.Ready } ?: clients, uid, local.operation, local.focused, refreshing)
-
-    suspend fun watch() = feed.watch()
 
     fun focused(action: ApplicationAction) = local.update { it.copy(focused = action) }
 

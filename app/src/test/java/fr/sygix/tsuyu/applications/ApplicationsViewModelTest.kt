@@ -75,46 +75,46 @@ class ApplicationsViewModelTest {
 
     @Test fun severalPagesOpenedFromTheListOrFromHomeShareOneSnapshot() = runTest {
         val list = list()
-        var shown = show(list::watch)
+        var shown = show(list.feed::watch)
         listOf("a", "b").forEach { name ->
             list.opened(server.uid(name))
             shown.cancelAndJoin()
             val page = detail(name)
-            shown = show(page::watch)
+            shown = show(page.feed::watch)
             assertEquals(listOf(name), page.page.names)
             shown.cancelAndJoin()
-            shown = show(list::watch)
+            shown = show(list.feed::watch)
             assertEquals(ApplicationsFocus.Row(server.uid(name)), list.content.focus)
         }
         shown.cancelAndJoin()
         val fromHome = detail("c")
-        show(fromHome::watch)
+        show(fromHome.feed::watch)
         assertEquals(listOf("c"), fromHome.page.names)
         assertEquals(1, server.reads)
     }
 
     @Test fun aPageOpenedWithoutASnapshotReadsItOnce() = runTest {
         val page = detail("a")
-        show(page::watch)
+        show(page.feed::watch)
         assertEquals(listOf("a"), page.page.names)
         assertEquals(1, server.reads)
     }
 
     @Test fun enteringTheListAndComingBackToAPageLeftOpenReadAgain() = runTest {
-        show(list()::watch).cancelAndJoin()
-        show(list()::watch).cancelAndJoin()
+        show(list().feed::watch).cancelAndJoin()
+        show(list().feed::watch).cancelAndJoin()
         assertEquals(2, server.reads)
         val page = detail("a")
-        show(page::watch).cancelAndJoin()
+        show(page.feed::watch).cancelAndJoin()
         assertEquals(2, server.reads)
-        show(page::watch)
+        show(page.feed::watch)
         assertEquals(3, server.reads)
     }
 
     @Test fun packageAndLiveChangesUpdateRowsWithoutALoadingState() = runTest {
         val list = list()
         val states = mutableListOf<ApplicationsUi>()
-        show(list::watch)
+        show(list.feed::watch)
         list.focused(ApplicationsFocus.Row(server.uid("b")))
         backgroundScope.launch { list.ui.collect(states::add) }
         server.apps["0-new"] = InstalledApp(1, "0-new")
@@ -141,7 +141,7 @@ class ApplicationsViewModelTest {
                 return value
             }
         }
-        show(list(io)::watch)
+        show(list(io).feed::watch)
         repeat(5) { changes.tryEmit(Unit); runCurrent() }
         assertEquals(1, server.reads)
         gate.complete(Unit)
@@ -151,7 +151,7 @@ class ApplicationsViewModelTest {
 
     @Test fun aPageClosesWhenItsAppIsGone() = runTest {
         val page = detail("a")
-        show(page::watch)
+        show(page.feed::watch)
         server.apps.remove("a")
         changes.tryEmit(Unit)
         runCurrent()
@@ -161,7 +161,7 @@ class ApplicationsViewModelTest {
     @Test fun packageBroadcastsAreFollowedOnlyWhileAScreenWatches() = runTest {
         val before = shadowOf(application).registeredReceivers.size
         val list = ApplicationsViewModel(feed(changes = packageChanges(application)))
-        val shown = show(list::watch)
+        val shown = show(list.feed::watch)
         assertEquals(before + 1, shadowOf(application).registeredReceivers.size)
         listOf(
             Intent(Intent.ACTION_PACKAGE_ADDED) to 2,
@@ -182,20 +182,20 @@ class ApplicationsViewModelTest {
 
     @Test fun aFailedReadHidesOldRowsUntilARetrySucceeds() = runTest {
         val list = list()
-        show(list::watch)
+        show(list.feed::watch)
         server.failing = true
-        list.refresh()
+        list.feed.refresh()
         runCurrent()
         assertEquals(ApplicationsUi.Message(ApplicationsMessage.UNAVAILABLE), list.ui.value)
         server.failing = false
-        list.refresh()
+        list.feed.refresh()
         runCurrent()
         assertEquals(3, list.content.rows.size)
     }
 
     @Test fun aStoppedServiceDropsItsEvidenceAndANewOneIsReadAgain() = runTest {
         val list = list()
-        show(list::watch)
+        show(list.feed::watch)
         servers.value = null
         runCurrent()
         assertEquals(ApplicationsUi.Message(ApplicationsMessage.STOPPED), list.ui.value)
@@ -217,7 +217,7 @@ class ApplicationsViewModelTest {
             }
         }
         val list = list(io)
-        show(list::watch)
+        show(list.feed::watch)
         assertEquals(ApplicationsUi.Message(ApplicationsMessage.LOADING), list.ui.value)
         servers.value = ClientsServer("b").apply { decide("b", ConsentChoice.PERMANENT) }
         runCurrent()
@@ -229,13 +229,13 @@ class ApplicationsViewModelTest {
 
     @Test fun aRefusedWatchHidesOldRowsAndReadsNothingUntilARetry() = runTest {
         val list = list()
-        show(list::watch).cancelAndJoin()
+        show(list.feed::watch).cancelAndJoin()
         server.rejectingWatch = true
-        show(list::watch)
+        show(list.feed::watch)
         assertEquals(ApplicationsUi.Message(ApplicationsMessage.UNAVAILABLE), list.ui.value)
         assertEquals(1, server.reads)
         server.rejectingWatch = false
-        list.refresh()
+        list.feed.refresh()
         runCurrent()
         assertEquals(3, list.content.rows.size)
         assertEquals(2, server.reads)
@@ -250,13 +250,13 @@ class ApplicationsViewModelTest {
                 return if (silent) withTimeout(timeout) { awaitCancellation() } else value
             }
         })
-        show(list::watch)
+        show(list.feed::watch)
         advanceTimeBy(4_001)
         assertNotNull(server.observer)
         assertEquals(ApplicationsUi.Message(ApplicationsMessage.UNAVAILABLE), list.ui.value)
         assertEquals(0, server.reads)
         silent = false
-        list.refresh()
+        list.feed.refresh()
         runCurrent()
         assertEquals(3, list.content.rows.size)
         assertEquals(1, server.reads)
@@ -264,25 +264,25 @@ class ApplicationsViewModelTest {
 
     @Test fun removingAccessClosesThePageAndMovesTheListToTheNextRow() = runTest {
         val list = list()
-        var shown = show(list::watch)
+        var shown = show(list.feed::watch)
         val next = ApplicationsFocus.Row(server.uid("b"))
         list.opened(server.uid("a"))
         shown.cancelAndJoin()
         val page = detail("a")
-        shown = show(page::watch)
+        shown = show(page.feed::watch)
         page.act(ApplicationAction.REVOKE)
         runCurrent()
         assertEquals(Triple(server.uid("a"), "token-${server.uid("a")}", false), server.actions.single())
         assertEquals(ApplicationDetailUi.Closed, page.ui.value)
         shown.cancelAndJoin()
-        show(list::watch)
+        show(list.feed::watch)
         assertEquals(next, list.content.focus)
         assertEquals(1, list.content.groups.getValue(ApplicationsFilter.OTHER).size)
     }
 
     @Test fun anUnfinishedRemovalStaysOnThePageAndCanBeFinished() = runTest {
         val page = detail("a")
-        show(page::watch)
+        show(page.feed::watch)
         server.act = { _, _ -> server.decide("a", null); error("Cleanup incomplete") }
         page.act(ApplicationAction.REVOKE)
         runCurrent()
@@ -297,7 +297,7 @@ class ApplicationsViewModelTest {
     @Test fun aRefusalIsResetOnceAndAFailureKeepsItWithItsAction() = runTest {
         server.decide("a", ConsentChoice.REFUSE)
         val page = detail("a")
-        show(page::watch)
+        show(page.feed::watch)
         server.act = { _, _ -> error("Storage unavailable") }
         page.act(ApplicationAction.RESET)
         runCurrent()
@@ -313,7 +313,7 @@ class ApplicationsViewModelTest {
     @Test fun aPageThatTakesOverBeforeTheListStopsReadsAnInterruptedSnapshotAgain() = runTest {
         val gated = GatedIo()
         val list = list(gated)
-        val listShown = show(list::watch)
+        val listShown = show(list.feed::watch)
         list.opened(server.uid("a"))
         server.decide("a", ConsentChoice.REFUSE)
         gated.holding = true
@@ -321,7 +321,7 @@ class ApplicationsViewModelTest {
         runCurrent()
         val page = detail("a")
         gated.holding = false
-        show(page::watch)
+        show(page.feed::watch)
         server.decide("a", ConsentChoice.UNTIL_STOP)
         val reads = server.reads
         listShown.cancelAndJoin()
@@ -333,7 +333,7 @@ class ApplicationsViewModelTest {
 
     @Test fun aRetryNeverComesBackToRemovingAccess() = runTest {
         val page = detail("a")
-        show(page::watch)
+        show(page.feed::watch)
         page.focused(ApplicationAction.REVOKE)
         server.failing = true
         page.refresh()
@@ -352,7 +352,7 @@ class ApplicationsViewModelTest {
         ).forEach { (choice, action, message) ->
             server.decide("a", choice)
             val page = detail("a")
-            val shown = show { page.watch() }
+            val shown = show { page.feed.watch() }
             page.refresh()
             runCurrent()
             val reads = server.reads
@@ -368,7 +368,7 @@ class ApplicationsViewModelTest {
     @Test fun aRemovalWithoutAnswerEndsAtItsDeadlineAndCanBeRetried() = runTest {
         val gated = GatedIo()
         val page = detail("a", gated)
-        show(page::watch)
+        show(page.feed::watch)
         gated.holding = true
         page.act(ApplicationAction.REVOKE)
         advanceTimeBy(59_999)
@@ -385,14 +385,14 @@ class ApplicationsViewModelTest {
 
     @Test fun aChosenChipSurvivesAFailedRead() = runTest {
         val list = list()
-        show(list::watch)
+        show(list.feed::watch)
         list.select(ApplicationsFilter.OTHER)
         server.failing = true
-        list.refresh()
+        list.feed.refresh()
         runCurrent()
         assertEquals(ApplicationsUi.Message(ApplicationsMessage.UNAVAILABLE), list.ui.value)
         server.failing = false
-        list.refresh()
+        list.feed.refresh()
         runCurrent()
         assertEquals(ApplicationsFilter.OTHER, list.content.filter)
     }
