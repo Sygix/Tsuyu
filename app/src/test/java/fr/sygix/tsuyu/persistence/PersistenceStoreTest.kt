@@ -6,7 +6,6 @@
 package fr.sygix.tsuyu.persistence
 
 import androidx.datastore.preferences.core.*
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.*
 import org.junit.Assert.*
 import org.junit.Rule

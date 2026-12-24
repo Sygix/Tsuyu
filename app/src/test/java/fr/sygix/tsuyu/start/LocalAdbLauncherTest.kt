@@ -10,7 +10,6 @@ import android.content.pm.PackageInfo
 import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.tsuyu.adb.*
-import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.persistence.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest

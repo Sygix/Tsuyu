@@ -7,7 +7,6 @@ package fr.sygix.tsuyu.start
 
 import android.os.IBinder
 import android.os.RemoteException
-import fr.sygix.tsuyu.ipc.ITsuyuServer
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*

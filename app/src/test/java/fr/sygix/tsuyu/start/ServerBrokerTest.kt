@@ -7,7 +7,6 @@ package fr.sygix.tsuyu.start
 
 import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
-import fr.sygix.tsuyu.ipc.ITsuyuServer
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith

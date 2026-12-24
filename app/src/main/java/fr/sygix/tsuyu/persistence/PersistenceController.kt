@@ -5,7 +5,6 @@
 
 package fr.sygix.tsuyu.persistence
 
-import fr.sygix.tsuyu.attempt
 import fr.sygix.tsuyu.ipc.ITsuyuServer
 import fr.sygix.tsuyu.ipc.PersistenceWire
 import fr.sygix.tsuyu.ipc.Preparation
