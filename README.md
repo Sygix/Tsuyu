@@ -10,7 +10,7 @@
 Tsuyu supports the same API as [Shizuku](https://github.com/RikkaApps/Shizuku), so apps made for it can work on your TV too.
 
 <p align="center">
-  <img src="IMAGE_HOME" alt="Tsuyu's home screen: a message says Tsuyu is watching over your TV, above the allowed apps and the main settings" width="100%"><br>
+  <img src="https://github.com/user-attachments/assets/89131bc6-a2bd-451a-87f6-5ee222c4acdd" alt="Tsuyu's home screen: a message says Tsuyu is watching over your TV, above the allowed apps and the main settings" width="100%"><br>
   <em>Home shows at a glance that everything works, and which apps have access.</em>
 </p>
 
@@ -25,12 +25,12 @@ Tsuyu supports the same API as [Shizuku](https://github.com/RikkaApps/Shizuku), 
 
 <table>
   <tr>
-    <td width="50%"><img src="IMAGE_FIRST_LAUNCH" alt="First launch: Tsuyu shows what Android's authorization window will look like and which buttons to choose"><br><em>A guided first launch.</em></td>
-    <td width="50%"><img src="IMAGE_ACCESS_REQUEST" alt="Access request: SygixOs asks for access, with four choices from Always allow to Deny"><br><em>Each app asks, you choose.</em></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/5cd66e41-26c5-4e4e-8bec-82b5868127f8" alt="First launch: Tsuyu shows what Android's authorization window will look like and which buttons to choose"><br><em>A guided first launch.</em></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/76cccde3-d4a1-404b-b83c-d6eb62102d97" alt="Access request: SygixOs asks for access, with four choices from Always allow to Deny"><br><em>Each app asks, you choose.</em></td>
   </tr>
   <tr>
-    <td width="50%"><img src="IMAGE_APP_PAGE" alt="An app's page: the app is connected and always allowed, with a button to remove its access"><br><em>Check an app's access, or take it back.</em></td>
-    <td width="50%"><img src="IMAGE_DISCOVER" alt="Discover: a list of compatible apps, with filters by category"><br><em>Find apps that work with Tsuyu.</em></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/6314fc31-69fb-4c5a-93e3-0af8b8be0d88" alt="An app's page: the app is connected and always allowed, with a button to remove its access"><br><em>Check an app's access, or take it back.</em></td>
+    <td width="50%"><img src="https://github.com/user-attachments/assets/7aad9566-358e-4f09-9e4e-87e64e6a64ff" alt="Discover: a list of compatible apps, with filters by category"><br><em>Find apps that work with Tsuyu.</em></td>
   </tr>
 </table>
 
