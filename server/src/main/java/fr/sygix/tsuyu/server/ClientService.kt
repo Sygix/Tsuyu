@@ -466,10 +466,18 @@ internal class ClientService(
             accessChanged(uid)
         }
     }
+    private fun followGroup(record: ClientRecord) {
+        val current = identities.refresh(record.uid)
+        val name = record.packageName
+        if (current.access.members[name] == record.group.members[name]) record.installation = current
+    }
     override fun requestPermission(requestCode: Int) {
         lifecycle.withUid(uid()) {
             val record = client()
-            shell { reconcileTemporary(record.uid) }
+            shell {
+                followGroup(record)
+                reconcileTemporary(record.uid)
+            }
             check(!revocations.contains(record.uid)) { "Finish pending revocation in Tsuyu first" }
             requests.enqueue(record, requestCode)
         }

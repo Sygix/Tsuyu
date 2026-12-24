@@ -384,6 +384,26 @@ class ClientServiceTest {
         val request = service.request(opened.single().first)
         assertEquals(listOf("second", "client"), request.getStringArrayList("packages"))
     }
+    @Test fun aRunningAppAsksForTheWholeGroupOnceAnotherAppJoinedIt() {
+        assertTrue(identities.packageObservation(0, {}) { _, _, _ -> }.invoke())
+        attach(); access.decide(uid, true)
+        group = group.copy(members = mapOf("client" to "signer", "second" to "signer"))
+        service.requestPermission(5)
+        assertFalse(service.checkSelfPermission())
+        uid = 10002
+        val token = opened.single().first
+        assertEquals(listOf("client", "second"), service.request(token).getStringArrayList("packages"))
+        service.confirm(token, true)
+        uid = 110001
+        assertTrue(service.checkSelfPermission())
+        assertEquals(listOf(5 to true), results.toList())
+    }
+    @Test fun anAppReplacedByAnotherSignerCannotAskWithItsOldConnection() {
+        attach()
+        group = group.copy(members = mapOf("client" to "changed-signer"))
+        assertThrows(IllegalStateException::class.java) { service.requestPermission(5) }
+        assertTrue(opened.isEmpty())
+    }
     @Test fun signerChangeBetweenRequestAndConfirmationNeverPublishesSuccess() {
         attach(); service.requestPermission(23)
         val token = opened.single().first

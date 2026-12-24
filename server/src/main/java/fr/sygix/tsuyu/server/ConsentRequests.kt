@@ -93,7 +93,7 @@ internal class ConsentRequests(
                     Decided(choice.grantsAccess && (choice != ConsentChoice.CONNECTION ||
                         ownerLiveness(client) == ProcessLiveness.ALIVE))
                 } else synchronized(requests) {
-                    requests.values.find { it.client == client && it.code == code } ?: run {
+                    requests.values.find { it.client == client && it.code == code && it.group == current } ?: run {
                         check(requests.size < MAX_PENDING) { "Too many pending requests" }
                         check(requests.values.count { it.client.uid == client.uid } < MAX_PER_UID) {
                             "This client already has pending requests"

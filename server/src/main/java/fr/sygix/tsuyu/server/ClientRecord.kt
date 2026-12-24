@@ -10,7 +10,7 @@ import moe.shizuku.server.IShizukuApplication
 internal class ClientRecord(
     val uid: Int,
     val pid: Int,
-    val installation: InstalledClientGroup,
+    @Volatile var installation: InstalledClientGroup,
     val api: Int,
     val callback: IShizukuApplication,
     val packageName: String,
