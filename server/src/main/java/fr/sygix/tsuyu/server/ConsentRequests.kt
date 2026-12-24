@@ -93,13 +93,14 @@ internal class ConsentRequests(
                     Decided(choice.grantsAccess && (choice != ConsentChoice.CONNECTION ||
                         ownerLiveness(client) == ProcessLiveness.ALIVE))
                 } else synchronized(requests) {
-                    check(requests.size < MAX_PENDING) { "Too many pending requests" }
-                    check(requests.values.count { it.client.uid == client.uid } < MAX_PER_UID) {
-                        "This client already has pending requests"
+                    requests.values.find { it.client == client && it.code == code } ?: run {
+                        check(requests.size < MAX_PENDING) { "Too many pending requests" }
+                        check(requests.values.count { it.client.uid == client.uid } < MAX_PER_UID) {
+                            "This client already has pending requests"
+                        }
+                        Request(UUID.randomUUID().toString(), client, code, elapsed() + DECISION_TIMEOUT_MS, current)
+                            .also { requests[it.token] = it }
                     }
-                    check(requests.values.none { it.client == client && it.code == code }) { "Request already pending" }
-                    Request(UUID.randomUUID().toString(), client, code, elapsed() + DECISION_TIMEOUT_MS, current)
-                        .also { requests[it.token] = it }
                 }
             }
         }

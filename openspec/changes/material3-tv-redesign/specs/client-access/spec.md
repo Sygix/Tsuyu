@@ -19,6 +19,10 @@ Tsuyu SHALL manage access independently of Android permission grants, authentica
 - **WHEN** a request remains unanswered past its bounded deadline
 - **THEN** it expires with denial without recording a refusal, a late confirmation cannot authorize it or another request, and the client's next request opens the confirmation again
 
+#### Scenario: Same request repeated while pending
+- **WHEN** the user leaves the confirmation screen with the TV's Home key and the same client process calls `Shizuku.requestPermission(requestCode)` again with the same code before the deadline
+- **THEN** the pending request is shown again with its original deadline, the call does not throw, and the client receives a single result
+
 #### Scenario: Decisions after reboot
 - **WHEN** the TV reboots and the server restarts
 - **THEN** persisted consent remains for matching installed identities, temporary grants and pending requests do not survive, and a new unrelated installation inherits no access

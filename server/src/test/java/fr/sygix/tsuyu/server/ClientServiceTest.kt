@@ -354,13 +354,22 @@ class ClientServiceTest {
         assertTrue(storage.read().isEmpty())
         assertTrue(results.isEmpty())
     }
-    @Test fun pendingRequestsAreFiniteAndDuplicateCodesCannotCreateAnotherPrompt() {
-        attach(); service.requestPermission(1)
-        assertThrows(IllegalStateException::class.java) { service.requestPermission(1) }
-        service.requestPermission(2)
+    @Test fun pendingRequestsAreFinite() {
+        attach(); service.requestPermission(1); service.requestPermission(2)
         assertThrows(IllegalStateException::class.java) { service.requestPermission(3) }
         assertEquals(2, opened.size)
         assertFalse(service.checkSelfPermission())
+    }
+    @Test fun askingAgainShowsThePendingRequestAndAnswersItOnce() {
+        attach(); service.requestPermission(1); service.requestPermission(2)
+        val first = opened.first()
+        service.requestPermission(1)
+        assertEquals(first, opened.last())
+        assertEquals(3, opened.size)
+        assertTrue(results.isEmpty())
+        uid = 10002
+        service.confirm(first.first, true)
+        assertEquals(1, results.count { it == 1 to true })
     }
     @Test fun signerChangeBetweenRequestAndConfirmationNeverPublishesSuccess() {
         attach(); service.requestPermission(23)
