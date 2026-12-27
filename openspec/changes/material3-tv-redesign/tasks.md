@@ -143,11 +143,13 @@ All boxes are implementation work, not work done by the specification PR. Each g
 - [x] 9.2 Update `DESIGN.md` (screens, navigation tree, Back rule, rail and hint bar, focus, colour families, typography, error-role rule). Done when it states no rule that contradicts this change's specs.
 - [x] 9.3 Run `./gradlew test lint assembleRelease bundleStoreRelease`, `scripts/check-artifacts.sh`, `openspec validate --all --strict` and the OpenSpec verify workflow, and check that `git ls-files '*.kt' '*.kts' '*.java' '*.aidl' | xargs grep -L 'SPDX-License-Identifier'` is empty. Done when all pass and the results are in the PR.
 - [x] 9.4 Check every problem message in the five languages. Done when a review of the strings, listed in the PR, finds no key, file, error code or network term outside « Détails », no advice to reinstall Tsuyu, and no lost setting worded as Tsuyu's choice.
-- [ ] 9.5 Validate an `assembleRelease` build on the TV emulator, the owner-approved substitute for the reference TV: Android 14 for every journey, Android 9 for the update from v0.8.1, the language, a reboot and the in-app update. Legibility from the couch and the TCL dialog stay unverified and are named in the PR.
+- [ ] 9.5 Validate an `assembleRelease` build on the TV emulator, the owner-approved substitute for the reference TV: Android 14 for every journey, Android 9 for the update from v0.8.1, the language, a reboot and the in-app update. The TCL dialog stays unverified and is named in the PR. What only a real TV shows is in 9.9 and 9.10.
   - Journeys: first launch from a fresh install; consent from the Shizuku-API demo app (each of the four choices, then Back); Applications with revoke and reset, and with an app installed then uninstalled while the list is open; Découvrir filters and QR; every Paramètres screen; Aide; rail and hint bar on every non-Home screen; focus restored after Android settings; transitions smooth while holding a direction; mascot reactions and idle gesture; reduced motion.
-  - Legibility: text that must be read at least 16 sp and secondary aids at least 12 sp, and the overall size judged from the couch, first on the screens of group 4 and again on the finished app.
+  - Legibility: text that must be read at least 16 sp and secondary aids at least 12 sp.
 
   Done when sanitized captures per screen family and any remaining gaps are in the PR.
+- [x] 9.9 With the released 0.9.0 on a real TV, check Home and restart the TV. Done when Home shows its whole layout with nothing cut, the owner accepts the size of the interface, and Tsuyu runs again by itself after the restart. Verified on a real TV and accepted by the owner.
+- [ ] 9.10 With a release build on a real TV, check the screens other than Home and the motion. Done when the owner accepts their legibility, and transitions stay smooth while holding a direction.
 - [ ] 9.6 With the Shizuku-API demo app on the TV, verify:
   - the `requestPermission` callbacks for the four choices;
   - `checkSelfPermission()` after a revoke;

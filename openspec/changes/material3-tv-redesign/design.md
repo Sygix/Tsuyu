@@ -4,7 +4,7 @@
 
 See proposal.md for motivation. Baseline: v0.8.1, with `code-refactor`, `standard-libraries` and the earlier changes archived.
 
-The owner replaced the reference-TV checks by the TV emulator for this release. What only the TV can show, the TCL dialog layout and legibility from the couch, stays unverified.
+The owner replaced the reference-TV checks by the TV emulator for this release. After the release, the owner accepted the size of the interface and the Home layout on a real TV, where Tsuyu also came back by itself after a restart. The TCL dialog layout, the legibility of the other screens and the smoothness of the motion stay unverified.
 
 Observed implementation before the refactor:
 
@@ -38,7 +38,7 @@ The mockup « Tsuyu · Material 3 TV » defines tokens on page 00 (colour famili
 - `TsuyuColors` has one entry per DS.1 role: `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, and the same four for lilac, mint, peach, sun, night and error, plus `background`, `surface`, `surfaceHigh`, `surfaceHighest`, `scrim`, `text`, `muted` and `focus`. Today's mockup values: error `#FF6B6B`, error container `#8C1D18`, on-error-container `#FFDAD6`; error line `#FF9C9C`, the lighter red of a failing line or small icon, because the error accent misses the contrast of the raised and tinted surfaces; night `#9A9EE0`, night container `#1B1F3B`, on-night-container `#C9CBF2`; focus `#FFFFFF`; scrim `#0A0F15` at 60 %. DS.2 gradients become `TsuyuGradients` built from those roles.
 - A `Tone` enum (`Sun`, `Primary`, `Mint`, `Lilac`, `Night`, `Neutral`, `Error`) selects the container, content and gradient. « Au démarrage » = `Sun`, « Mises à jour » = `Primary`, « Langue » = `Mint`, « Pause » = `Lilac`, paused state = `Night`, « Détails » = `Neutral`.
 - Status colours are separate from section tones: one pure function maps a state to `Failure` (error role), `Attention` (sun role) or none, and the list, the page, Home and « Dépannage » all call it.
-- `TsuyuType` defines the nine DS.3 roles with their weights. Pixel sizes convert at 1920 px = 960 dp (2 px = 1 sp). The canvas is 960 × 540 dp whatever the size of the TV, so proportions are the same everywhere. Body M (15 sp), Label L (14 sp) and Label M (13 sp) are raised to 16 sp, and weight and colour keep them apart. Supporting stays at 12 sp for secondary aids only, such as the hint bar; tile states and notes that the mockup draws with it use Label M. If a trial on a real TV finds the interface too large, every size is reduced here.
+- `TsuyuType` defines the nine DS.3 roles with their weights. Pixel sizes convert at 1920 px = 960 dp (2 px = 1 sp). The canvas is 960 × 540 dp whatever the size of the TV, so proportions are the same everywhere. Body M (15 sp), Label L (14 sp) and Label M (13 sp) are raised to 16 sp, and weight and colour keep them apart. Supporting stays at 12 sp for secondary aids only, such as the hint bar; tile states and notes that the mockup draws with it use Label M. The owner kept these sizes after a trial on a real TV; any later change of size is made here.
 - `TsuyuShapes` maps the DS.5 radii and the DS.6 cookie and clover shapes (4, 6, 9 and 12 lobes with their amplitudes), generated from a polar formula rather than bitmaps.
 - Figtree: the upright variable file `Figtree[wght]` (weights 300–900) is bundled in `res/font`, with its SIL OFL 1.1 text added to `NOTICE`. Downloadable fonts were rejected because they need Google Play services, which some TVs and F-Droid users lack.
 
@@ -157,12 +157,12 @@ Alternatives considered: keeping the notice until the user opens the matching se
 ## Risks / Trade-offs
 
 - [The notice cannot know what the damaged file held] → a user who never added a source may read that added sources were lost. Sygix accepted this: knowing it would need a second copy of the data.
-- [Motion makes a low-end TV drop frames] → only alpha, offset and colour are animated, with no blur; task 9.5 checks it on the reference TV, and durations are changed in one place.
+- [Motion makes a low-end TV drop frames] → only alpha, offset and colour are animated, with no blur; task 9.10 checks it on a real TV, and durations are changed in one place.
 
 - [Larger visual change than earlier rounds, in one release] → each task group leaves a working app and is tested before the next one starts. Main is not published in between; an urgent fix starts from the last released tag.
 - [Back-stack regressions] → the `TsuyuBackStack` rules (open, back with focus restore, rail reset, exit from Home) are covered by a pure `TsuyuBackStackTest`, and `FocusPolicy.neighbour` by its own unit test.
 - [Default focus on « Toujours autoriser » makes granting faster than before] → Sygix decided it explicitly; the verified identity, shared-group note and access explanation stay visible before any choice, Back still refuses, and an early key press cannot grant.
-- [Text raised to 16 sp takes more room than on the boards] → blocks grow and scroll as the specs require; sizes are judged on the reference TV from the first migrated screens.
+- [Text raised to 16 sp takes more room than on the boards] → blocks grow and scroll as the specs require; the owner kept the sizes after a trial of Home on a real TV, and task 9.10 checks the other screens.
 - [Mockup still changing] → the specs bind behavior; boards are refreshed before implementation (open question 1).
 
 ## Migration Plan
